@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Building2, Loader2 } from "lucide-react";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { StudioSelect } from "@/components/ui/studio-select";
 
 interface OrgSetupWizardProps {
   backHref?: string;
@@ -18,14 +17,6 @@ export function OrgSetupWizard({
 }: OrgSetupWizardProps) {
   const router = useRouter();
   const [organizationName, setOrganizationName] = useState("");
-  const [regulationName, setRegulationName] = useState("R25 Regulation");
-  const [departmentName, setDepartmentName] = useState(
-    "Computer Science & Engineering (AI & ML)"
-  );
-  const [departmentCode, setDepartmentCode] = useState("CSM");
-  const [batchName, setBatchName] = useState("2025 to 2029 batch");
-  const [yearNumber, setYearNumber] = useState("1");
-  const [sectionName, setSectionName] = useState("CSM-A");
   const [allowedEmailDomains, setAllowedEmailDomains] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,13 +31,6 @@ export function OrgSetupWizard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           organizationName,
-          regulationName,
-          departmentName,
-          departmentCode,
-          batchName,
-          yearNumber: Number(yearNumber),
-          yearLabel: `${yearNumber} year`,
-          sectionName,
           allowedEmailDomains,
         }),
       });
@@ -79,8 +63,8 @@ export function OrgSetupWizard({
           <div>
             <h1 className="text-xl font-bold">Organization Setup Wizard</h1>
             <p className="text-xs text-slate-500">
-              Creates your college organization, seeds all 8 default roles, and
-              builds your first academic hierarchy node.
+              Creates your college organization and seeds all 8 default roles. You
+              can build your academic hierarchy anytime in Structure.
             </p>
           </div>
         </div>
@@ -103,72 +87,6 @@ export function OrgSetupWizard({
               placeholder="e.g. National Engineering College"
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
             />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium">Regulation</label>
-              <input
-                required
-                value={regulationName}
-                onChange={(e) => setRegulationName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium">
-                Department Name
-              </label>
-              <input
-                required
-                value={departmentName}
-                onChange={(e) => setDepartmentName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium">Batch</label>
-              <input
-                required
-                value={batchName}
-                onChange={(e) => setBatchName(e.target.value)}
-                placeholder="e.g. 2025 to 2029 batch"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium">Year</label>
-              <StudioSelect
-                value={yearNumber}
-                onChange={(e) => setYearNumber(e.target.value)}
-                className="mt-1 w-full"
-              >
-                <option value="1">1 year</option>
-                <option value="2">2 year</option>
-                <option value="3">3 year</option>
-                <option value="4">4 year</option>
-              </StudioSelect>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-xs font-medium">Dept Code</label>
-                <input
-                  required
-                  value={departmentCode}
-                  onChange={(e) => setDepartmentCode(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase dark:border-slate-700 dark:bg-slate-950"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium">Section</label>
-                <input
-                  required
-                  value={sectionName}
-                  onChange={(e) => setSectionName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase dark:border-slate-700 dark:bg-slate-950"
-                />
-              </div>
-            </div>
           </div>
 
           <div>

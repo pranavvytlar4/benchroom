@@ -1,18 +1,28 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
-import { handleApiError } from "@/server/errors";
+import {
+  normalizeUsername,
+  optionalHttpUrlSchema,
+  USERNAME_REGEX,
+} from "@/lib/validators";
+import { AppError, handleApiError } from "@/server/errors";
 import { requireAuthenticatedUser } from "@/server/rbac";
 
 const updateProfileSchema = z.object({
-  name: z.string().trim().min(2).max(80).optional(),
+  name: z.string().trim().min(2, "Full name must be at least 2 characters.").max(80).optional(),
+  username: z
+    .string()
+    .trim()
+    .regex(USERNAME_REGEX, "Username must be 3-20 characters (letters, numbers, underscore).")
+    .optional(),
   bio: z.string().trim().max(500).optional(),
   phone: z.string().trim().max(24).optional(),
   skills: z.array(z.string().trim().max(40)).max(20).optional(),
-  githubUrl: z.string().trim().max(300).optional(),
-  linkedinUrl: z.string().trim().max(300).optional(),
-  photoUrl: z.string().trim().max(500).optional(),
-  coverUrl: z.string().trim().max(500).optional(),
+  githubUrl: optionalHttpUrlSchema.max(300).optional(),
+  linkedinUrl: optionalHttpUrlSchema.max(300).optional(),
+  photoUrl: optionalHttpUrlSchema.max(500).optional(),
+  coverUrl: optionalHttpUrlSchema.max(500).optional(),
   theme: z.enum(["LIGHT", "DARK", "SYSTEM"]).optional(),
   privacySettings: z
     .object({
@@ -56,11 +66,27 @@ export async function PATCH(request: Request) {
     const user = await requireAuthenticatedUser();
     const body = updateProfileSchema.parse(await request.json());
     const prisma = getPrisma();
+    let normalizedUsername: string | undefined;
+
+    if (body.username !== undefined) {
+      normalizedUsername = normalizeUsername(body.username);
+      const conflict = await prisma.user.findFirst({
+        where: {
+          username: normalizedUsername,
+          NOT: { id: user.id },
+        },
+        select: { id: true },
+      });
+      if (conflict) {
+        throw new AppError(409, `Username @${normalizedUsername} is already taken.`);
+      }
+    }
 
     const updated = await prisma.user.update({
       where: { id: user.id },
       data: {
         ...(body.name ? { name: body.name } : {}),
+        ...(normalizedUsername ? { username: normalizedUsername } : {}),
         ...(body.bio !== undefined ? { bio: body.bio || null } : {}),
         ...(body.phone !== undefined ? { phone: body.phone || null } : {}),
         ...(body.skills !== undefined

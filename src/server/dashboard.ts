@@ -84,18 +84,6 @@ export async function fetchDashboardContext(userId: string) {
               section: {
                 select: {
                   id: true,
-                  name: true,
-                  year: {
-                    select: {
-                      label: true,
-                      batch: {
-                        select: {
-                          name: true,
-                          department: { select: { code: true } },
-                        },
-                      },
-                    },
-                  },
                 },
               },
             },

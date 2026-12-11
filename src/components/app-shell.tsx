@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Pencil,
   Settings,
   Shield,
   SlidersHorizontal,
@@ -29,6 +30,7 @@ import {
 } from "@/components/ui/command-palette";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { StudioSelect } from "@/components/ui/studio-select";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { playUiTick } from "@/lib/ui-sound";
 
 interface OrgOption {
@@ -257,12 +259,10 @@ export function AppShell({
               playUiTick("tap");
               setMobileOpen(false);
             }}
-            className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:opacity-90"
+            className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 text-ink transition hover:opacity-85"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent/15 text-ink ring-1 ring-accent/30">
-              <BenchroomLogo className="h-4 w-4" />
-            </span>
-            <span className="text-sm font-semibold tracking-tight text-ink">
+            <BenchroomLogo className="h-7 w-7 shrink-0" />
+            <span className="text-base font-semibold tracking-tight text-ink">
               Benchroom
             </span>
           </Link>
@@ -376,13 +376,11 @@ export function AppShell({
       {/* User & Sign Out Dock */}
       <div className="mt-6 space-y-2 border-t border-line pt-3">
         <Link
-          href={user.username ? `/u/${user.username}` : "/settings/profile"}
+          href="/settings/profile"
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2.5 rounded-xl px-2 py-2 transition hover:bg-bg-subtle/80"
+          className="group flex items-center gap-2.5 rounded-xl px-2 py-2 transition hover:bg-bg-subtle/80"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/20 text-xs font-semibold text-accent ring-1 ring-accent/30">
-            {user.name.slice(0, 2).toUpperCase()}
-          </span>
+          <UserAvatar name={user.name} photoUrl={user.photoUrl} size="sm" />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-xs font-semibold text-ink">
               {user.name}
@@ -391,6 +389,7 @@ export function AppShell({
               {user.username ? `@${user.username}` : user.email}
             </p>
           </div>
+          <Pencil className="h-3.5 w-3.5 shrink-0 text-ink-muted opacity-60 transition group-hover:text-ink group-hover:opacity-100" />
         </Link>
 
         <form action={signOutAction}>
@@ -464,6 +463,19 @@ export function AppShell({
                   )}
                 </Link>
                 <ThemeToggle />
+                <Link
+                  href="/settings/profile"
+                  title="Edit profile"
+                  aria-label="Edit profile"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-line bg-bg-elev/80 px-2 py-1 text-xs font-medium text-ink transition hover:border-accent/40"
+                >
+                  <UserAvatar
+                    name={user.name}
+                    photoUrl={user.photoUrl}
+                    size="xs"
+                  />
+                  <span className="hidden pr-1.5 sm:inline">Profile</span>
+                </Link>
               </div>
             </div>
           </header>

@@ -35,7 +35,7 @@ export function isEmailAllowedForOrg(
   );
 }
 
-const optionalUrlSchema = z
+export const optionalHttpUrlSchema = z
   .string()
   .trim()
   .refine(
@@ -49,9 +49,9 @@ const optionalUrlSchema = z
       }
     },
     { message: "Must be a valid http(s) URL" }
-  )
-  .optional()
-  .default("");
+  );
+
+const optionalUrlSchema = optionalHttpUrlSchema.optional().default("");
 
 export const joinExistingOrgSchema = z
   .object({

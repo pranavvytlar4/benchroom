@@ -1,50 +1,91 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { getSafeSession } from "@/auth";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { ProfileSettingsClient } from "@/components/profile-settings-client";
+import { AuroraBackground } from "@/components/ui/aurora-background";
+import { BrandHeader } from "@/components/ui/brand-header";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { getPrisma } from "@/lib/prisma";
 
 async function ProfileSettingsView() {
+  const session = await getSafeSession();
+  if (!session?.user?.id) {
+    redirect("/");
+  }
+
+  const prisma = getPrisma();
+  const profile = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      email: true,
+      name: true,
+      username: true,
+      photoUrl: true,
+      coverUrl: true,
+      bio: true,
+      phone: true,
+      skills: true,
+      githubUrl: true,
+      linkedinUrl: true,
+      theme: true,
+      privacySettings: true,
+      memberships: {
+        where: { status: "ACTIVE" },
+        take: 1,
+        select: { id: true },
+      },
+    },
+  });
+
+  if (!profile) {
+    redirect("/");
+  }
+
+  const privacy = (profile.privacySettings ?? {}) as {
+    showEmail?: boolean;
+    showPhone?: boolean;
+    showProjects?: boolean;
+  };
+
+  const initialProfile = {
+    email: profile.email,
+    name: profile.name,
+    username: profile.username,
+    photoUrl: profile.photoUrl,
+    coverUrl: profile.coverUrl,
+    bio: profile.bio,
+    phone: profile.phone,
+    skills: profile.skills,
+    githubUrl: profile.githubUrl,
+    linkedinUrl: profile.linkedinUrl,
+    theme: profile.theme,
+    privacySettings: {
+      showEmail: Boolean(privacy.showEmail),
+      showPhone: Boolean(privacy.showPhone),
+      showProjects: privacy.showProjects !== false,
+    },
+  };
+
+  if (profile.memberships.length > 0) {
+    return (
+      <WorkspaceShell>
+        {() => <ProfileSettingsClient initialProfile={initialProfile} />}
+      </WorkspaceShell>
+    );
+  }
+
   return (
-    <WorkspaceShell>
-      {async ({ user }) => {
-        const prisma = getPrisma();
-        const profile = await prisma.user.findUniqueOrThrow({
-          where: { id: user.id },
-          select: {
-            name: true,
-            username: true,
-            bio: true,
-            phone: true,
-            skills: true,
-            githubUrl: true,
-            linkedinUrl: true,
-            coverUrl: true,
-            theme: true,
-            privacySettings: true,
-          },
-        });
-
-        const privacy = (profile.privacySettings ?? {}) as {
-          showEmail?: boolean;
-          showPhone?: boolean;
-          showProjects?: boolean;
-        };
-
-        return (
-          <ProfileSettingsClient
-            initialProfile={{
-              ...profile,
-              privacySettings: {
-                showEmail: Boolean(privacy.showEmail),
-                showPhone: Boolean(privacy.showPhone),
-                showProjects: privacy.showProjects !== false,
-              },
-            }}
-          />
-        );
-      }}
-    </WorkspaceShell>
+    <AuroraBackground subtle className="flex min-h-[100svh] flex-col">
+      <BrandHeader label="Profile Settings" />
+      <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+        <ProfileSettingsClient
+          initialProfile={initialProfile}
+          backHref="/"
+          backLabel="Back to Home"
+        />
+      </main>
+    </AuroraBackground>
   );
 }
 

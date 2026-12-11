@@ -12,6 +12,7 @@ const fallbackSecret =
     : "student-hub-local-dev-secret-change-in-env";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   secret: process.env.AUTH_SECRET || fallbackSecret,
   session: { strategy: "jwt" },
   pages: {
@@ -77,8 +78,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return token;
       }
 
-      // Refresh user onboarding status on initial sign-in, explicit update, or if unset
-      if (user || trigger === "update" || !token.userId || !token.onboardingCompleted) {
+      // Hydrate JWT claims on sign-in, explicit update, or if userId is unset
+      if (user || trigger === "update" || !token.userId) {
         try {
           const prisma = getPrisma();
           const dbUser = await prisma.user.findUnique({

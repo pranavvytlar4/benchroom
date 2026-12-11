@@ -9,13 +9,13 @@ import { requireAuthenticatedUser } from "@/server/rbac";
 
 const setupOrgSchema = z.object({
   organizationName: z.string().trim().min(3).max(100),
-  regulationName: z.string().trim().min(2).max(64).default("R25 Regulation"),
-  departmentName: z.string().trim().min(2).max(80).default("Computer Science & Engineering"),
-  departmentCode: z.string().trim().min(2).max(16).default("CSM"),
-  batchName: z.string().trim().min(2).max(64).default("2025 to 2029 batch"),
-  yearNumber: z.coerce.number().int().min(1).max(6).default(1),
+  regulationName: z.string().trim().min(2).max(64).optional(),
+  departmentName: z.string().trim().min(2).max(80).optional(),
+  departmentCode: z.string().trim().min(2).max(16).optional(),
+  batchName: z.string().trim().min(2).max(64).optional(),
+  yearNumber: z.coerce.number().int().min(1).max(6).optional(),
   yearLabel: z.string().trim().min(1).max(32).optional(),
-  sectionName: z.string().trim().min(1).max(32).default("CSM-A"),
+  sectionName: z.string().trim().min(1).max(32).optional(),
   allowedEmailDomains: z.string().trim().optional().default(""),
 });
 
@@ -117,6 +117,14 @@ export async function POST(request: Request) {
         });
       }
 
+      const hasHierarchyInput = Boolean(
+        data.regulationName ||
+          data.departmentName ||
+          data.departmentCode ||
+          data.batchName ||
+          data.sectionName
+      );
+
       return createOrganizationWithInitialTree(tx, {
         name: data.organizationName,
         ownerId: user.id,
@@ -128,6 +136,7 @@ export async function POST(request: Request) {
         yearLabel: data.yearLabel,
         sectionName: data.sectionName,
         allowedEmailDomains,
+        skipInitialTree: !hasHierarchyInput,
       });
     });
 

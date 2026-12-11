@@ -297,7 +297,13 @@ export async function POST(
     const enrolledImmediately: string[] = [];
     const alreadyInSection: string[] = [];
 
-    const appBaseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+    const appBaseUrl =
+      process.env.AUTH_URL?.trim() ||
+      process.env.NEXTAUTH_URL?.trim() ||
+      process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "http://localhost:3000");
     const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
 
     for (const email of parsed.validEmails) {

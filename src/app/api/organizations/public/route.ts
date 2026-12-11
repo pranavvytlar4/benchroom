@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { getEnvStatus } from "@/lib/env";
 import { getPrisma } from "@/lib/prisma";
 
 export async function GET() {
+  await connection();
   if (!getEnvStatus().hasDatabase) {
     return NextResponse.json({ organizations: [], configured: false });
   }

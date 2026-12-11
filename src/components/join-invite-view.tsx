@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { ShieldAlert, Sparkles } from "lucide-react";
 import { signInWithGoogleAction } from "@/app/actions/auth";
 import { getSafeSession } from "@/auth";
@@ -107,8 +108,23 @@ export async function JoinInviteView({
 
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, username: true },
+    select: {
+      name: true,
+      username: true,
+      memberships: {
+        where: {
+          organizationId: invite.organizationId,
+          status: "ACTIVE",
+        },
+        select: { id: true },
+        take: 1,
+      },
+    },
   });
+
+  if (dbUser && dbUser.memberships.length > 0) {
+    redirect("/dashboard");
+  }
 
   return (
     <div className="mx-auto max-w-lg">

@@ -1,23 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, Compass } from "lucide-react";
 import { AuroraBackground } from "@/components/ui/aurora-background";
-import { BenchroomLogo } from "@/components/ui/benchroom-logo";
+import { BrandHeader } from "@/components/ui/brand-header";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 
 export default function NotFoundPage() {
   return (
     <AuroraBackground className="flex min-h-[100svh] flex-col justify-between">
-      <header className="mx-auto w-full max-w-5xl px-4 pt-5 sm:px-6">
-        <div className="studio-card flex items-center justify-between rounded-full px-5 py-2.5">
-          <Link href="/" className="flex items-center gap-2.5 text-sm font-semibold text-ink">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-ink ring-1 ring-accent/30">
-              <BenchroomLogo className="h-3.5 w-3.5" />
-            </span>
-            <span>Benchroom</span>
-          </Link>
-          <span className="font-mono text-xs text-ink-muted">404 · Not Found</span>
-        </div>
-      </header>
+      <BrandHeader label="404 · Not Found" showThemeToggle={false} />
 
       <main
         id="main-content"

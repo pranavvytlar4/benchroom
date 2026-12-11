@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { getEnvStatus } from "@/lib/env";
 import { getPrisma } from "@/lib/prisma";
 
 export async function GET() {
+  await connection();
   const env = getEnvStatus();
   let databaseConnected = false;
   let databaseError: string | null = null;

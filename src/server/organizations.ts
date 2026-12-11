@@ -66,10 +66,11 @@ export interface CreateOrganizationTreeInput {
   yearLabel?: string;
   sectionName?: string;
   allowedEmailDomains?: string[];
+  skipInitialTree?: boolean;
 }
 
 /**
- * Creates a new organization, seeds default roles, creates its initial
+ * Creates a new organization, seeds default roles, optionally creates an initial
  * Regulation -> Department -> Batch -> Year -> Section node, and assigns the creator as Owner / Admin.
  */
 export async function createOrganizationWithInitialTree(
@@ -102,45 +103,53 @@ export async function createOrganizationWithInitialTree(
   const roleMap = await seedDefaultRolesForOrganization(tx, organization.id);
   const ownerRoleId = roleMap["Owner / Admin"];
 
-  const regulation = await tx.regulation.create({
-    data: {
-      organizationId: organization.id,
-      name: (input.regulationName ?? "R25 Regulation").trim(),
-    },
-  });
+  let regulation = null;
+  let department = null;
+  let batch = null;
+  let year = null;
+  let section = null;
 
-  const department = await tx.department.create({
-    data: {
-      regulationId: regulation.id,
-      name: (input.departmentName ?? "Computer Science & Engineering").trim(),
-      code: (input.departmentCode ?? "CSM").trim().toUpperCase(),
-    },
-  });
+  if (!input.skipInitialTree) {
+    regulation = await tx.regulation.create({
+      data: {
+        organizationId: organization.id,
+        name: (input.regulationName ?? "R25 Regulation").trim(),
+      },
+    });
 
-  const batch = await tx.batch.create({
-    data: {
-      departmentId: department.id,
-      name: (input.batchName ?? "2025 to 2029 batch").trim(),
-      startYear: input.startYear ?? 2025,
-      endYear: input.endYear ?? 2029,
-    },
-  });
+    department = await tx.department.create({
+      data: {
+        regulationId: regulation.id,
+        name: (input.departmentName ?? "Computer Science & Engineering").trim(),
+        code: (input.departmentCode ?? "CSM").trim().toUpperCase(),
+      },
+    });
 
-  const yearNumber = input.yearNumber ?? 1;
-  const year = await tx.year.create({
-    data: {
-      batchId: batch.id,
-      yearNumber,
-      label: input.yearLabel?.trim() || `${yearNumber} year`,
-    },
-  });
+    batch = await tx.batch.create({
+      data: {
+        departmentId: department.id,
+        name: (input.batchName ?? "2025 to 2029 batch").trim(),
+        startYear: input.startYear ?? 2025,
+        endYear: input.endYear ?? 2029,
+      },
+    });
 
-  const section = await tx.section.create({
-    data: {
-      yearId: year.id,
-      name: (input.sectionName ?? "CSM-A").trim().toUpperCase(),
-    },
-  });
+    const yearNumber = input.yearNumber ?? 1;
+    year = await tx.year.create({
+      data: {
+        batchId: batch.id,
+        yearNumber,
+        label: input.yearLabel?.trim() || `${yearNumber} year`,
+      },
+    });
+
+    section = await tx.section.create({
+      data: {
+        yearId: year.id,
+        name: (input.sectionName ?? "CSM-A").trim().toUpperCase(),
+      },
+    });
+  }
 
   const membership = await tx.membership.create({
     data: {
@@ -163,7 +172,7 @@ export async function createOrganizationWithInitialTree(
       metadata: {
         name: organization.name,
         slug: organization.slug,
-        initialSectionId: section.id,
+        ...(section ? { initialSectionId: section.id } : {}),
       },
     },
   });

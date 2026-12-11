@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
@@ -7,9 +8,19 @@ import {
   normalizeUsername,
   USERNAME_REGEX,
 } from "@/lib/validators";
-import { parseOrgSettings } from "@/server/active-context";
+import { ACTIVE_ORG_COOKIE, parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import { requireAuthenticatedUser, writeAuditLog } from "@/server/rbac";
+
+async function setActiveOrgCookie(organizationId: string) {
+  const cookieStore = await cookies();
+  cookieStore.set(ACTIVE_ORG_COOKIE, organizationId, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+}
 
 const acceptInviteSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
@@ -158,8 +169,28 @@ export async function POST(
       }
     }
 
-    const body = acceptInviteSchema.parse(await request.json());
     const prisma = getPrisma();
+    const existingMembership = await prisma.membership.findUnique({
+      where: {
+        userId_organizationId: {
+          userId: sessionUser.id,
+          organizationId: org.id,
+        },
+      },
+      select: { status: true },
+    });
+
+    if (existingMembership?.status === "ACTIVE") {
+      await setActiveOrgCookie(org.id);
+      return NextResponse.json({
+        ok: true,
+        alreadyMember: true,
+        organizationId: org.id,
+        redirectTo: "/dashboard",
+      });
+    }
+
+    const body = acceptInviteSchema.parse(await request.json());
 
     const dbUser = await prisma.user.findUniqueOrThrow({
       where: { id: sessionUser.id },
@@ -296,6 +327,8 @@ export async function POST(
       targetId: found.invite.id,
       metadata: { roleName: found.invite.role.name },
     });
+
+    await setActiveOrgCookie(org.id);
 
     return NextResponse.json({
       ok: true,

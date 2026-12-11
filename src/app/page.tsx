@@ -95,6 +95,13 @@ async function AuthGateAndActions() {
             <span className="font-mono text-ink">{session.user.email}</span>
           </span>
           <span aria-hidden="true">·</span>
+          <Link
+            href="/settings/profile"
+            className="font-medium text-ink underline-offset-4 hover:text-accent hover:underline"
+          >
+            Edit Profile
+          </Link>
+          <span aria-hidden="true">·</span>
           <form action={signOutAction}>
             <button
               type="submit"

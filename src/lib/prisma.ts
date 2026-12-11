@@ -27,7 +27,7 @@ function buildPoolConfig(rawUrl: string): PoolConfig {
   return {
     connectionString: parsed.toString(),
     max: 10,
-    idleTimeoutMillis: 20_000,
+    idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
     ...(needsSsl
       ? { ssl: { rejectUnauthorized: sslMode === "verify-full" } }
@@ -35,7 +35,24 @@ function buildPoolConfig(rawUrl: string): PoolConfig {
   };
 }
 
-function createPrismaClient(): PrismaClient {
+function createPrismaClient(connectionString: string, poolKey: string): PrismaClient {
+  if (globalForPrisma.pgPool && globalForPrisma.poolKey !== poolKey) {
+    void globalForPrisma.pgPool.end().catch(() => {});
+    globalForPrisma.pgPool = undefined;
+    globalForPrisma.prisma = undefined;
+  }
+
+  const pool =
+    globalForPrisma.pgPool ?? new Pool(buildPoolConfig(connectionString));
+
+  globalForPrisma.pgPool = pool;
+  globalForPrisma.poolKey = poolKey;
+
+  const adapter = new PrismaPg(pool);
+  return new PrismaClient({ adapter });
+}
+
+export function getPrisma(): PrismaClient {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error(
@@ -43,38 +60,11 @@ function createPrismaClient(): PrismaClient {
     );
   }
 
-  const config = buildPoolConfig(connectionString);
-  const nextKey = `v3-batch:${config.connectionString}`;
-
-  if (globalForPrisma.pgPool && globalForPrisma.poolKey !== nextKey) {
-    void globalForPrisma.pgPool.end().catch(() => {});
-    globalForPrisma.pgPool = undefined;
-    globalForPrisma.prisma = undefined;
+  const nextKey = `v4-pooled:${connectionString}`;
+  if (globalForPrisma.prisma && globalForPrisma.poolKey === nextKey) {
+    return globalForPrisma.prisma;
   }
 
-  const pool = globalForPrisma.pgPool ?? new Pool(config);
-
-  if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.pgPool = pool;
-    globalForPrisma.poolKey = nextKey;
-  }
-
-  const adapter = new PrismaPg(pool);
-  return new PrismaClient({ adapter });
-}
-
-export function getPrisma(): PrismaClient {
-  const currentUrl = process.env.DATABASE_URL;
-  if (
-    globalForPrisma.prisma &&
-    currentUrl &&
-    globalForPrisma.poolKey !== `v3-batch:${buildPoolConfig(currentUrl).connectionString}`
-  ) {
-    globalForPrisma.prisma = undefined;
-  }
-
-  if (!globalForPrisma.prisma) {
-    globalForPrisma.prisma = createPrismaClient();
-  }
+  globalForPrisma.prisma = createPrismaClient(connectionString, nextKey);
   return globalForPrisma.prisma;
 }
