@@ -1,0 +1,481 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Bell,
+  BookMarked,
+  CalendarDays,
+  CalendarRange,
+  CheckCircle2,
+  FolderGit2,
+  FolderOpen,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Shield,
+  SlidersHorizontal,
+  Users,
+  X,
+} from "lucide-react";
+import { AuroraBackground } from "@/components/ui/aurora-background";
+import { BenchroomLogo } from "@/components/ui/benchroom-logo";
+import {
+  CommandPalette,
+  type CommandEntry,
+} from "@/components/ui/command-palette";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { StudioSelect } from "@/components/ui/studio-select";
+import { playUiTick } from "@/lib/ui-sound";
+
+interface OrgOption {
+  id: string;
+  name: string;
+  roleName: string;
+}
+
+interface AppShellProps {
+  user: {
+    name: string;
+    email: string;
+    username: string | null;
+    photoUrl: string | null;
+  };
+  activeOrgId: string;
+  activeOrgName: string;
+  organizations?: OrgOption[];
+  unreadNotifications?: number;
+  permissions?: string[];
+  signOutAction: () => Promise<void>;
+  children: React.ReactNode;
+}
+
+interface NavItemConfig extends CommandEntry {
+  visible?: boolean;
+  badgeCount?: number;
+}
+
+function NavIcon({ name, active }: { name: NavItemConfig["iconName"]; active: boolean }) {
+  const cls = `h-4 w-4 shrink-0 transition-colors ${
+    active ? "text-accent" : "text-ink-muted group-hover:text-ink"
+  }`;
+  switch (name) {
+    case "dashboard":
+      return <LayoutDashboard className={cls} />;
+    case "structure":
+      return <Layers className={cls} />;
+    case "subjects":
+      return <BookMarked className={cls} />;
+    case "content":
+      return <FolderOpen className={cls} />;
+    case "schedules":
+      return <CalendarRange className={cls} />;
+    case "calendar":
+      return <CalendarDays className={cls} />;
+    case "projects":
+      return <FolderGit2 className={cls} />;
+    case "notifications":
+      return <Bell className={cls} />;
+    case "members":
+      return <Users className={cls} />;
+    case "roles":
+      return <Shield className={cls} />;
+    case "setup":
+      return <SlidersHorizontal className={cls} />;
+    case "audit":
+      return <CheckCircle2 className={cls} />;
+    case "profile":
+      return <Settings className={cls} />;
+  }
+}
+
+export function AppShell({
+  user,
+  activeOrgId,
+  activeOrgName,
+  organizations = [],
+  unreadNotifications = 0,
+  permissions = [],
+  signOutAction,
+  children,
+}: AppShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [switchingOrg, setSwitchingOrg] = useState(false);
+
+  const canManageStructure = permissions.includes("MANAGE_STRUCTURE");
+  const canManageRoles = permissions.includes("MANAGE_ROLES");
+  const canManageMembers =
+    permissions.includes("MANAGE_MEMBERS") ||
+    permissions.includes("INVITE_MEMBERS");
+
+  const navItems: NavItemConfig[] = [
+    {
+      href: "/dashboard",
+      label: "Dashboard",
+      group: "Workspace",
+      keywords: "home overview metrics recent",
+      iconName: "dashboard",
+      visible: true,
+    },
+    {
+      href: "/structure",
+      label: "Structure",
+      group: "Workspace",
+      keywords: "regulation year department section hierarchy",
+      iconName: "structure",
+      visible: true,
+    },
+    {
+      href: "/subjects",
+      label: "Subjects",
+      group: "Workspace",
+      keywords: "courses curriculum faculty syllabus",
+      iconName: "subjects",
+      visible: true,
+    },
+    {
+      href: "/content",
+      label: "Content Library",
+      group: "Workspace",
+      keywords: "notes slides ppt pdf docs uploads",
+      iconName: "content",
+      visible: true,
+    },
+    {
+      href: "/schedules",
+      label: "Schedules",
+      group: "Workspace",
+      keywords: "timetable exams review dates",
+      iconName: "schedules",
+      visible: true,
+    },
+    {
+      href: "/calendar",
+      label: "Calendar",
+      group: "Workspace",
+      keywords: "events timeline ics export",
+      iconName: "calendar",
+      visible: true,
+    },
+    {
+      href: "/projects",
+      label: "Projects",
+      group: "Workspace",
+      keywords: "github capstone teams review",
+      iconName: "projects",
+      visible: true,
+    },
+    {
+      href: "/notifications",
+      label: "Notifications",
+      group: "Workspace",
+      keywords: "alerts updates inbox",
+      iconName: "notifications",
+      badgeCount: unreadNotifications,
+      visible: true,
+    },
+    {
+      href: "/members",
+      label: "Members",
+      group: "Management",
+      keywords: "students faculty invites roster",
+      iconName: "members",
+      visible: canManageMembers || canManageRoles,
+    },
+    {
+      href: "/settings/roles",
+      label: "Roles & Policies",
+      group: "Management",
+      keywords: "rbac permissions domains access control",
+      iconName: "roles",
+      visible: canManageRoles,
+    },
+    {
+      href: "/setup",
+      label: "Setup Wizard",
+      group: "Management",
+      keywords: "wizard bulk setup sections",
+      iconName: "setup",
+      visible: canManageStructure || canManageRoles,
+    },
+    {
+      href: "/settings/audit-logs",
+      label: "Audit Logs",
+      group: "Management",
+      keywords: "security activity history trail",
+      iconName: "audit",
+      visible: canManageRoles,
+    },
+    {
+      href: "/settings/profile",
+      label: "Profile & Theme",
+      group: "Management",
+      keywords: "account username bio avatar theme",
+      iconName: "profile",
+      visible: true,
+    },
+  ];
+
+  const visibleItems = navItems.filter((item) => item.visible !== false);
+  const workspaceItems = visibleItems.filter((i) => i.group === "Workspace");
+  const managementItems = visibleItems.filter((i) => i.group === "Management");
+
+  async function handleOrgSwitch(nextOrgId: string) {
+    if (!nextOrgId || nextOrgId === activeOrgId) return;
+    setSwitchingOrg(true);
+    playUiTick("select");
+    try {
+      await fetch("/api/org/switch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ organizationId: nextOrgId }),
+      });
+      router.refresh();
+    } finally {
+      setSwitchingOrg(false);
+    }
+  }
+
+  function isActivePath(href: string) {
+    if (href === "/dashboard") return pathname === "/dashboard";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col justify-between p-4">
+      <div className="space-y-4">
+        {/* Brand */}
+        <div className="flex items-center justify-between">
+          <Link
+            href="/dashboard"
+            onClick={() => {
+              playUiTick("tap");
+              setMobileOpen(false);
+            }}
+            className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:opacity-90"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent/15 text-ink ring-1 ring-accent/30">
+              <BenchroomLogo className="h-4 w-4" />
+            </span>
+            <span className="text-sm font-semibold tracking-tight text-ink">
+              Benchroom
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation menu"
+            className="rounded-lg p-1.5 text-ink-muted hover:bg-bg-subtle hover:text-ink lg:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Organization Switcher */}
+        <div className="rounded-xl border border-line bg-bg-subtle/60 p-2">
+          <label
+            htmlFor="org-switcher"
+            className="block px-1 font-mono text-[10px] uppercase tracking-wider text-ink-muted"
+          >
+            Organization
+          </label>
+          {organizations.length > 1 ? (
+            <StudioSelect
+              id="org-switcher"
+              value={activeOrgId}
+              disabled={switchingOrg}
+              onChange={(e) => handleOrgSwitch(e.target.value)}
+              className="mt-1 w-full text-xs font-semibold"
+            >
+              {organizations.map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name} ({org.roleName})
+                </option>
+              ))}
+            </StudioSelect>
+          ) : (
+            <p className="mt-0.5 truncate px-1 text-xs font-semibold text-ink">
+              {activeOrgName}
+            </p>
+          )}
+        </div>
+
+        {/* Command Palette Trigger */}
+        <CommandPalette entries={visibleItems} />
+
+        {/* Navigation Links */}
+        <nav aria-label="Primary Workspace" className="space-y-4">
+          <div className="space-y-1">
+            <p className="px-2.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+              Workspace
+            </p>
+            {workspaceItems.map((item) => {
+              const active = isActivePath(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => {
+                    playUiTick("tap");
+                    setMobileOpen(false);
+                  }}
+                  className={`group flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition ${
+                    active
+                      ? "bg-accent/14 text-ink shadow-[inset_0_0_0_1px_rgba(124,108,255,0.28)]"
+                      : "text-ink-muted hover:bg-bg-subtle/80 hover:text-ink"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    <NavIcon name={item.iconName} active={active} />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {typeof item.badgeCount === "number" && item.badgeCount > 0 && (
+                    <span className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-ink">
+                      {item.badgeCount > 99 ? "99+" : item.badgeCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="space-y-1">
+            <p className="px-2.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+              Settings & Controls
+            </p>
+            {managementItems.map((item) => {
+              const active = isActivePath(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => {
+                    playUiTick("tap");
+                    setMobileOpen(false);
+                  }}
+                  className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                    active
+                      ? "bg-accent/14 text-ink shadow-[inset_0_0_0_1px_rgba(124,108,255,0.28)]"
+                      : "text-ink-muted hover:bg-bg-subtle/80 hover:text-ink"
+                  }`}
+                >
+                  <NavIcon name={item.iconName} active={active} />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
+
+      {/* User & Sign Out Dock */}
+      <div className="mt-6 space-y-2 border-t border-line pt-3">
+        <Link
+          href={user.username ? `/u/${user.username}` : "/settings/profile"}
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center gap-2.5 rounded-xl px-2 py-2 transition hover:bg-bg-subtle/80"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/20 text-xs font-semibold text-accent ring-1 ring-accent/30">
+            {user.name.slice(0, 2).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-xs font-semibold text-ink">
+              {user.name}
+            </p>
+            <p className="truncate font-mono text-[10px] text-ink-muted">
+              {user.username ? `@${user.username}` : user.email}
+            </p>
+          </div>
+        </Link>
+
+        <form action={signOutAction}>
+          <button
+            type="submit"
+            className="flex w-full items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:bg-bg-subtle hover:text-ink"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sign out
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+
+  return (
+    <AuroraBackground subtle className="min-h-screen">
+      <div className="flex min-h-screen">
+        {/* Desktop Sidebar */}
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto border-r border-line bg-bg-elev/95 backdrop-blur-sm lg:block">
+          {sidebarContent}
+        </aside>
+
+        {/* Mobile Drawer */}
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 z-50 flex lg:hidden"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => setMobileOpen(false)}
+            />
+            <aside className="relative z-10 h-full w-72 max-w-[85vw] overflow-y-auto border-r border-line bg-bg-elev shadow-2xl">
+              {sidebarContent}
+            </aside>
+          </div>
+        )}
+
+        {/* Main Workspace Canvas */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 border-b border-line bg-bg/92 backdrop-blur-sm">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playUiTick("tap");
+                    setMobileOpen(true);
+                  }}
+                  aria-label="Open workspace menu"
+                  className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-line bg-bg-elev text-ink-muted hover:text-ink lg:hidden"
+                >
+                  <Menu className="h-4 w-4" />
+                </button>
+                <span className="truncate text-xs font-medium text-ink-muted">
+                  {activeOrgName}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/notifications"
+                  aria-label="Notifications"
+                  className="relative inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-line bg-bg-elev/80 text-ink-muted transition hover:border-accent/40 hover:text-ink"
+                >
+                  <Bell className="h-4 w-4" />
+                  {unreadNotifications > 0 && (
+                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent ring-2 ring-bg-elev" />
+                  )}
+                </Link>
+                <ThemeToggle />
+              </div>
+            </div>
+          </header>
+
+          <main
+            id="main-content"
+            className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8"
+          >
+            {children}
+          </main>
+        </div>
+      </div>
+    </AuroraBackground>
+  );
+}

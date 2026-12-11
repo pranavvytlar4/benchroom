@@ -1,0 +1,128 @@
+import { z } from "zod";
+
+export const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
+
+export function normalizeUsername(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function normalizeRollNumber(raw: string): string {
+  return raw.trim().replace(/\s+/g, "").toUpperCase();
+}
+
+export function slugifyOrgName(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+/**
+ * Checks whether an email matches an organization's allowed email domains.
+ * Empty list means any valid email domain is allowed.
+ */
+export function isEmailAllowedForOrg(
+  email: string,
+  allowedDomains: readonly string[]
+): boolean {
+  if (!allowedDomains.length) return true;
+  const domain = email.split("@")[1]?.trim().toLowerCase();
+  if (!domain) return false;
+  return allowedDomains.some(
+    (allowed) => allowed.trim().toLowerCase() === domain
+  );
+}
+
+const optionalUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) => {
+      if (!value) return true;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Must be a valid http(s) URL" }
+  )
+  .optional()
+  .default("");
+
+export const joinExistingOrgSchema = z
+  .object({
+    mode: z.literal("join"),
+    name: z.string().trim().min(2, "Full name is required").max(80),
+    username: z
+      .string()
+      .trim()
+      .regex(
+        USERNAME_REGEX,
+        "Username must be 3-20 characters (letters, numbers, underscore)"
+      ),
+    accountType: z.enum(["STUDENT", "FACULTY"]),
+    organizationId: z.string().trim().min(1, "Please select an organization"),
+    sectionId: z.string().trim().optional().default(""),
+    rollNumber: z.string().trim().max(32).optional().default(""),
+    employeeId: z.string().trim().max(32).optional().default(""),
+    bio: z.string().trim().max(300).optional().default(""),
+    githubUrl: optionalUrlSchema,
+    linkedinUrl: optionalUrlSchema,
+  })
+  .superRefine((data, ctx) => {
+    if (data.accountType === "STUDENT") {
+      if (!data.sectionId) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["sectionId"],
+          message: "Students must choose a section",
+        });
+      }
+      if (!normalizeRollNumber(data.rollNumber)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["rollNumber"],
+          message: "Roll number is required for students",
+        });
+      }
+    }
+  });
+
+export const createOrgOnboardingSchema = z.object({
+  mode: z.literal("create"),
+  name: z.string().trim().min(2, "Full name is required").max(80),
+  username: z
+    .string()
+    .trim()
+    .regex(
+      USERNAME_REGEX,
+      "Username must be 3-20 characters (letters, numbers, underscore)"
+    ),
+  organizationName: z
+    .string()
+    .trim()
+    .min(3, "College / organization name must be at least 3 characters")
+    .max(100),
+  regulationName: z.string().trim().min(2).max(64).default("R25"),
+  departmentName: z.string().trim().min(2).max(80).default("Computer Science & Engineering"),
+  departmentCode: z.string().trim().min(2).max(16).default("CSM"),
+  batchName: z.string().trim().min(2).max(64).optional().default("2025 to 2029 batch"),
+  yearNumber: z.coerce.number().int().min(1).max(6).default(1),
+  yearLabel: z.string().trim().min(1).max(32).optional(),
+  sectionName: z.string().trim().min(1).max(32).default("CSM-A"),
+  allowedEmailDomains: z.string().trim().optional().default(""),
+  bio: z.string().trim().max(300).optional().default(""),
+  githubUrl: optionalUrlSchema,
+  linkedinUrl: optionalUrlSchema,
+});
+
+export const onboardingPayloadSchema = z.discriminatedUnion("mode", [
+  joinExistingOrgSchema,
+  createOrgOnboardingSchema,
+]);
+
+export type OnboardingPayload = z.infer<typeof onboardingPayloadSchema>;

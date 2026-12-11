@@ -1,0 +1,92 @@
+export type ContentKind = "NOTE" | "DOCUMENT" | "PPT";
+
+export const ALLOWED_EXTENSIONS_BY_TYPE: Record<ContentKind, readonly string[]> = {
+  NOTE: ["pdf", "docx", "md", "png", "jpg", "jpeg", "webp"],
+  DOCUMENT: ["pdf", "docx", "xlsx", "txt"],
+  PPT: ["ppt", "pptx", "pdf"],
+};
+
+export const ALLOWED_MIME_PREFIXES_OR_TYPES = new Set([
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/markdown",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+]);
+
+export function sanitizeFileName(name: string): string {
+  const base = name.split(/[/\\]/).pop() ?? "file";
+  return base.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "file";
+}
+
+export function getFileExtension(fileName: string): string {
+  const parts = fileName.trim().toLowerCase().split(".");
+  return parts.length > 1 ? parts[parts.length - 1] : "";
+}
+
+export function validateContentUpload(params: {
+  contentType: ContentKind;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  maxUploadMb: number;
+}): { valid: true } | { valid: false; error: string } {
+  const maxBytes = params.maxUploadMb * 1024 * 1024;
+  if (params.sizeBytes <= 0) {
+    return { valid: false, error: "File cannot be empty." };
+  }
+  if (params.sizeBytes > maxBytes) {
+    return {
+      valid: false,
+      error: `File exceeds the ${params.maxUploadMb} MB organization limit.`,
+    };
+  }
+
+  const ext = getFileExtension(params.fileName);
+  const allowedExts = ALLOWED_EXTENSIONS_BY_TYPE[params.contentType];
+  if (!ext || !allowedExts.includes(ext)) {
+    return {
+      valid: false,
+      error: `File type .${ext || "unknown"} is not allowed for ${params.contentType}. Allowed: ${allowedExts.join(", ")}.`,
+    };
+  }
+
+  const normalizedMime = params.mimeType.toLowerCase().split(";")[0].trim();
+  if (
+    normalizedMime &&
+    normalizedMime !== "application/octet-stream" &&
+    !ALLOWED_MIME_PREFIXES_OR_TYPES.has(normalizedMime)
+  ) {
+    return {
+      valid: false,
+      error: `MIME type "${normalizedMime}" is not permitted.`,
+    };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Validates that a repository link is a valid GitHub repo URL (https://github.com/owner/repo).
+ */
+export function isValidGithubUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (host !== "github.com" && host !== "www.github.com") {
+      return false;
+    }
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    return segments.length >= 2;
+  } catch {
+    return false;
+  }
+}

@@ -1,0 +1,97 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getPrisma } from "@/lib/prisma";
+import { AppError, handleApiError } from "@/server/errors";
+import {
+  requireAuthenticatedUser,
+  requireScopedPermission,
+  resolveNodeHierarchy,
+  writeAuditLog,
+} from "@/server/rbac";
+
+const updateMemberSchema = z.object({
+  roleId: z.string().min(1).optional(),
+  scopeType: z
+    .enum(["ORG", "REGULATION", "DEPARTMENT", "BATCH", "YEAR", "SECTION"])
+    .optional(),
+  scopeId: z.string().nullable().optional(),
+  sectionId: z.string().nullable().optional(),
+  extraSectionIds: z.array(z.string().min(1)).optional(),
+  status: z.enum(["ACTIVE", "SUSPENDED"]).optional(),
+});
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ orgId: string; memberId: string }> }
+) {
+  try {
+    const { orgId, memberId } = await context.params;
+    const user = await requireAuthenticatedUser();
+    const prisma = getPrisma();
+
+    const target = await prisma.membership.findFirst({
+      where: { id: memberId, organizationId: orgId },
+      include: { role: true },
+    });
+    if (!target) throw new AppError(404, "Member not found.");
+
+    const hierarchy = await resolveNodeHierarchy(
+      orgId,
+      target.scopeType,
+      target.scopeId
+    );
+    await requireScopedPermission(user.id, orgId, "MANAGE_MEMBERS", hierarchy);
+
+    const body = updateMemberSchema.parse(await request.json());
+
+    if (body.roleId) {
+      const roleExists = await prisma.role.findFirst({
+        where: { id: body.roleId, organizationId: orgId },
+      });
+      if (!roleExists) throw new AppError(404, "Selected role not found.");
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const row = await tx.membership.update({
+        where: { id: target.id },
+        data: {
+          ...(body.roleId ? { roleId: body.roleId } : {}),
+          ...(body.scopeType ? { scopeType: body.scopeType } : {}),
+          ...(body.scopeId !== undefined ? { scopeId: body.scopeId } : {}),
+          ...(body.sectionId !== undefined ? { sectionId: body.sectionId } : {}),
+          ...(body.status ? { status: body.status } : {}),
+        },
+      });
+
+      if (body.extraSectionIds !== undefined) {
+        await tx.memberSection.deleteMany({
+          where: { membershipId: target.id },
+        });
+        if (body.extraSectionIds.length > 0) {
+          await tx.memberSection.createMany({
+            data: [...new Set(body.extraSectionIds)].map((sectionId) => ({
+              membershipId: target.id,
+              sectionId,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+
+      return row;
+    });
+
+    await writeAuditLog({
+      organizationId: orgId,
+      actorUserId: user.id,
+      action: "MEMBER_UPDATED",
+      targetType: "Membership",
+      targetId: target.id,
+      metadata: body,
+    });
+
+    return NextResponse.json({ member: updated });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

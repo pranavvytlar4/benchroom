@@ -1,0 +1,244 @@
+import { getPrisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
+
+type TxClient = Prisma.TransactionClient;
+
+export interface ProvisionResult {
+  provisioned: boolean;
+  organizationId?: string;
+  sectionId?: string | null;
+}
+
+function sanitizeUsernameBase(raw: string): string {
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 16);
+
+  if (cleaned.length >= 3) {
+    return cleaned;
+  }
+  return `member_${cleaned || "user"}`.slice(0, 16);
+}
+
+async function generateUniqueUsername(
+  tx: TxClient,
+  userId: string,
+  name: string,
+  email: string
+): Promise<string> {
+  const emailPrefix = email.split("@")[0] ?? "member";
+  const base = sanitizeUsernameBase(name || emailPrefix);
+
+  for (let attempt = 0; attempt < 25; attempt += 1) {
+    const suffix = attempt === 0 ? "" : String(attempt + 1);
+    const candidate = `${base.slice(0, 20 - suffix.length)}${suffix}`;
+    const conflict = await tx.user.findFirst({
+      where: {
+        username: candidate,
+        NOT: { id: userId },
+      },
+      select: { id: true },
+    });
+    if (!conflict) {
+      return candidate;
+    }
+  }
+
+  return `u_${userId.slice(-10).toLowerCase()}`;
+}
+
+/**
+ * Ensures an authenticated user is provisioned ONLY if:
+ * 1. They already belong to an organization (active membership), OR
+ * 2. Their email matches an active pending EmailInvite (e.g. added to a Section allowlist).
+ *
+ * Uninvited users signing in with a personal email are NOT auto-enrolled and never
+ * receive an automatic workspace; `{ provisioned: false }` keeps them on `/` where
+ * they can switch accounts or click Create Organization.
+ */
+export async function ensureUserProvisioned(
+  userId: string
+): Promise<ProvisionResult> {
+  const prisma = getPrisma();
+
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        username: true,
+        onboardingCompleted: true,
+        memberships: {
+          where: { status: "ACTIVE" },
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            organizationId: true,
+            sectionId: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      return { provisioned: false };
+    }
+
+    const ensuredUsername =
+      user.username ||
+      (await generateUniqueUsername(tx, user.id, user.name, user.email));
+
+    // 1. Existing active membership: make sure profile flags are synced.
+    if (user.memberships.length > 0) {
+      if (!user.username || !user.onboardingCompleted) {
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            username: ensuredUsername,
+            onboardingCompleted: true,
+          },
+        });
+      }
+      const primary = user.memberships[0];
+      return {
+        provisioned: true,
+        organizationId: primary.organizationId,
+        sectionId: primary.sectionId,
+      };
+    }
+
+    // 2. Pending email allowlist / invite matching this user's verified email.
+    const now = new Date();
+    const pendingInvite = await tx.emailInvite.findFirst({
+      where: {
+        email: { equals: user.email, mode: "insensitive" },
+        status: "PENDING",
+        expiresAt: { gt: now },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (pendingInvite) {
+      let validSectionId: string | null = null;
+      if (pendingInvite.scopeType === "SECTION" && pendingInvite.scopeId) {
+        const sec = await tx.section.findFirst({
+          where: {
+            id: pendingInvite.scopeId,
+            archivedAt: null,
+            year: {
+              archivedAt: null,
+              batch: {
+                archivedAt: null,
+                department: {
+                  archivedAt: null,
+                  regulation: {
+                    archivedAt: null,
+                    organizationId: pendingInvite.organizationId,
+                  },
+                },
+              },
+            },
+          },
+          select: { id: true },
+        });
+        if (sec) {
+          validSectionId = sec.id;
+        }
+      }
+
+      // If the invite targeted a section that was deleted/archived, skip auto-join unless ORG/dept/year scoped.
+      if (pendingInvite.scopeType !== "SECTION" || validSectionId) {
+        const membership = await tx.membership.upsert({
+          where: {
+            userId_organizationId: {
+              userId: user.id,
+              organizationId: pendingInvite.organizationId,
+            },
+          },
+          update: {
+            roleId: pendingInvite.roleId,
+            scopeType: pendingInvite.scopeType,
+            scopeId: pendingInvite.scopeId,
+            sectionId: validSectionId,
+            status: "ACTIVE",
+          },
+          create: {
+            userId: user.id,
+            organizationId: pendingInvite.organizationId,
+            roleId: pendingInvite.roleId,
+            scopeType: pendingInvite.scopeType,
+            scopeId: pendingInvite.scopeId,
+            sectionId: validSectionId,
+            status: "ACTIVE",
+          },
+        });
+
+        if (validSectionId) {
+          await tx.memberSection.upsert({
+            where: {
+              membershipId_sectionId: {
+                membershipId: membership.id,
+                sectionId: validSectionId,
+              },
+            },
+            update: {},
+            create: {
+              membershipId: membership.id,
+              sectionId: validSectionId,
+            },
+          });
+        }
+
+        await tx.emailInvite.update({
+          where: { id: pendingInvite.id },
+          data: { status: "ACCEPTED" },
+        });
+
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            username: ensuredUsername,
+            onboardingCompleted: true,
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            organizationId: pendingInvite.organizationId,
+            actorUserId: user.id,
+            action: "EMAIL_ALLOWLIST_JOINED",
+            targetType: validSectionId ? "Section" : "EmailInvite",
+            targetId: validSectionId ?? pendingInvite.id,
+            metadata: {
+              inviteId: pendingInvite.id,
+              email: user.email,
+              scopeType: pendingInvite.scopeType,
+              sectionId: validSectionId,
+            },
+          },
+        });
+
+        return {
+          provisioned: true,
+          organizationId: pendingInvite.organizationId,
+          sectionId: validSectionId,
+        };
+      }
+    }
+
+    // 3. Uninvited user (even on an empty database): remain outside workspaces until invited or they create one.
+    if (!user.username) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { username: ensuredUsername },
+      });
+    }
+
+    return { provisioned: false };
+  });
+}

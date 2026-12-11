@@ -1,0 +1,113 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getPrisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { generateRandomToken } from "@/lib/tokens";
+import { AppError, handleApiError } from "@/server/errors";
+import {
+  requireAuthenticatedUser,
+  requireOrgMember,
+  requireScopedPermission,
+  resolveNodeHierarchy,
+  writeAuditLog,
+} from "@/server/rbac";
+
+const createInviteLinkSchema = z.object({
+  roleId: z.string().min(1),
+  scopeType: z.enum(["ORG", "REGULATION", "DEPARTMENT", "BATCH", "YEAR", "SECTION"]),
+  scopeId: z.string().nullable().optional(),
+  label: z.string().trim().max(100).optional().default(""),
+  expiresAt: z.string().datetime().nullable().optional(),
+  maxUses: z.coerce.number().int().min(1).max(5000).nullable().optional(),
+});
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ orgId: string }> }
+) {
+  try {
+    const { orgId } = await context.params;
+    const user = await requireAuthenticatedUser();
+    await requireOrgMember(user.id, orgId);
+
+    const prisma = getPrisma();
+    const links = await prisma.inviteLink.findMany({
+      where: { organizationId: orgId },
+      orderBy: { createdAt: "desc" },
+      include: {
+        role: { select: { id: true, name: true } },
+        createdBy: { select: { id: true, name: true, username: true } },
+      },
+    });
+
+    return NextResponse.json({ inviteLinks: links });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ orgId: string }> }
+) {
+  try {
+    const { orgId } = await context.params;
+    const user = await requireAuthenticatedUser();
+
+    const rate = checkRateLimit(`invite-link:${user.id}`, 30, 60_000);
+    if (!rate.allowed) {
+      throw new AppError(
+        429,
+        `Too many invite links created. Retry in ${rate.retryAfterSeconds}s.`
+      );
+    }
+
+    const body = createInviteLinkSchema.parse(await request.json());
+    const hierarchy = await resolveNodeHierarchy(
+      orgId,
+      body.scopeType,
+      body.scopeId ?? orgId
+    );
+    await requireScopedPermission(user.id, orgId, "INVITE_MEMBERS", hierarchy);
+
+    const prisma = getPrisma();
+    const role = await prisma.role.findFirst({
+      where: { id: body.roleId, organizationId: orgId },
+    });
+    if (!role) throw new AppError(404, "Selected role not found.");
+
+    const link = await prisma.inviteLink.create({
+      data: {
+        organizationId: orgId,
+        roleId: role.id,
+        scopeType: body.scopeType,
+        scopeId: body.scopeType === "ORG" ? orgId : (body.scopeId ?? null),
+        token: generateRandomToken(18),
+        label: body.label || null,
+        expiresAt: body.expiresAt ? new Date(body.expiresAt) : null,
+        maxUses: body.maxUses ?? null,
+        createdById: user.id,
+      },
+      include: {
+        role: { select: { id: true, name: true } },
+      },
+    });
+
+    await writeAuditLog({
+      organizationId: orgId,
+      actorUserId: user.id,
+      action: "INVITE_LINK_CREATED",
+      targetType: "InviteLink",
+      targetId: link.id,
+      metadata: {
+        roleName: role.name,
+        scopeType: link.scopeType,
+        maxUses: link.maxUses,
+      },
+    });
+
+    return NextResponse.json({ inviteLink: link }, { status: 201 });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

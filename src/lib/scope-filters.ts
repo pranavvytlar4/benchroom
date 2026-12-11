@@ -1,0 +1,383 @@
+import type { ScopeLevel } from "@/lib/rbac";
+
+export interface MemberScopeProfile {
+  organizationId: string;
+  scopeType: ScopeLevel;
+  scopeId?: string | null;
+  primarySectionId?: string | null;
+  extraSectionIds?: string[];
+}
+
+export interface ScopedTargetHierarchy {
+  organizationId: string;
+  regulationId?: string | null;
+  departmentId?: string | null;
+  batchId?: string | null;
+  yearId?: string | null;
+  sectionId?: string | null;
+}
+
+/**
+ * Extracts all unique Section IDs assigned to a membership (primary + MemberSection rows).
+ */
+export function getAllowedSectionIds(profile: MemberScopeProfile): string[] {
+  const ids = new Set<string>();
+  if (profile.primarySectionId) {
+    ids.add(profile.primarySectionId);
+  }
+  if (profile.scopeType === "SECTION" && profile.scopeId) {
+    ids.add(profile.scopeId);
+  }
+  for (const extra of profile.extraSectionIds ?? []) {
+    if (extra) {
+      ids.add(extra);
+    }
+  }
+  return Array.from(ids);
+}
+
+/**
+ * Builds a MemberScopeProfile from WorkspaceShell / getDashboardContext `activeMembership`.
+ */
+export function scopeProfileFromActiveMembership(activeMembership: {
+  scopeType: ScopeLevel;
+  scopeId: string | null;
+  organization: { id: string };
+  section: { id: string } | null;
+  memberSections: { section: { id: string } }[];
+}): MemberScopeProfile {
+  return {
+    organizationId: activeMembership.organization.id,
+    scopeType: activeMembership.scopeType,
+    scopeId: activeMembership.scopeId,
+    primarySectionId: activeMembership.section?.id ?? null,
+    extraSectionIds: activeMembership.memberSections.map((ms) => ms.section.id),
+  };
+}
+
+/**
+ * Builds a MemberScopeProfile from RBAC `ResolvedMemberContext`.
+ */
+export function scopeProfileFromMemberCtx(memberCtx: {
+  organizationId: string;
+  sectionId: string | null;
+  authority: {
+    scopeType: ScopeLevel;
+    scopeId?: string | null;
+    extraSectionIds?: string[];
+  };
+}): MemberScopeProfile {
+  return {
+    organizationId: memberCtx.organizationId,
+    scopeType: memberCtx.authority.scopeType,
+    scopeId: memberCtx.authority.scopeId ?? null,
+    primarySectionId: memberCtx.sectionId,
+    extraSectionIds: memberCtx.authority.extraSectionIds ?? [],
+  };
+}
+
+/**
+ * Strictly checks whether a member's scope grants visibility of a single resource.
+ * SECTION-scoped members can access ONLY items belonging to their allowed section(s).
+ */
+export function canAccessScopedResource(
+  profile: MemberScopeProfile,
+  target: ScopedTargetHierarchy
+): boolean {
+  if (profile.organizationId !== target.organizationId) {
+    return false;
+  }
+
+  switch (profile.scopeType) {
+    case "ORG":
+      return true;
+    case "REGULATION":
+      return Boolean(profile.scopeId && target.regulationId === profile.scopeId);
+    case "DEPARTMENT":
+      return Boolean(profile.scopeId && target.departmentId === profile.scopeId);
+    case "BATCH":
+      return Boolean(profile.scopeId && target.batchId === profile.scopeId);
+    case "YEAR":
+      return Boolean(profile.scopeId && target.yearId === profile.scopeId);
+    case "SECTION": {
+      const sectionIds = getAllowedSectionIds(profile);
+      return Boolean(target.sectionId && sectionIds.includes(target.sectionId));
+    }
+    default:
+      return false;
+  }
+}
+
+/**
+ * Prisma `where` filter for `Section` rows (e.g. dropdown options and section pickers).
+ */
+export function buildSectionNodeWhere(profile: MemberScopeProfile) {
+  switch (profile.scopeType) {
+    case "ORG":
+      return {};
+    case "REGULATION":
+      return profile.scopeId
+        ? { year: { batch: { department: { regulationId: profile.scopeId } } } }
+        : { id: { in: [] as string[] } };
+    case "DEPARTMENT":
+      return profile.scopeId
+        ? { year: { batch: { departmentId: profile.scopeId } } }
+        : { id: { in: [] as string[] } };
+    case "BATCH":
+      return profile.scopeId
+        ? { year: { batchId: profile.scopeId } }
+        : { id: { in: [] as string[] } };
+    case "YEAR":
+      return profile.scopeId
+        ? { yearId: profile.scopeId }
+        : { id: { in: [] as string[] } };
+    case "SECTION":
+      return { id: { in: getAllowedSectionIds(profile) } };
+    default:
+      return { id: { in: [] as string[] } };
+  }
+}
+
+/**
+ * Prisma `where` filter for models anchored strictly to a `Section` (`Subject`, `Project`).
+ */
+export function buildSectionResourceWhere(profile: MemberScopeProfile) {
+  switch (profile.scopeType) {
+    case "ORG":
+      return { organizationId: profile.organizationId };
+    case "REGULATION":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? {
+              section: {
+                year: {
+                  batch: { department: { regulationId: profile.scopeId } },
+                },
+              },
+            }
+          : { id: { in: [] as string[] } }),
+      };
+    case "DEPARTMENT":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { section: { year: { batch: { departmentId: profile.scopeId } } } }
+          : { id: { in: [] as string[] } }),
+      };
+    case "BATCH":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { section: { year: { batchId: profile.scopeId } } }
+          : { id: { in: [] as string[] } }),
+      };
+    case "YEAR":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { section: { yearId: profile.scopeId } }
+          : { id: { in: [] as string[] } }),
+      };
+    case "SECTION":
+      return {
+        organizationId: profile.organizationId,
+        sectionId: { in: getAllowedSectionIds(profile) },
+      };
+    default:
+      return { organizationId: profile.organizationId, id: { in: [] as string[] } };
+  }
+}
+
+/**
+ * Prisma `where` filter for hierarchical models (`ContentItem`, `Schedule`).
+ * Section-scoped users receive ONLY items directly attached to their section(s).
+ */
+export function buildHierarchicalResourceWhere(profile: MemberScopeProfile) {
+  switch (profile.scopeType) {
+    case "ORG":
+      return { organizationId: profile.organizationId };
+    case "REGULATION":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { regulationId: profile.scopeId }
+          : { id: { in: [] as string[] } }),
+      };
+    case "DEPARTMENT":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { departmentId: profile.scopeId }
+          : { id: { in: [] as string[] } }),
+      };
+    case "BATCH":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { batchId: profile.scopeId }
+          : { id: { in: [] as string[] } }),
+      };
+    case "YEAR":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { yearId: profile.scopeId }
+          : { id: { in: [] as string[] } }),
+      };
+    case "SECTION":
+      return {
+        organizationId: profile.organizationId,
+        sectionId: { in: getAllowedSectionIds(profile) },
+      };
+    default:
+      return { organizationId: profile.organizationId, id: { in: [] as string[] } };
+  }
+}
+
+/**
+ * Prisma `where` filter for listing organization memberships within the viewer's scope.
+ */
+export function buildMembershipScopeWhere(profile: MemberScopeProfile) {
+  switch (profile.scopeType) {
+    case "ORG":
+      return { organizationId: profile.organizationId };
+    case "REGULATION":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? {
+              section: {
+                year: {
+                  batch: { department: { regulationId: profile.scopeId } },
+                },
+              },
+            }
+          : { id: { in: [] as string[] } }),
+      };
+    case "DEPARTMENT":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { section: { year: { batch: { departmentId: profile.scopeId } } } }
+          : { id: { in: [] as string[] } }),
+      };
+    case "BATCH":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { section: { year: { batchId: profile.scopeId } } }
+          : { id: { in: [] as string[] } }),
+      };
+    case "YEAR":
+      return {
+        organizationId: profile.organizationId,
+        ...(profile.scopeId
+          ? { section: { yearId: profile.scopeId } }
+          : { id: { in: [] as string[] } }),
+      };
+    case "SECTION": {
+      const sectionIds = getAllowedSectionIds(profile);
+      return {
+        organizationId: profile.organizationId,
+        OR: [
+          { sectionId: { in: sectionIds } },
+          { memberSections: { some: { sectionId: { in: sectionIds } } } },
+        ],
+      };
+    }
+    default:
+      return { organizationId: profile.organizationId, id: { in: [] as string[] } };
+  }
+}
+
+/**
+ * Prunes a Regulation -> Department -> Batch -> Year -> Section tree so users only see
+ * structural nodes inside their granted scope.
+ */
+export function pruneStructureTreeForScope<
+  TSection extends { id: string },
+  TYear extends { id: string; sections: TSection[] },
+  TBatch extends { id: string; years: TYear[] },
+  TDept extends { id: string; batches: TBatch[] },
+  TReg extends { id: string; departments: TDept[] },
+>(regulations: TReg[], profile: MemberScopeProfile): TReg[] {
+  if (profile.scopeType === "ORG") {
+    return regulations;
+  }
+
+  return regulations
+    .map((reg) => {
+      if (profile.scopeType === "REGULATION" && reg.id !== profile.scopeId) {
+        return null;
+      }
+
+      const departments = reg.departments
+        .map((dept) => {
+          if (profile.scopeType === "DEPARTMENT" && dept.id !== profile.scopeId) {
+            return null;
+          }
+
+          const batches = dept.batches
+            .map((batch) => {
+              if (profile.scopeType === "BATCH" && batch.id !== profile.scopeId) {
+                return null;
+              }
+
+              const years = batch.years
+                .map((yr) => {
+                  if (profile.scopeType === "YEAR" && yr.id !== profile.scopeId) {
+                    return null;
+                  }
+
+                  const sections = yr.sections.filter((sec) =>
+                    canAccessScopedResource(profile, {
+                      organizationId: profile.organizationId,
+                      regulationId: reg.id,
+                      departmentId: dept.id,
+                      batchId: batch.id,
+                      yearId: yr.id,
+                      sectionId: sec.id,
+                    })
+                  );
+
+                  if (profile.scopeType === "SECTION" && sections.length === 0) {
+                    return null;
+                  }
+
+                  return { ...yr, sections };
+                })
+                .filter((yr): yr is TYear => yr !== null);
+
+              if (
+                (profile.scopeType === "YEAR" || profile.scopeType === "SECTION") &&
+                years.length === 0
+              ) {
+                return null;
+              }
+
+              return { ...batch, years };
+            })
+            .filter((batch): batch is TBatch => batch !== null);
+
+          if (
+            (profile.scopeType === "BATCH" ||
+              profile.scopeType === "YEAR" ||
+              profile.scopeType === "SECTION") &&
+            batches.length === 0
+          ) {
+            return null;
+          }
+
+          return { ...dept, batches };
+        })
+        .filter((dept): dept is TDept => dept !== null);
+
+      if (profile.scopeType !== "REGULATION" && departments.length === 0) {
+        return null;
+      }
+
+      return { ...reg, departments };
+    })
+    .filter((reg): reg is TReg => reg !== null);
+}

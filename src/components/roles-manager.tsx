@@ -1,0 +1,428 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { StudioSelect } from "@/components/ui/studio-select";
+import type { OrgSettingsShape } from "@/server/active-context";
+
+interface RoleRecord {
+  id: string;
+  name: string;
+  description: string | null;
+  scopeType: "ORG" | "REGULATION" | "DEPARTMENT" | "BATCH" | "YEAR" | "SECTION";
+  isDefault: boolean;
+  memberCount: number;
+  permissions: string[];
+}
+
+interface RolesManagerProps {
+  organizationId: string;
+  organizationName?: string;
+  initialRoles: RoleRecord[];
+  availablePermissions: readonly string[];
+  initialSettings: OrgSettingsShape;
+}
+
+export function RolesManager({
+  organizationId,
+  organizationName = "",
+  initialRoles,
+  availablePermissions,
+  initialSettings,
+}: RolesManagerProps) {
+  const router = useRouter();
+  const [roles, setRoles] = useState(initialRoles);
+  const [orgName, setOrgName] = useState(organizationName);
+  const [settings, setSettings] = useState(initialSettings);
+  const [domainsText, setDomainsText] = useState(
+    initialSettings.allowedEmailDomains.join(", ")
+  );
+  const [newRoleName, setNewRoleName] = useState("");
+  const [newRoleDesc, setNewRoleDesc] = useState("");
+  const [newRoleScope, setNewRoleScope] =
+    useState<RoleRecord["scopeType"]>("SECTION");
+  const [newRolePerms, setNewRolePerms] = useState<string[]>([
+    "VIEW_CONTENT",
+    "UPLOAD_CONTENT",
+  ]);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function togglePermission(role: RoleRecord, perm: string) {
+    setError(null);
+    setMessage(null);
+    const has = role.permissions.includes(perm);
+    const nextPerms = has
+      ? role.permissions.filter((p) => p !== perm)
+      : [...role.permissions, perm];
+
+    const res = await fetch(`/api/org/${organizationId}/roles/${role.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ permissions: nextPerms }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Unable to update permission.");
+      return;
+    }
+    setRoles((prev) =>
+      prev.map((r) =>
+        r.id === role.id ? { ...r, permissions: json.role.permissions } : r
+      )
+    );
+    setMessage(`Updated permissions for ${role.name}.`);
+  }
+
+  async function handleCreateRole(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+    const res = await fetch(`/api/org/${organizationId}/roles`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: newRoleName,
+        description: newRoleDesc,
+        scopeType: newRoleScope,
+        permissions: newRolePerms,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Unable to create custom role.");
+      return;
+    }
+    setRoles((prev) => [...prev, { ...json.role, memberCount: 0 }]);
+    setNewRoleName("");
+    setNewRoleDesc("");
+    setMessage(`Created custom role "${json.role.name}".`);
+    router.refresh();
+  }
+
+  async function handleDeleteRole(roleId: string) {
+    setError(null);
+    const res = await fetch(`/api/org/${organizationId}/roles/${roleId}`, {
+      method: "DELETE",
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Unable to delete role.");
+      return;
+    }
+    setRoles((prev) => prev.filter((r) => r.id !== roleId));
+  }
+
+  async function handleSaveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+    const allowedEmailDomains = domainsText
+      .split(/[,\s]+/)
+      .map((d) => d.trim().toLowerCase())
+      .filter(Boolean);
+
+    const res = await fetch(`/api/org/${organizationId}/settings`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(orgName.trim().length >= 3 ? { name: orgName.trim() } : {}),
+        ...settings,
+        allowedEmailDomains,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Unable to save settings.");
+      return;
+    }
+    setSettings(json.organization.settings);
+    setMessage("Organization security & policy settings saved.");
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">
+          Roles, Permissions & Security
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Customize default college roles, create scoped custom roles, and
+          configure organization-wide security policies.
+        </p>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+          {error}
+        </div>
+      )}
+      {message && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+          {message}
+        </div>
+      )}
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 text-indigo-600" />
+          <h2 className="text-base font-semibold">Permission Matrix</h2>
+        </div>
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-800">
+                <th className="py-2 pr-4 font-semibold">Role</th>
+                <th className="py-2 pr-4 font-semibold">Scope</th>
+                {availablePermissions.map((perm) => (
+                  <th
+                    key={perm}
+                    className="px-2 py-2 text-center font-mono text-[10px]"
+                  >
+                    {perm.replace(/_/g, " ")}
+                  </th>
+                ))}
+                <th className="py-2 pl-2" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {roles.map((role) => (
+                <tr key={role.id}>
+                  <td className="py-3 pr-4 font-medium">
+                    {role.name}
+                    <span className="ml-1.5 text-[10px] text-slate-400">
+                      ({role.memberCount})
+                    </span>
+                  </td>
+                  <td className="py-3 pr-4 font-mono text-[11px] text-slate-500">
+                    {role.scopeType}
+                  </td>
+                  {availablePermissions.map((perm) => {
+                    const checked = role.permissions.includes(perm);
+                    return (
+                      <td key={perm} className="px-2 py-3 text-center">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => void togglePermission(role, perm)}
+                          className="h-4 w-4 rounded border-slate-300 accent-indigo-600"
+                        />
+                      </td>
+                    );
+                  })}
+                  <td className="py-3 pl-2 text-right">
+                    {!role.isDefault && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteRole(role.id)}
+                        className="rounded p-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                        title="Delete custom role"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <form
+          onSubmit={handleCreateRole}
+          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <h2 className="text-base font-semibold">Create Custom Role</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium">Role Name *</label>
+              <input
+                required
+                value={newRoleName}
+                onChange={(e) => setNewRoleName(e.target.value)}
+                placeholder="e.g. Lab Assistant"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium">Scope</label>
+              <StudioSelect
+                value={newRoleScope}
+                onChange={(e) =>
+                  setNewRoleScope(e.target.value as RoleRecord["scopeType"])
+                }
+                className="mt-1 w-full"
+              >
+                <option value="ORG">Whole Organization</option>
+                <option value="REGULATION">Regulation</option>
+                <option value="DEPARTMENT">Department</option>
+                <option value="BATCH">Batch</option>
+                <option value="YEAR">Year</option>
+                <option value="SECTION">Section</option>
+              </StudioSelect>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium">Description</label>
+            <input
+              value={newRoleDesc}
+              onChange={(e) => setNewRoleDesc(e.target.value)}
+              placeholder="Optional description"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium">Permissions</label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {availablePermissions.map((perm) => {
+                const active = newRolePerms.includes(perm);
+                return (
+                  <button
+                    key={perm}
+                    type="button"
+                    onClick={() =>
+                      setNewRolePerms((prev) =>
+                        active
+                          ? prev.filter((p) => p !== perm)
+                          : [...prev, perm]
+                      )
+                    }
+                    className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] ${
+                      active
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                        : "border-slate-200 text-slate-500 dark:border-slate-700"
+                    }`}
+                  >
+                    {perm}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+          >
+            <Plus className="h-4 w-4" /> Create Role
+          </button>
+        </form>
+
+        <form
+          onSubmit={handleSaveSettings}
+          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <h2 className="text-base font-semibold">
+            Organization Security &amp; Limits
+          </h2>
+
+          <div>
+            <label className="block text-xs font-medium">
+              Organization / College Name
+            </label>
+            <input
+              minLength={3}
+              maxLength={100}
+              value={orgName}
+              onChange={(e) => setOrgName(e.target.value)}
+              placeholder="e.g. CMR Technical Campus"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium">
+              Allowed Email Domains (comma-separated, blank = any Gmail)
+            </label>
+            <input
+              value={domainsText}
+              onChange={(e) => setDomainsText(e.target.value)}
+              placeholder="horizon.edu, cs.horizon.edu"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium">
+                Default Max Team Size
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={settings.defaultMaxTeamSize}
+                onChange={(e) =>
+                  setSettings((s) => ({
+                    ...s,
+                    defaultMaxTeamSize: Number(e.target.value) || 4,
+                  }))
+                }
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium">
+                Max Upload Limit (MB)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={settings.maxUploadMb}
+                onChange={(e) =>
+                  setSettings((s) => ({
+                    ...s,
+                    maxUploadMb: Number(e.target.value) || 25,
+                  }))
+                }
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              />
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.inviteOnly}
+              onChange={(e) =>
+                setSettings((s) => ({ ...s, inviteOnly: e.target.checked }))
+              }
+              className="rounded border-slate-300"
+            />
+            Restrict self-signup (require invite link or email invite)
+          </label>
+
+          <label className="flex items-center gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.allowPublicShareLinks}
+              onChange={(e) =>
+                setSettings((s) => ({
+                  ...s,
+                  allowPublicShareLinks: e.target.checked,
+                }))
+              }
+              className="rounded border-slate-300"
+            />
+            Allow &quot;Anyone with the link&quot; public share links
+          </label>
+
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+          >
+            <Save className="h-4 w-4" /> Save Settings
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

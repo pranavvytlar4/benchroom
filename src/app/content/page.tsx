@@ -1,0 +1,98 @@
+import { Suspense } from "react";
+import { ContentLibrary } from "@/components/content-library";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { WorkspaceShell } from "@/components/workspace-shell";
+import {
+  buildHierarchicalResourceWhere,
+  buildSectionResourceWhere,
+  scopeProfileFromActiveMembership,
+} from "@/lib/scope-filters";
+import { getPrisma } from "@/lib/prisma";
+import { getOrganizationSections } from "@/server/org-queries";
+
+async function ContentView() {
+  return (
+    <WorkspaceShell>
+      {async ({ activeMembership, organizationSettings, permissions }) => {
+        const prisma = getPrisma();
+        const orgId = activeMembership.organization.id;
+        const scope = scopeProfileFromActiveMembership(activeMembership);
+
+        const [items, sections, subjects] = await Promise.all([
+          prisma.contentItem.findMany({
+            where: {
+              AND: [buildHierarchicalResourceWhere(scope), { archivedAt: null }],
+            },
+            orderBy: { createdAt: "desc" },
+            include: {
+              uploader: { select: { name: true } },
+              subject: { select: { name: true } },
+              section: {
+                include: {
+                  year: {
+                    include: {
+                      batch: {
+                        include: {
+                          department: { include: { regulation: true } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          }),
+          getOrganizationSections(orgId, scope),
+          prisma.subject.findMany({
+            where: {
+              AND: [buildSectionResourceWhere(scope), { archivedAt: null }],
+            },
+            orderBy: { name: "asc" },
+            select: { id: true, name: true, sectionId: true },
+          }),
+        ]);
+
+        return (
+          <ContentLibrary
+            organizationId={orgId}
+            initialItems={items.map((i) => ({
+              id: i.id,
+              type: i.type,
+              title: i.title,
+              description: i.description,
+              fileName: i.fileName,
+              fileSizeBytes: i.fileSizeBytes,
+              unitTag: i.unitTag,
+              category: i.category,
+              tags: i.tags,
+              version: i.version,
+              downloadCount: i.downloadCount,
+              allowDownload: i.allowDownload,
+              subjectId: i.subjectId,
+              subjectName: i.subject?.name ?? null,
+              sectionId: i.sectionId,
+              sectionLabel: i.section
+                ? `${i.section.year.batch.department.regulation.name} → ${i.section.year.batch.department.code} → ${i.section.year.batch.name} → ${i.section.year.label} → ${i.section.name}`
+                : null,
+              uploaderName: i.uploader.name,
+              createdAt: i.createdAt.toISOString(),
+            }))}
+            sections={sections.map((s) => ({ id: s.id, label: s.label }))}
+            subjects={subjects}
+            canUpload={permissions.includes("UPLOAD_CONTENT")}
+            allowPublicShareLinks={organizationSettings.allowPublicShareLinks}
+            maxUploadMb={organizationSettings.maxUploadMb}
+          />
+        );
+      }}
+    </WorkspaceShell>
+  );
+}
+
+export default function ContentPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ContentView />
+    </Suspense>
+  );
+}

@@ -1,0 +1,126 @@
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { SubjectsManager } from "@/components/subjects-manager";
+import { WorkspaceShell } from "@/components/workspace-shell";
+import {
+  buildSectionResourceWhere,
+  scopeProfileFromActiveMembership,
+} from "@/lib/scope-filters";
+import { getPrisma } from "@/lib/prisma";
+import { getOrganizationSections } from "@/server/org-queries";
+
+async function SubjectsView({
+  searchParams,
+}: {
+  searchParams: Promise<{ sectionId?: string }>;
+}) {
+  const { sectionId } = await searchParams;
+
+  return (
+    <WorkspaceShell>
+      {async ({ activeMembership, permissions }) => {
+        const prisma = getPrisma();
+        const orgId = activeMembership.organization.id;
+        const scope = scopeProfileFromActiveMembership(activeMembership);
+
+        const [subjects, sections, facultyMembers] = await Promise.all([
+          prisma.subject.findMany({
+            where: {
+              AND: [buildSectionResourceWhere(scope), { archivedAt: null }],
+            },
+            orderBy: { name: "asc" },
+            include: {
+              section: {
+                include: {
+                  year: {
+                    include: {
+                      batch: {
+                        include: {
+                          department: { include: { regulation: true } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              faculty: {
+                include: {
+                  user: { select: { id: true, name: true, username: true } },
+                },
+              },
+              _count: {
+                select: {
+                  contentItems: true,
+                  schedules: true,
+                  projects: true,
+                },
+              },
+            },
+          }),
+          getOrganizationSections(orgId, scope),
+          prisma.membership.findMany({
+            where: {
+              organizationId: orgId,
+              status: "ACTIVE",
+              role: {
+                name: {
+                  in: [
+                    "Owner / Admin",
+                    "HOD",
+                    "Faculty",
+                    "Class Teacher / Coordinator",
+                  ],
+                },
+              },
+            },
+            include: {
+              user: { select: { id: true, name: true, username: true } },
+            },
+          }),
+        ]);
+
+        const canCreate =
+          permissions.includes("MANAGE_STRUCTURE") ||
+          (permissions.includes("UPLOAD_CONTENT") &&
+            activeMembership.role.name !== "Student" &&
+            activeMembership.role.name !== "CR");
+
+        return (
+          <SubjectsManager
+            organizationId={orgId}
+            initialSubjects={subjects.map((s) => ({
+              id: s.id,
+              name: s.name,
+              code: s.code,
+              description: s.description,
+              sectionId: s.sectionId,
+              sectionLabel: `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`,
+              faculty: s.faculty.map((f) => f.user),
+              counts: s._count,
+            }))}
+            sections={sections.map((s) => ({ id: s.id, label: s.label }))}
+            facultyOptions={facultyMembers.map((m) => m.user)}
+            canCreateSubject={canCreate}
+            defaultSectionId={
+              sectionId && sections.some((s) => s.id === sectionId)
+                ? sectionId
+                : undefined
+            }
+          />
+        );
+      }}
+    </WorkspaceShell>
+  );
+}
+
+export default function SubjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sectionId?: string }>;
+}) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <SubjectsView searchParams={searchParams} />
+    </Suspense>
+  );
+}

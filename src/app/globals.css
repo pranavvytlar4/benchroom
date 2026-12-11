@@ -1,0 +1,230 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #fafafa;
+  --bg-elev: #ffffff;
+  --bg-subtle: #f2f3f8;
+  --line: rgba(15, 23, 42, 0.09);
+  --line-strong: rgba(15, 23, 42, 0.16);
+  --ink: #0b0d14;
+  --ink-muted: #5a6072;
+  --accent: #4f46e5;
+  --accent-2: #06b6d4;
+  --accent-ink: #ffffff;
+  --glow: rgba(79, 70, 229, 0.18);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #07080d;
+  --bg-elev: #0f1018;
+  --bg-subtle: #161824;
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f4f5fa;
+  --ink-muted: #9499ad;
+  --accent: #7c6cff;
+  --accent-2: #22d3ee;
+  --accent-ink: #ffffff;
+  --glow: rgba(124, 108, 255, 0.25);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-ink: var(--accent-ink);
+
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f3f9;
+  --color-slate-200: #e3e6f0;
+  --color-slate-300: #c9cfe0;
+  --color-slate-400: #9499ad;
+  --color-slate-500: #6b7188;
+  --color-slate-600: #4c5166;
+  --color-slate-700: #2f3344;
+  --color-slate-800: #1e202c;
+  --color-slate-900: #11121a;
+  --color-slate-950: #090a10;
+
+  --color-indigo-50: #eef0ff;
+  --color-indigo-100: #e0e3ff;
+  --color-indigo-200: #c7cbff;
+  --color-indigo-300: #a5abff;
+  --color-indigo-400: #8f8cff;
+  --color-indigo-500: #7c6cff;
+  --color-indigo-600: #6355f5;
+  --color-indigo-700: #4f46e5;
+  --color-indigo-900: #1d1b4b;
+  --color-indigo-950: #121130;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    min-height: 100%;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--accent) 30%, transparent);
+    color: var(--ink);
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
+  }
+
+  button,
+  a {
+    transition-property: color, background-color, border-color, transform, opacity, filter, box-shadow;
+    transition-duration: 160ms;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: top 150ms ease;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+.no-copy-page {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Studio Glass & Aura Surfaces (21st.dev / Aura / Godly) */
+.studio-card {
+  background: color-mix(in oklab, var(--bg-elev) 88%, transparent);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
+    0 12px 36px -18px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px);
+}
+
+.studio-grid-bg {
+  background-image:
+    radial-gradient(
+      circle at 1px 1px,
+      color-mix(in oklab, var(--ink) 11%, transparent) 1px,
+      transparent 0
+    );
+  background-size: 26px 26px;
+}
+
+/* ReactBits ShinyText Keyframe */
+@keyframes shiny-sweep {
+  0% {
+    background-position: 160% 50%;
+  }
+  100% {
+    background-position: -60% 50%;
+  }
+}
+
+.animate-shiny-text {
+  background-size: 220% 100%;
+  animation: shiny-sweep 5.5s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+}
+
+/* Aura Border Beam Rotation */
+@keyframes beam-spin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.animate-beam-spin {
+  animation: beam-spin 6s linear infinite;
+}
+
+/* Ambient Godly Aurora Drift */
+@keyframes aurora-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5%, 4%, 0) scale(1.08);
+  }
+}
+
+@keyframes aurora-drift-b {
+  0%,
+  100% {
+    transform: translate3d(4%, 2%, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-5%, -4%, 0) scale(0.96);
+  }
+}
+
+.animate-aurora-a {
+  animation: aurora-drift-a 16s ease-in-out infinite;
+}
+
+.animate-aurora-b {
+  animation: aurora-drift-b 20s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-shiny-text,
+  .animate-beam-spin,
+  .animate-aurora-a,
+  .animate-aurora-b {
+    animation: none !important;
+  }
+}

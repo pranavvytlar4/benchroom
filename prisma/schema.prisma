@@ -1,0 +1,668 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ScopeType {
+  ORG
+  REGULATION
+  DEPARTMENT
+  BATCH
+  YEAR
+  SECTION
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum EmailInviteStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  FAILED
+  CANCELLED
+}
+
+enum ContentType {
+  NOTE
+  DOCUMENT
+  PPT
+}
+
+enum DocumentCategory {
+  GENERAL
+  SYLLABUS
+  QUESTION_PAPER
+  CIRCULAR
+}
+
+enum ContentVisibility {
+  SECTION
+  DEPARTMENT
+  ORGANIZATION
+}
+
+enum ScheduleType {
+  CLASS
+  EXAM
+  PROJECT
+}
+
+enum ProjectStatus {
+  IDEA
+  IN_PROGRESS
+  SUBMITTED
+  COMPLETED
+}
+
+enum ProjectReviewStatus {
+  PENDING
+  CHANGES_REQUESTED
+  APPROVED
+}
+
+enum ProjectVisibility {
+  TEAM_ONLY
+  SECTION
+  DEPARTMENT
+  ORGANIZATION
+}
+
+enum ProjectMemberRole {
+  LEAD
+  MEMBER
+}
+
+enum ProjectMemberStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+}
+
+enum ShareTargetType {
+  NOTE
+  DOCUMENT
+  PPT
+  SCHEDULE
+  PROJECT
+}
+
+enum ShareAudience {
+  ORG_MEMBERS
+  ANYONE_WITH_LINK
+}
+
+enum ShareAccessLevel {
+  VIEW_ONLY
+  VIEW_AND_DOWNLOAD
+}
+
+enum NotificationType {
+  CONTENT_POSTED
+  SCHEDULE_UPDATED
+  TEAM_INVITE
+  PROJECT_REVIEW
+  SYSTEM
+}
+
+model User {
+  id                  String          @id @default(cuid())
+  googleId            String?         @unique @map("google_id")
+  email               String          @unique
+  name                String
+  username            String?         @unique
+  photoUrl            String?         @map("photo_url")
+  coverUrl            String?         @map("cover_url")
+  bio                 String?
+  phone               String?
+  skills              String[]        @default([])
+  githubUrl           String?         @map("github_url")
+  linkedinUrl         String?         @map("linkedin_url")
+  theme               ThemePreference @default(LIGHT)
+  privacySettings     Json            @default("{\"showEmail\":false,\"showPhone\":false,\"showProjects\":true}") @map("privacy_settings")
+  onboardingCompleted Boolean         @default(false) @map("onboarding_completed")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  ownedOrganizations  Organization[]   @relation("OrganizationOwner")
+  memberships         Membership[]
+  auditLogs           AuditLog[]       @relation("AuditActor")
+  createdSubjects     Subject[]        @relation("SubjectCreator")
+  subjectAssignments  SubjectFaculty[]
+  createdInviteLinks  InviteLink[]     @relation("InviteLinkCreator")
+  sentEmailInvites    EmailInvite[]    @relation("EmailInviteSender")
+  uploadedContent     ContentItem[]    @relation("ContentUploader")
+  approvedContent     ContentItem[]    @relation("ContentApprover")
+  contentVersions     ContentVersion[] @relation("ContentVersionUploader")
+  createdSchedules    Schedule[]       @relation("ScheduleCreator")
+  createdProjects     Project[]        @relation("ProjectCreator")
+  mentoredProjects    Project[]        @relation("ProjectMentor")
+  projectMemberships  ProjectMember[]  @relation("ProjectMemberUser")
+  sentTeamInvites     ProjectMember[]  @relation("ProjectMemberInviter")
+  projectComments     ProjectComment[]
+  createdShareLinks   ShareLink[]      @relation("ShareLinkCreator")
+  notifications       Notification[]
+
+  @@index([username])
+  @@map("users")
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  logoUrl   String?  @map("logo_url")
+  ownerId   String   @map("owner_id")
+  settings  Json     @default("{\"allowedEmailDomains\":[],\"inviteOnly\":false,\"allowPublicShareLinks\":false,\"defaultMaxTeamSize\":4,\"maxUploadMb\":25}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  owner         User           @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  regulations   Regulation[]
+  roles         Role[]
+  memberships   Membership[]
+  auditLogs     AuditLog[]
+  subjects      Subject[]
+  inviteLinks   InviteLink[]
+  emailInvites  EmailInvite[]
+  contentItems  ContentItem[]
+  schedules     Schedule[]
+  projects      Project[]
+  shareLinks    ShareLink[]
+  notifications Notification[]
+
+  @@map("organizations")
+}
+
+model Regulation {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  name           String
+  archivedAt     DateTime? @map("archived_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  departments  Department[]
+  contentItems ContentItem[]
+  schedules    Schedule[]
+
+  @@unique([organizationId, name])
+  @@map("regulations")
+}
+
+model Department {
+  id           String    @id @default(cuid())
+  regulationId String    @map("regulation_id")
+  name         String
+  code         String
+  archivedAt   DateTime? @map("archived_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  regulation   Regulation    @relation(fields: [regulationId], references: [id], onDelete: Cascade)
+  batches      Batch[]
+  contentItems ContentItem[]
+  schedules    Schedule[]
+
+  @@unique([regulationId, code])
+  @@index([regulationId])
+  @@map("departments")
+}
+
+model Batch {
+  id           String    @id @default(cuid())
+  departmentId String    @map("department_id")
+  name         String
+  startYear    Int?      @map("start_year")
+  endYear      Int?      @map("end_year")
+  archivedAt   DateTime? @map("archived_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  department   Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  years        Year[]
+  contentItems ContentItem[]
+  schedules    Schedule[]
+
+  @@unique([departmentId, name])
+  @@index([departmentId])
+  @@map("batches")
+}
+
+model Year {
+  id         String    @id @default(cuid())
+  batchId    String    @map("batch_id")
+  yearNumber Int       @map("year_number")
+  label      String
+  archivedAt DateTime? @map("archived_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  batch        Batch         @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  sections     Section[]
+  contentItems ContentItem[]
+  schedules    Schedule[]
+
+  @@unique([batchId, yearNumber])
+  @@index([batchId])
+  @@map("years")
+}
+
+model Section {
+  id         String    @id @default(cuid())
+  yearId     String    @map("year_id")
+  name       String
+  archivedAt DateTime? @map("archived_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  year           Year            @relation(fields: [yearId], references: [id], onDelete: Cascade)
+  memberships    Membership[]
+  memberSections MemberSection[]
+  subjects       Subject[]
+  contentItems   ContentItem[]
+  schedules      Schedule[]
+  projects       Project[]
+
+  @@unique([yearId, name])
+  @@index([yearId])
+  @@map("sections")
+}
+
+model Role {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  name           String
+  description    String?
+  scopeType      ScopeType @default(SECTION) @map("scope_type")
+  isDefault      Boolean   @default(false) @map("is_default")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions  RolePermission[]
+  memberships  Membership[]
+  inviteLinks  InviteLink[]
+  emailInvites EmailInvite[]
+
+  @@unique([organizationId, name])
+  @@map("roles")
+}
+
+model RolePermission {
+  id            String @id @default(cuid())
+  roleId        String @map("role_id")
+  permissionKey String @map("permission_key")
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionKey])
+  @@map("role_permissions")
+}
+
+model Membership {
+  id             String           @id @default(cuid())
+  userId         String           @map("user_id")
+  organizationId String           @map("organization_id")
+  roleId         String           @map("role_id")
+  scopeType      ScopeType        @default(SECTION) @map("scope_type")
+  scopeId        String?          @map("scope_id")
+  sectionId      String?          @map("section_id")
+  rollNumber     String?          @map("roll_number")
+  employeeId     String?          @map("employee_id")
+  status         MembershipStatus @default(ACTIVE)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           Role            @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  section        Section?        @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  memberSections MemberSection[]
+
+  @@unique([userId, organizationId])
+  @@unique([organizationId, rollNumber])
+  @@index([organizationId, rollNumber])
+  @@map("memberships")
+}
+
+model MemberSection {
+  id           String @id @default(cuid())
+  membershipId String @map("membership_id")
+  sectionId    String @map("section_id")
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  section    Section    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([membershipId, sectionId])
+  @@map("member_sections")
+}
+
+model Subject {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  sectionId      String    @map("section_id")
+  name           String
+  code           String?
+  description    String?
+  maxTeamSize    Int?      @map("max_team_size")
+  createdById    String    @map("created_by")
+  archivedAt     DateTime? @map("archived_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  section      Section          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  createdBy    User             @relation("SubjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  faculty      SubjectFaculty[]
+  contentItems ContentItem[]
+  schedules    Schedule[]
+  projects     Project[]
+
+  @@unique([sectionId, name])
+  @@index([organizationId, sectionId])
+  @@map("subjects")
+}
+
+model SubjectFaculty {
+  id        String @id @default(cuid())
+  subjectId String @map("subject_id")
+  userId    String @map("user_id")
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, userId])
+  @@map("subject_faculty")
+}
+
+model InviteLink {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  roleId         String    @map("role_id")
+  scopeType      ScopeType @default(SECTION) @map("scope_type")
+  scopeId        String?   @map("scope_id")
+  token          String    @unique
+  label          String?
+  expiresAt      DateTime? @map("expires_at")
+  maxUses        Int?      @map("max_uses")
+  usedCount      Int       @default(0) @map("used_count")
+  active         Boolean   @default(true)
+  createdById    String    @map("created_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation("InviteLinkCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, active])
+  @@map("invite_links")
+}
+
+model EmailInvite {
+  id             String            @id @default(cuid())
+  organizationId String            @map("organization_id")
+  email          String
+  roleId         String            @map("role_id")
+  scopeType      ScopeType         @default(SECTION) @map("scope_type")
+  scopeId        String?           @map("scope_id")
+  token          String            @unique
+  status         EmailInviteStatus @default(PENDING)
+  expiresAt      DateTime          @map("expires_at")
+  errorMessage   String?           @map("error_message")
+  invitedById    String            @map("invited_by")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("EmailInviteSender", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, email])
+  @@map("email_invites")
+}
+
+model ContentItem {
+  id             String            @id @default(cuid())
+  organizationId String            @map("organization_id")
+  type           ContentType
+  title          String
+  description    String?
+  fileUrl        String            @map("file_url")
+  fileName       String            @map("file_name")
+  mimeType       String            @map("mime_type")
+  fileSizeBytes  Int               @map("file_size_bytes")
+  nodeLevel      ScopeType         @default(SECTION) @map("node_level")
+  regulationId   String?           @map("regulation_id")
+  departmentId   String?           @map("department_id")
+  batchId        String?           @map("batch_id")
+  yearId         String?           @map("year_id")
+  sectionId      String?           @map("section_id")
+  subjectId      String?           @map("subject_id")
+  unitTag        String?           @map("unit_tag")
+  category       DocumentCategory  @default(GENERAL)
+  tags           String[]          @default([])
+  visibility     ContentVisibility @default(SECTION)
+  allowDownload  Boolean           @default(true) @map("allow_download")
+  downloadCount  Int               @default(0) @map("download_count")
+  version        Int               @default(1)
+  approved       Boolean           @default(true)
+  approvedById   String?           @map("approved_by")
+  uploaderId     String            @map("uploader_id")
+  archivedAt     DateTime?         @map("archived_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  regulation   Regulation?      @relation(fields: [regulationId], references: [id], onDelete: SetNull)
+  department   Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  batch        Batch?           @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  year         Year?            @relation(fields: [yearId], references: [id], onDelete: SetNull)
+  section      Section?         @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  subject      Subject?         @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  uploader     User             @relation("ContentUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
+  approvedBy   User?            @relation("ContentApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  versions     ContentVersion[]
+  shareLinks   ShareLink[]
+
+  @@index([organizationId, type, archivedAt])
+  @@index([sectionId, subjectId])
+  @@index([batchId])
+  @@map("content_items")
+}
+
+model ContentVersion {
+  id            String   @id @default(cuid())
+  contentItemId String   @map("content_item_id")
+  versionNumber Int      @map("version_number")
+  fileUrl       String   @map("file_url")
+  fileName      String   @map("file_name")
+  mimeType      String   @map("mime_type")
+  fileSizeBytes Int      @map("file_size_bytes")
+  uploadedById  String   @map("uploaded_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  contentItem ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  uploadedBy  User        @relation("ContentVersionUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@unique([contentItemId, versionNumber])
+  @@map("content_versions")
+}
+
+model Schedule {
+  id             String            @id @default(cuid())
+  organizationId String            @map("organization_id")
+  type           ScheduleType
+  title          String
+  description    String?
+  nodeLevel      ScopeType         @default(SECTION) @map("node_level")
+  regulationId   String?           @map("regulation_id")
+  departmentId   String?           @map("department_id")
+  batchId        String?           @map("batch_id")
+  yearId         String?           @map("year_id")
+  sectionId      String?           @map("section_id")
+  subjectId      String?           @map("subject_id")
+  visibility     ContentVisibility @default(SECTION)
+  data           Json              @default("{}")
+  createdById    String            @map("created_by")
+  archivedAt     DateTime?         @map("archived_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  regulation   Regulation?  @relation(fields: [regulationId], references: [id], onDelete: SetNull)
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  batch        Batch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  year         Year?        @relation(fields: [yearId], references: [id], onDelete: SetNull)
+  section      Section?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  subject      Subject?     @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  createdBy    User         @relation("ScheduleCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  projects     Project[]
+  shareLinks   ShareLink[]
+
+  @@index([organizationId, type, archivedAt])
+  @@index([batchId])
+  @@map("schedules")
+}
+
+model Project {
+  id             String              @id @default(cuid())
+  organizationId String              @map("organization_id")
+  sectionId      String              @map("section_id")
+  subjectId      String?             @map("subject_id")
+  scheduleId     String?             @map("schedule_id")
+  title          String
+  description    String
+  techStack      String[]            @default([]) @map("tech_stack")
+  domain         String
+  githubUrl      String              @map("github_url")
+  demoUrl        String?             @map("demo_url")
+  reportUrl      String?             @map("report_url")
+  pptUrl         String?             @map("ppt_url")
+  status         ProjectStatus       @default(IDEA)
+  reviewStatus   ProjectReviewStatus @default(PENDING) @map("review_status")
+  visibility     ProjectVisibility   @default(SECTION)
+  mentorId       String?             @map("mentor_id")
+  maxTeamSize    Int                 @default(4) @map("max_team_size")
+  createdById    String              @map("created_by")
+  archivedAt     DateTime?           @map("archived_at")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  section      Section          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  subject      Subject?         @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  schedule     Schedule?        @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  mentor       User?            @relation("ProjectMentor", fields: [mentorId], references: [id], onDelete: SetNull)
+  createdBy    User             @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  members      ProjectMember[]
+  comments     ProjectComment[]
+  shareLinks   ShareLink[]
+
+  @@index([organizationId, sectionId, archivedAt])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id          String              @id @default(cuid())
+  projectId   String              @map("project_id")
+  userId      String              @map("user_id")
+  role        ProjectMemberRole   @default(MEMBER)
+  status      ProjectMemberStatus @default(INVITED)
+  invitedById String?             @map("invited_by")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User    @relation("ProjectMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User?   @relation("ProjectMemberInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, userId])
+  @@map("project_members")
+}
+
+model ProjectComment {
+  id           String   @id @default(cuid())
+  projectId    String   @map("project_id")
+  authorId     String   @map("author_id")
+  body         String
+  reviewAction String   @default("COMMENT") @map("review_action")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@map("project_comments")
+}
+
+model ShareLink {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  targetType     ShareTargetType  @map("target_type")
+  contentItemId  String?          @map("content_item_id")
+  scheduleId     String?          @map("schedule_id")
+  projectId      String?          @map("project_id")
+  token          String           @unique
+  audience       ShareAudience    @default(ORG_MEMBERS)
+  accessLevel    ShareAccessLevel @default(VIEW_ONLY) @map("access_level")
+  expiresAt      DateTime?        @map("expires_at")
+  passwordHash   String?          @map("password_hash")
+  revoked        Boolean          @default(false)
+  viewCount      Int              @default(0) @map("view_count")
+  createdById    String           @map("created_by")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contentItem  ContentItem? @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  schedule     Schedule?    @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation("ShareLinkCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, targetType])
+  @@map("share_links")
+}
+
+model Notification {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  userId         String           @map("user_id")
+  type           NotificationType
+  title          String
+  body           String
+  linkUrl        String?          @map("link_url")
+  payload        Json             @default("{}")
+  readAt         DateTime?        @map("read_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  actorUserId    String   @map("actor_user_id")
+  action         String
+  targetType     String   @map("target_type")
+  targetId       String   @map("target_id")
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User         @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("audit_logs")
+}
