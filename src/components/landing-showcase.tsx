@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowUp } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
@@ -82,9 +81,6 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
             <div className="flex items-center gap-2.5">
               <BenchroomLogo className="h-4 w-4 shrink-0 text-ink" />
               <span className="font-semibold text-ink">Benchroom</span>
-              <span className="hidden sm:inline">
-                · Class notes, schedules &amp; student teams
-              </span>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
@@ -93,13 +89,6 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
                 <span className="font-medium text-ink">Pranav Vytla</span>
               </span>
               <span>© 2026 Benchroom</span>
-              <a
-                href="#top"
-                className="inline-flex items-center gap-1 font-medium text-ink-muted transition hover:text-ink"
-              >
-                Top
-                <ArrowUp className="h-3 w-3" />
-              </a>
             </div>
           </div>
         </footer>
