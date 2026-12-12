@@ -70,7 +70,8 @@ async function SubjectsView({
               role: {
                 name: {
                   in: [
-                    "Owner / Admin",
+                    "Owner",
+                    "Admin",
                     "HOD",
                     "Faculty",
                     "Class Teacher / Coordinator",

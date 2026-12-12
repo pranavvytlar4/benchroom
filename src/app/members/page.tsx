@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { MembersManager } from "@/components/members-manager";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { WorkspaceShell } from "@/components/workspace-shell";
+import { isPlatformOwnerEmail } from "@/lib/rbac";
 import {
   buildMembershipScopeWhere,
   scopeProfileFromActiveMembership,
@@ -21,7 +22,7 @@ async function MembersView({
 
   return (
     <WorkspaceShell>
-      {async ({ activeMembership, permissions }) => {
+      {async ({ user, activeMembership, permissions }) => {
         const prisma = getPrisma();
         const orgId = activeMembership.organization.id;
         const scope = scopeProfileFromActiveMembership(activeMembership);
@@ -119,6 +120,7 @@ async function MembersView({
             initialEmailInvites={emailInvites}
             canInvite={canInvite}
             canManageMembers={permissions.includes("MANAGE_MEMBERS")}
+            isPlatformOwner={isPlatformOwnerEmail(user.email)}
             defaultTab={defaultTab}
             defaultSectionFilter={
               sectionId && sections.some((s) => s.id === sectionId)

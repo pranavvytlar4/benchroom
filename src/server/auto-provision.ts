@@ -1,4 +1,5 @@
 import { getPrisma } from "@/lib/prisma";
+import { isPlatformOwnerEmail } from "@/lib/rbac";
 import type { Prisma } from "@/generated/prisma/client";
 
 type TxClient = Prisma.TransactionClient;
@@ -121,6 +122,9 @@ export async function ensureUserProvisioned(
         email: { equals: user.email, mode: "insensitive" },
         status: "PENDING",
         expiresAt: { gt: now },
+        ...(isPlatformOwnerEmail(user.email)
+          ? {}
+          : { role: { name: { not: "Owner" } } }),
       },
       orderBy: { createdAt: "desc" },
     });

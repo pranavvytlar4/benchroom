@@ -65,6 +65,9 @@ export async function POST(
     });
 
     const body = roleSchema.parse(await request.json());
+    if (body.name.trim().toLowerCase() === "owner") {
+      throw new AppError(403, "Owner is a reserved role.");
+    }
     const prisma = getPrisma();
 
     const exists = await prisma.role.findUnique({

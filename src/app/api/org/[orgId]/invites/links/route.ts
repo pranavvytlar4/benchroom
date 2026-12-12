@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
+import { OWNER_EMAIL } from "@/lib/rbac";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { generateRandomToken } from "@/lib/tokens";
 import { AppError, handleApiError } from "@/server/errors";
@@ -75,6 +76,12 @@ export async function POST(
       where: { id: body.roleId, organizationId: orgId },
     });
     if (!role) throw new AppError(404, "Selected role not found.");
+    if (role.name === "Owner") {
+      throw new AppError(
+        403,
+        `The Owner role is reserved exclusively for ${OWNER_EMAIL} and cannot be granted via invite links.`
+      );
+    }
 
     const link = await prisma.inviteLink.create({
       data: {

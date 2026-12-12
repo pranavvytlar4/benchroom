@@ -6,6 +6,7 @@ import { WorkspaceShell } from "@/components/workspace-shell";
 import { getPrisma } from "@/lib/prisma";
 import {
   canDeleteOrganizationRecord,
+  isPlatformOwnerEmail,
   PERMISSION_KEYS,
 } from "@/lib/rbac";
 
@@ -63,6 +64,7 @@ async function RolesView() {
             availablePermissions={PERMISSION_KEYS}
             initialSettings={organizationSettings}
             canDeleteOrganization={canDeleteOrganization}
+            isPlatformOwner={isPlatformOwnerEmail(user.email)}
           />
         );
       }}

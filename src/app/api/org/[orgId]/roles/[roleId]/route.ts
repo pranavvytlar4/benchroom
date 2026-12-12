@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { PERMISSION_KEYS } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  OWNER_EMAIL,
+  PERMISSION_KEYS,
+} from "@/lib/rbac";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
 import {
@@ -39,13 +43,22 @@ export async function PATCH(
       throw new AppError(404, "Role not found.");
     }
 
-    if (role.name === "Owner / Admin" && body.permissions) {
-      if (!body.permissions.includes("MANAGE_ROLES")) {
-        throw new AppError(
-          400,
-          "Owner / Admin must retain MANAGE_ROLES permission."
-        );
-      }
+    if (role.name === "Owner" && !isPlatformOwnerEmail(user.email)) {
+      throw new AppError(
+        403,
+        `Only ${OWNER_EMAIL} can modify the Owner role.`
+      );
+    }
+
+    if (
+      (role.name === "Owner" || role.name === "Admin") &&
+      body.permissions &&
+      !body.permissions.includes("MANAGE_ROLES")
+    ) {
+      throw new AppError(
+        400,
+        `${role.name} must retain MANAGE_ROLES permission.`
+      );
     }
 
     const updated = await prisma.$transaction(async (tx) => {

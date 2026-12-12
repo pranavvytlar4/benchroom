@@ -1,3 +1,9 @@
+export const OWNER_EMAIL = "vytlapranav@gmail.com";
+
+export function isPlatformOwnerEmail(email?: string | null): boolean {
+  return email?.trim().toLowerCase() === OWNER_EMAIL;
+}
+
 export const PERMISSION_KEYS = [
   "MANAGE_STRUCTURE",
   "MANAGE_ROLES",
@@ -34,8 +40,15 @@ export interface DefaultRoleDefinition {
  */
 export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
   {
-    name: "Owner / Admin",
-    description: "Full control, billing, roles, and regulations across the organization",
+    name: "Owner",
+    description:
+      "Exclusive owner role reserved solely for vytlapranav@gmail.com",
+    scopeType: "ORG",
+    permissions: [...PERMISSION_KEYS],
+  },
+  {
+    name: "Admin",
+    description: "Full control, roles, regulations, and members across the organization",
     scopeType: "ORG",
     permissions: [...PERMISSION_KEYS],
   },

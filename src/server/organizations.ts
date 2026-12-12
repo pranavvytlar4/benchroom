@@ -1,5 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { DEFAULT_ROLES } from "@/lib/rbac";
+import { DEFAULT_ROLES, isPlatformOwnerEmail } from "@/lib/rbac";
 import { slugifyOrgName } from "@/lib/validators";
 import { ensureSemestersForYear } from "@/server/semesters";
 
@@ -72,12 +72,18 @@ export interface CreateOrganizationTreeInput {
 
 /**
  * Creates a new organization, seeds default roles, optionally creates an initial
- * Regulation -> Department -> Batch -> Year -> Section node, and assigns the creator as Owner / Admin.
+ * Regulation -> Department -> Batch -> Year -> Section node, and assigns Owner
+ * exclusively to vytlapranav@gmail.com or Admin to any other organization creator.
  */
 export async function createOrganizationWithInitialTree(
   tx: TxClient,
   input: CreateOrganizationTreeInput
 ) {
+  const creator = await tx.user.findUniqueOrThrow({
+    where: { id: input.ownerId },
+    select: { email: true },
+  });
+
   const baseSlug = slugifyOrgName(input.name) || "college";
   let slug = baseSlug;
   let suffix = 1;
@@ -102,7 +108,9 @@ export async function createOrganizationWithInitialTree(
   });
 
   const roleMap = await seedDefaultRolesForOrganization(tx, organization.id);
-  const ownerRoleId = roleMap["Owner / Admin"];
+  const creatorRoleId = isPlatformOwnerEmail(creator.email)
+    ? roleMap["Owner"]
+    : roleMap["Admin"];
 
   let regulation = null;
   let department = null;
@@ -158,7 +166,7 @@ export async function createOrganizationWithInitialTree(
     data: {
       userId: input.ownerId,
       organizationId: organization.id,
-      roleId: ownerRoleId,
+      roleId: creatorRoleId,
       scopeType: "ORG",
       scopeId: organization.id,
       status: "ACTIVE",

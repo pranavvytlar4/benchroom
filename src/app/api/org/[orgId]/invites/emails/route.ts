@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseBulkEmails } from "@/lib/email-parser";
 import { getPrisma } from "@/lib/prisma";
+import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { generateRandomToken } from "@/lib/tokens";
 import {
@@ -138,6 +139,15 @@ export async function POST(
         : Promise.resolve(null),
     ]);
     if (!role) throw new AppError(404, "Selected role not found.");
+    if (
+      role.name === "Owner" &&
+      parsed.validEmails.some((email) => !isPlatformOwnerEmail(email))
+    ) {
+      throw new AppError(
+        403,
+        `The Owner role can only be assigned to ${OWNER_EMAIL}.`
+      );
+    }
 
     const sectionSuffix = sectionInfo
       ? ` (${sectionInfo.year.batch.department.regulation.name} → ${sectionInfo.year.batch.department.code} → ${sectionInfo.year.batch.name} → ${sectionInfo.year.label} → ${sectionInfo.name})`

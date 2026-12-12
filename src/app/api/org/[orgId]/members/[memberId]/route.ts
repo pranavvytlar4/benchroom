@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
+import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
@@ -31,9 +32,19 @@ export async function PATCH(
 
     const target = await prisma.membership.findFirst({
       where: { id: memberId, organizationId: orgId },
-      include: { role: true },
+      include: {
+        role: true,
+        user: { select: { email: true } },
+      },
     });
     if (!target) throw new AppError(404, "Member not found.");
+
+    if (target.role.name === "Owner" && !isPlatformOwnerEmail(user.email)) {
+      throw new AppError(
+        403,
+        `Only ${OWNER_EMAIL} can modify the Owner membership.`
+      );
+    }
 
     const hierarchy = await resolveNodeHierarchy(
       orgId,
@@ -49,6 +60,15 @@ export async function PATCH(
         where: { id: body.roleId, organizationId: orgId },
       });
       if (!roleExists) throw new AppError(404, "Selected role not found.");
+      if (
+        roleExists.name === "Owner" &&
+        !isPlatformOwnerEmail(target.user.email)
+      ) {
+        throw new AppError(
+          403,
+          `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
+        );
+      }
     }
 
     const updated = await prisma.$transaction(async (tx) => {

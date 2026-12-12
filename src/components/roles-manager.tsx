@@ -24,6 +24,7 @@ interface RolesManagerProps {
   availablePermissions: readonly string[];
   initialSettings: OrgSettingsShape;
   canDeleteOrganization?: boolean;
+  isPlatformOwner?: boolean;
 }
 
 export function RolesManager({
@@ -33,6 +34,7 @@ export function RolesManager({
   availablePermissions,
   initialSettings,
   canDeleteOrganization = false,
+  isPlatformOwner = false,
 }: RolesManagerProps) {
   const router = useRouter();
   const dialog = useStudioDialog();
@@ -243,19 +245,29 @@ export function RolesManager({
                     <span className="ml-1.5 text-[10px] text-slate-400">
                       ({role.memberCount})
                     </span>
+                    {role.name === "Owner" && (
+                      <span className="ml-1.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
+                        Exclusive
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 pr-4 font-mono text-[11px] text-slate-500">
                     {role.scopeType}
                   </td>
                   {availablePermissions.map((perm) => {
                     const checked = role.permissions.includes(perm);
+                    const locked =
+                      (role.name === "Owner" && !isPlatformOwner) ||
+                      ((role.name === "Owner" || role.name === "Admin") &&
+                        perm === "MANAGE_ROLES");
                     return (
                       <td key={perm} className="px-2 py-3 text-center">
                         <input
                           type="checkbox"
                           checked={checked}
+                          disabled={locked}
                           onChange={() => void togglePermission(role, perm)}
-                          className="h-4 w-4 rounded border-slate-300 accent-indigo-600"
+                          className="h-4 w-4 rounded border-slate-300 accent-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
                         />
                       </td>
                     );

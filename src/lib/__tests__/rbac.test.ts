@@ -5,13 +5,16 @@ import {
   DEFAULT_ROLES,
   hasScopedPermission,
   isBroaderOrEqualScope,
+  isPlatformOwnerEmail,
+  OWNER_EMAIL,
 } from "@/lib/rbac";
 
 describe("RBAC default roles and scoped permission evaluation", () => {
-  it("defines all 8 default college roles", () => {
+  it("defines separate Owner and Admin default college roles", () => {
     const names = DEFAULT_ROLES.map((r) => r.name);
     expect(names).toEqual([
-      "Owner / Admin",
+      "Owner",
+      "Admin",
       "Principal / Dean",
       "HOD",
       "Faculty",
@@ -20,10 +23,13 @@ describe("RBAC default roles and scoped permission evaluation", () => {
       "Student",
       "Guest",
     ]);
+    expect(isPlatformOwnerEmail(OWNER_EMAIL)).toBe(true);
+    expect(isPlatformOwnerEmail("VytlaPranav@gmail.com ")).toBe(true);
+    expect(isPlatformOwnerEmail("other@gmail.com")).toBe(false);
   });
 
   it("grants Admin organization-wide access across any department or section", () => {
-    const admin = DEFAULT_ROLES.find((r) => r.name === "Owner / Admin")!;
+    const admin = DEFAULT_ROLES.find((r) => r.name === "Admin")!;
     expect(
       hasScopedPermission(
         {
@@ -101,7 +107,7 @@ describe("RBAC default roles and scoped permission evaluation", () => {
   });
 
   it("blocks cross-organization access even with ORG scope", () => {
-    const admin = DEFAULT_ROLES.find((r) => r.name === "Owner / Admin")!;
+    const admin = DEFAULT_ROLES.find((r) => r.name === "Admin")!;
     expect(
       hasScopedPermission(
         {
@@ -129,7 +135,7 @@ describe("RBAC default roles and scoped permission evaluation", () => {
 
   it("restricts organization deletion to the owner or org-wide admin", () => {
     const hod = DEFAULT_ROLES.find((r) => r.name === "HOD")!;
-    const admin = DEFAULT_ROLES.find((r) => r.name === "Owner / Admin")!;
+    const admin = DEFAULT_ROLES.find((r) => r.name === "Admin")!;
 
     expect(
       canDeleteOrganizationRecord({

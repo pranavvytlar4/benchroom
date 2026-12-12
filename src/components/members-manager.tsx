@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { parseBulkEmails } from "@/lib/email-parser";
+import { isPlatformOwnerEmail } from "@/lib/rbac";
 
 interface MemberItem {
   id: string;
@@ -77,6 +78,7 @@ interface MembersManagerProps {
   initialEmailInvites: EmailInviteItem[];
   canInvite: boolean;
   canManageMembers: boolean;
+  isPlatformOwner?: boolean;
   defaultTab?: "members" | "links" | "emails";
   defaultSectionFilter?: string;
 }
@@ -90,6 +92,7 @@ export function MembersManager({
   initialEmailInvites,
   canInvite,
   canManageMembers,
+  isPlatformOwner = false,
   defaultTab = "members",
   defaultSectionFilter = "",
 }: MembersManagerProps) {
@@ -517,7 +520,8 @@ export function MembersManager({
                       {m.sectionLabel || "Org / Dept Scope"}
                     </td>
                     <td className="px-4 py-3">
-                      {canManageMembers ? (
+                      {canManageMembers &&
+                      (m.roleName !== "Owner" || isPlatformOwner) ? (
                         <StudioSelect
                           value={m.roleId}
                           onChange={(e) =>
@@ -525,11 +529,17 @@ export function MembersManager({
                           }
                           className="text-xs"
                         >
-                          {roles.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.name}
-                            </option>
-                          ))}
+                          {roles
+                            .filter(
+                              (r) =>
+                                r.name !== "Owner" ||
+                                isPlatformOwnerEmail(m.email)
+                            )
+                            .map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.name}
+                              </option>
+                            ))}
                         </StudioSelect>
                       ) : (
                         <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
@@ -558,11 +568,13 @@ export function MembersManager({
                 onChange={(e) => setLinkRoleId(e.target.value)}
                 className="mt-1 w-full text-xs"
               >
-                {roles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
+                {roles
+                  .filter((r) => r.name !== "Owner")
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
               </StudioSelect>
             </div>
             <div>
@@ -726,11 +738,13 @@ export function MembersManager({
                   onChange={(e) => setEmailRoleId(e.target.value)}
                   className="mt-1 w-full text-xs"
                 >
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
+                  {roles
+                    .filter((r) => r.name !== "Owner")
+                    .map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
                 </StudioSelect>
               </div>
               <div>

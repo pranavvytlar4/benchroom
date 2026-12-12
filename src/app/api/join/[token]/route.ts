@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
+import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
 import {
   isEmailAllowedForOrg,
   normalizeRollNumber,
@@ -139,6 +140,16 @@ export async function POST(
       throw new AppError(
         403,
         `Only ${settings.allowedEmailDomains.join(", ")} email accounts can join ${org.name}.`
+      );
+    }
+
+    if (
+      found.invite.role.name === "Owner" &&
+      !isPlatformOwnerEmail(sessionUser.email)
+    ) {
+      throw new AppError(
+        403,
+        `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
       );
     }
 

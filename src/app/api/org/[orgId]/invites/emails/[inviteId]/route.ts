@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
+import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
 import { generateRandomToken } from "@/lib/tokens";
 import { getAppBaseUrl, sendInviteEmail } from "@/server/email";
 import { AppError, handleApiError } from "@/server/errors";
@@ -67,6 +68,15 @@ export async function POST(
 
     if (invite.status === "ACCEPTED") {
       throw new AppError(400, "This invite has already been accepted.");
+    }
+    if (
+      invite.role.name === "Owner" &&
+      !isPlatformOwnerEmail(invite.email)
+    ) {
+      throw new AppError(
+        403,
+        `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
+      );
     }
 
     const token = generateRandomToken(20);
