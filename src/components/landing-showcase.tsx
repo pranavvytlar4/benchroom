@@ -76,20 +76,23 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
         </main>
 
         {/* Studio Footer */}
-        <footer className="w-full border-t border-line/80 bg-bg-elev/45 backdrop-blur-md">
-          <div className="flex w-full flex-col items-center justify-between gap-4 px-5 py-6 text-xs text-ink-muted sm:flex-row sm:px-10">
-            <div className="flex items-center gap-2.5">
-              <BenchroomLogo className="h-4 w-4 shrink-0 text-ink" />
-              <span className="font-semibold text-ink">Benchroom</span>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-              <span>
-                Developed by{" "}
-                <span className="font-medium text-ink">Pranav Vytla</span>
-              </span>
-              <span>© 2026 Benchroom</span>
-            </div>
+        <footer className="w-full border-t border-line/60 bg-bg-elev/30 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-x-3 gap-y-2 px-5 py-5 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-2 font-semibold text-ink">
+              <BenchroomLogo className="h-4 w-4 shrink-0" />
+              Benchroom
+            </span>
+            <span aria-hidden="true" className="text-line-strong">
+              ·
+            </span>
+            <span>© 2026</span>
+            <span aria-hidden="true" className="text-line-strong">
+              ·
+            </span>
+            <span>
+              Developed by{" "}
+              <span className="font-medium text-ink">Pranav Vytla</span>
+            </span>
           </div>
         </footer>
       </AuroraBackground>
