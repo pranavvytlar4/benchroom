@@ -64,6 +64,9 @@ async function AuthGateAndActions() {
 
   if (session?.user?.id) {
     const result = await ensureUserProvisioned(session.user.id);
+    if (!result.userExists) {
+      return <GoogleSignInButton disabled={!env.isFullyConfigured} variant="primary" />;
+    }
 
     return (
       <div className="flex flex-wrap items-center justify-center gap-3">

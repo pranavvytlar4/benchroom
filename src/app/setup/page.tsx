@@ -14,17 +14,27 @@ async function SetupContent() {
   }
 
   const prisma = getPrisma();
-  const memberships = await prisma.membership.findMany({
-    where: { userId: session.user.id, status: "ACTIVE" },
-    select: {
-      id: true,
-      role: {
-        select: {
-          permissions: { select: { permissionKey: true } },
+  const [dbUser, memberships] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true },
+    }),
+    prisma.membership.findMany({
+      where: { userId: session.user.id, status: "ACTIVE" },
+      select: {
+        id: true,
+        role: {
+          select: {
+            permissions: { select: { permissionKey: true } },
+          },
         },
       },
-    },
-  });
+    }),
+  ]);
+
+  if (!dbUser) {
+    redirect("/");
+  }
 
   const hasMembership = memberships.length > 0;
   const canCreateOrg =

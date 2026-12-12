@@ -5,6 +5,7 @@ type TxClient = Prisma.TransactionClient;
 
 export interface ProvisionResult {
   provisioned: boolean;
+  userExists: boolean;
   organizationId?: string;
   sectionId?: string | null;
 }
@@ -86,7 +87,7 @@ export async function ensureUserProvisioned(
     });
 
     if (!user) {
-      return { provisioned: false };
+      return { provisioned: false, userExists: false };
     }
 
     const ensuredUsername =
@@ -107,6 +108,7 @@ export async function ensureUserProvisioned(
       const primary = user.memberships[0];
       return {
         provisioned: true,
+        userExists: true,
         organizationId: primary.organizationId,
         sectionId: primary.sectionId,
       };
@@ -225,6 +227,7 @@ export async function ensureUserProvisioned(
 
         return {
           provisioned: true,
+          userExists: true,
           organizationId: pendingInvite.organizationId,
           sectionId: validSectionId,
         };
@@ -239,6 +242,6 @@ export async function ensureUserProvisioned(
       });
     }
 
-    return { provisioned: false };
+    return { provisioned: false, userExists: true };
   });
 }
