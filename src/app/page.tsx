@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Building2, LayoutDashboard } from "lucide-react";
-import { signInWithGoogleAction, signOutAction } from "@/app/actions/auth";
+import { signInWithGoogleAction } from "@/app/actions/auth";
 import { getSafeSession } from "@/auth";
 import { LandingShowcase } from "@/components/landing-showcase";
 import { MagneticHover } from "@/components/ui/tactile-button";
@@ -66,65 +66,40 @@ async function AuthGateAndActions() {
     const result = await ensureUserProvisioned(session.user.id);
 
     return (
-      <div className="flex flex-col items-center gap-3.5">
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {result.provisioned ? (
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {result.provisioned ? (
+          <MagneticHover sound="tap" strength={0.14}>
+            <Link
+              href="/dashboard"
+              className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+              />
+              <LayoutDashboard className="relative h-4 w-4 shrink-0" />
+              <span className="relative">Go to Dashboard</span>
+            </Link>
+          </MagneticHover>
+        ) : (
+          <>
+            <GoogleSignInButton disabled={!env.isFullyConfigured} variant="secondary" />
+
             <MagneticHover sound="tap" strength={0.14}>
               <Link
-                href="/dashboard"
+                href="/setup"
                 className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
                 />
-                <LayoutDashboard className="relative h-4 w-4 shrink-0" />
-                <span className="relative">Go to Dashboard</span>
+                <Building2 className="relative h-4 w-4 shrink-0" />
+                <span className="relative">Create Organization</span>
               </Link>
             </MagneticHover>
-          ) : (
-            <>
-              <GoogleSignInButton disabled={!env.isFullyConfigured} variant="secondary" />
-
-              <MagneticHover sound="tap" strength={0.14}>
-                <Link
-                  href="/setup"
-                  className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-                  />
-                  <Building2 className="relative h-4 w-4 shrink-0" />
-                  <span className="relative">Create Organization</span>
-                </Link>
-              </MagneticHover>
-            </>
-          )}
-        </div>
-
-        <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs text-ink-muted">
-          <span>
-            Signed in as{" "}
-            <span className="font-mono text-ink">{session.user.email}</span>
-          </span>
-          <span aria-hidden="true">·</span>
-          <Link
-            href="/settings/profile"
-            className="font-medium text-ink underline-offset-4 hover:text-accent hover:underline"
-          >
-            Edit Profile
-          </Link>
-          <span aria-hidden="true">·</span>
-          <form action={signOutAction}>
-            <button
-              type="submit"
-              className="font-medium text-ink underline-offset-4 hover:text-accent hover:underline"
-            >
-              Sign out
-            </button>
-          </form>
-        </div>
+          </>
+        )}
       </div>
     );
   }
