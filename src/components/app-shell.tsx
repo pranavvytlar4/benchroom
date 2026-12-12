@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CalendarRange,
   CheckCircle2,
+  ChevronDown,
   FolderGit2,
   FolderOpen,
   Layers,
@@ -16,18 +17,12 @@ import {
   LogOut,
   Menu,
   Pencil,
-  Settings,
   Shield,
-  SlidersHorizontal,
   Users,
   X,
 } from "lucide-react";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
-import {
-  CommandPalette,
-  type CommandEntry,
-} from "@/components/ui/command-palette";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -55,12 +50,29 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-interface NavItemConfig extends CommandEntry {
+type NavIconName =
+  | "dashboard"
+  | "structure"
+  | "subjects"
+  | "content"
+  | "schedules"
+  | "calendar"
+  | "projects"
+  | "notifications"
+  | "members"
+  | "roles"
+  | "audit";
+
+interface NavItemConfig {
+  href: string;
+  label: string;
+  group: "Workspace" | "Management";
+  iconName: NavIconName;
   visible?: boolean;
   badgeCount?: number;
 }
 
-function NavIcon({ name, active }: { name: NavItemConfig["iconName"]; active: boolean }) {
+function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
   const cls = `h-4 w-4 shrink-0 transition-colors ${
     active ? "text-accent" : "text-ink-muted group-hover:text-ink"
   }`;
@@ -85,12 +97,8 @@ function NavIcon({ name, active }: { name: NavItemConfig["iconName"]; active: bo
       return <Users className={cls} />;
     case "roles":
       return <Shield className={cls} />;
-    case "setup":
-      return <SlidersHorizontal className={cls} />;
     case "audit":
       return <CheckCircle2 className={cls} />;
-    case "profile":
-      return <Settings className={cls} />;
   }
 }
 
@@ -108,8 +116,32 @@ export function AppShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [switchingOrg, setSwitchingOrg] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
-  const canManageStructure = permissions.includes("MANAGE_STRUCTURE");
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setProfileMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [profileMenuOpen]);
+
   const canManageRoles = permissions.includes("MANAGE_ROLES");
   const canManageMembers =
     permissions.includes("MANAGE_MEMBERS") ||
@@ -120,7 +152,6 @@ export function AppShell({
       href: "/dashboard",
       label: "Dashboard",
       group: "Workspace",
-      keywords: "home overview metrics recent",
       iconName: "dashboard",
       visible: true,
     },
@@ -128,7 +159,6 @@ export function AppShell({
       href: "/structure",
       label: "Structure",
       group: "Workspace",
-      keywords: "regulation year department section hierarchy",
       iconName: "structure",
       visible: true,
     },
@@ -136,7 +166,6 @@ export function AppShell({
       href: "/subjects",
       label: "Subjects",
       group: "Workspace",
-      keywords: "courses curriculum faculty syllabus",
       iconName: "subjects",
       visible: true,
     },
@@ -144,7 +173,6 @@ export function AppShell({
       href: "/content",
       label: "Content Library",
       group: "Workspace",
-      keywords: "notes slides ppt pdf docs uploads",
       iconName: "content",
       visible: true,
     },
@@ -152,7 +180,6 @@ export function AppShell({
       href: "/schedules",
       label: "Schedules",
       group: "Workspace",
-      keywords: "timetable exams review dates",
       iconName: "schedules",
       visible: true,
     },
@@ -160,7 +187,6 @@ export function AppShell({
       href: "/calendar",
       label: "Calendar",
       group: "Workspace",
-      keywords: "events timeline ics export",
       iconName: "calendar",
       visible: true,
     },
@@ -168,7 +194,6 @@ export function AppShell({
       href: "/projects",
       label: "Projects",
       group: "Workspace",
-      keywords: "github capstone teams review",
       iconName: "projects",
       visible: true,
     },
@@ -176,7 +201,6 @@ export function AppShell({
       href: "/notifications",
       label: "Notifications",
       group: "Workspace",
-      keywords: "alerts updates inbox",
       iconName: "notifications",
       badgeCount: unreadNotifications,
       visible: true,
@@ -185,7 +209,6 @@ export function AppShell({
       href: "/members",
       label: "Members",
       group: "Management",
-      keywords: "students faculty invites roster",
       iconName: "members",
       visible: canManageMembers || canManageRoles,
     },
@@ -193,33 +216,15 @@ export function AppShell({
       href: "/settings/roles",
       label: "Roles & Policies",
       group: "Management",
-      keywords: "rbac permissions domains access control",
       iconName: "roles",
       visible: canManageRoles,
-    },
-    {
-      href: "/setup",
-      label: "Setup Wizard",
-      group: "Management",
-      keywords: "wizard bulk setup sections",
-      iconName: "setup",
-      visible: canManageStructure || canManageRoles,
     },
     {
       href: "/settings/audit-logs",
       label: "Audit Logs",
       group: "Management",
-      keywords: "security activity history trail",
       iconName: "audit",
       visible: canManageRoles,
-    },
-    {
-      href: "/settings/profile",
-      label: "Profile & Theme",
-      group: "Management",
-      keywords: "account username bio avatar theme",
-      iconName: "profile",
-      visible: true,
     },
   ];
 
@@ -305,9 +310,6 @@ export function AppShell({
           )}
         </div>
 
-        {/* Command Palette Trigger */}
-        <CommandPalette entries={visibleItems} />
-
         {/* Navigation Links */}
         <nav aria-label="Primary Workspace" className="space-y-4">
           <div className="space-y-1">
@@ -344,37 +346,39 @@ export function AppShell({
             })}
           </div>
 
-          <div className="space-y-1">
-            <p className="px-2.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-              Settings & Controls
-            </p>
-            {managementItems.map((item) => {
-              const active = isActivePath(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => {
-                    playUiTick("tap");
-                    setMobileOpen(false);
-                  }}
-                  className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
-                    active
-                      ? "bg-accent/14 text-ink shadow-[inset_0_0_0_1px_rgba(124,108,255,0.28)]"
-                      : "text-ink-muted hover:bg-bg-subtle/80 hover:text-ink"
-                  }`}
-                >
-                  <NavIcon name={item.iconName} active={active} />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
+          {managementItems.length > 0 && (
+            <div className="space-y-1">
+              <p className="px-2.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                Settings & Controls
+              </p>
+              {managementItems.map((item) => {
+                const active = isActivePath(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => {
+                      playUiTick("tap");
+                      setMobileOpen(false);
+                    }}
+                    className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                      active
+                        ? "bg-accent/14 text-ink shadow-[inset_0_0_0_1px_rgba(124,108,255,0.28)]"
+                        : "text-ink-muted hover:bg-bg-subtle/80 hover:text-ink"
+                    }`}
+                  >
+                    <NavIcon name={item.iconName} active={active} />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </nav>
       </div>
 
-      {/* User & Sign Out Dock */}
-      <div className="mt-6 space-y-2 border-t border-line pt-3">
+      {/* User Dock */}
+      <div className="mt-6 border-t border-line pt-3">
         <Link
           href="/settings/profile"
           onClick={() => setMobileOpen(false)}
@@ -391,16 +395,6 @@ export function AppShell({
           </div>
           <Pencil className="h-3.5 w-3.5 shrink-0 text-ink-muted opacity-60 transition group-hover:text-ink group-hover:opacity-100" />
         </Link>
-
-        <form action={signOutAction}>
-          <button
-            type="submit"
-            className="flex w-full items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:bg-bg-subtle hover:text-ink"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign out
-          </button>
-        </form>
       </div>
     </div>
   );
@@ -463,19 +457,73 @@ export function AppShell({
                   )}
                 </Link>
                 <ThemeToggle />
-                <Link
-                  href="/settings/profile"
-                  title="Edit profile"
-                  aria-label="Edit profile"
-                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-line bg-bg-elev/80 px-2 py-1 text-xs font-medium text-ink transition hover:border-accent/40"
-                >
-                  <UserAvatar
-                    name={user.name}
-                    photoUrl={user.photoUrl}
-                    size="xs"
-                  />
-                  <span className="hidden pr-1.5 sm:inline">Profile</span>
-                </Link>
+                <div className="relative" ref={profileMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playUiTick("tap");
+                      setProfileMenuOpen((v) => !v);
+                    }}
+                    aria-label="Profile menu"
+                    aria-expanded={profileMenuOpen}
+                    aria-haspopup="menu"
+                    className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-line bg-bg-elev/80 px-2 py-1 text-xs font-medium text-ink transition hover:border-accent/40 hover:bg-bg-subtle/70"
+                  >
+                    <UserAvatar
+                      name={user.name}
+                      photoUrl={user.photoUrl}
+                      size="xs"
+                    />
+                    <span className="hidden sm:inline">Profile</span>
+                    <ChevronDown
+                      className={`mr-1 h-3.5 w-3.5 text-ink-muted transition-transform ${
+                        profileMenuOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {profileMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Profile actions"
+                      className="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-line bg-bg-elev p-1.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.45)]"
+                    >
+                      <div className="mb-1 border-b border-line px-3 py-2">
+                        <p className="truncate text-xs font-semibold text-ink">
+                          {user.name}
+                        </p>
+                        <p className="truncate font-mono text-[10px] text-ink-muted">
+                          {user.username ? `@${user.username}` : user.email}
+                        </p>
+                      </div>
+
+                      <Link
+                        href="/settings/profile"
+                        role="menuitem"
+                        onClick={() => {
+                          playUiTick("tap");
+                          setProfileMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-bg-subtle"
+                      >
+                        <Pencil className="h-3.5 w-3.5 text-accent" />
+                        Edit Profile
+                      </Link>
+
+                      <form action={signOutAction}>
+                        <button
+                          type="submit"
+                          role="menuitem"
+                          onClick={() => playUiTick("tap")}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink-muted transition hover:bg-bg-subtle hover:text-ink"
+                        >
+                          <LogOut className="h-3.5 w-3.5" />
+                          Sign out
+                        </button>
+                      </form>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </header>

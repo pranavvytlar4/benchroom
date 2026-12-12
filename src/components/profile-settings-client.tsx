@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ExternalLink, Loader2, Save } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, LogOut, Save } from "lucide-react";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -29,6 +29,7 @@ interface ProfileSettingsClientProps {
   };
   backHref?: string;
   backLabel?: string;
+  signOutAction?: () => Promise<void>;
 }
 
 function normalizeOptionalUrlInput(raw: string): string {
@@ -66,6 +67,7 @@ export function ProfileSettingsClient({
   initialProfile,
   backHref,
   backLabel,
+  signOutAction,
 }: ProfileSettingsClientProps) {
   const router = useRouter();
   const [name, setName] = useState(initialProfile.name);
@@ -162,14 +164,27 @@ export function ProfileSettingsClient({
           </p>
         </div>
 
-        {savedUsername && (
-          <Link
-            href={`/u/${savedUsername}`}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line bg-bg-elev px-4 py-1.5 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-bg-subtle"
-          >
-            View Public Profile <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {savedUsername && (
+            <Link
+              href={`/u/${savedUsername}`}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line bg-bg-elev px-4 py-1.5 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-bg-subtle"
+            >
+              View Public Profile <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          )}
+          {signOutAction && (
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line bg-bg-elev px-4 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:bg-bg-subtle hover:text-ink"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign out
+              </button>
+            </form>
+          )}
+        </div>
       </div>
 
       {error && (

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { signOutAction } from "@/app/actions/auth";
 import { getSafeSession } from "@/auth";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { ProfileSettingsClient } from "@/components/profile-settings-client";
@@ -70,7 +71,12 @@ async function ProfileSettingsView() {
   if (profile.memberships.length > 0) {
     return (
       <WorkspaceShell>
-        {() => <ProfileSettingsClient initialProfile={initialProfile} />}
+        {() => (
+          <ProfileSettingsClient
+            initialProfile={initialProfile}
+            signOutAction={signOutAction}
+          />
+        )}
       </WorkspaceShell>
     );
   }
@@ -83,6 +89,7 @@ async function ProfileSettingsView() {
           initialProfile={initialProfile}
           backHref="/"
           backLabel="Back to Home"
+          signOutAction={signOutAction}
         />
       </main>
     </AuroraBackground>
