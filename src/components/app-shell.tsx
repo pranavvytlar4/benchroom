@@ -259,7 +259,7 @@ export function AppShell({
         {/* Brand */}
         <div className="flex items-center justify-between">
           <Link
-            href="/dashboard"
+            href="/"
             onClick={() => {
               playUiTick("tap");
               setMobileOpen(false);

@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { Building2 } from "lucide-react";
+import { Building2, LayoutDashboard } from "lucide-react";
 import { signInWithGoogleAction, signOutAction } from "@/app/actions/auth";
 import { getSafeSession } from "@/auth";
 import { LandingShowcase } from "@/components/landing-showcase";
@@ -33,7 +32,7 @@ function GoogleSignInButton({
       <form
         action={async () => {
           "use server";
-          await signInWithGoogleAction("/");
+          await signInWithGoogleAction("/dashboard");
         }}
       >
         <button
@@ -65,24 +64,43 @@ async function AuthGateAndActions() {
 
   if (session?.user?.id) {
     const result = await ensureUserProvisioned(session.user.id);
-    if (result.provisioned) {
-      redirect("/dashboard");
-    }
 
     return (
       <div className="flex flex-col items-center gap-3.5">
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <GoogleSignInButton disabled={!env.isFullyConfigured} variant="secondary" />
+          {result.provisioned ? (
+            <MagneticHover sound="tap" strength={0.14}>
+              <Link
+                href="/dashboard"
+                className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+                />
+                <LayoutDashboard className="relative h-4 w-4 shrink-0" />
+                <span className="relative">Go to Dashboard</span>
+              </Link>
+            </MagneticHover>
+          ) : (
+            <GoogleSignInButton disabled={!env.isFullyConfigured} variant="secondary" />
+          )}
 
           <MagneticHover sound="tap" strength={0.14}>
             <Link
               href="/setup"
-              className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className={
+                result.provisioned
+                  ? "group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full border border-line bg-bg-elev/90 px-6 py-3 text-sm font-semibold text-ink shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:bg-bg-subtle active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  : "group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              }
             >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-              />
+              {!result.provisioned && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+                />
+              )}
               <Building2 className="relative h-4 w-4 shrink-0" />
               <span className="relative">Create Organization</span>
             </Link>
