@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import {
+  normalizeDisplayName,
   normalizeUsername,
   optionalHttpUrlSchema,
   USERNAME_REGEX,
@@ -96,7 +97,9 @@ export async function PATCH(request: Request) {
     const updated = await prisma.user.update({
       where: { id: user.id },
       data: {
-        ...(body.name ? { name: body.name } : {}),
+        ...(body.name
+          ? { name: normalizeDisplayName(body.name) || body.name }
+          : {}),
         ...(normalizedUsername ? { username: normalizedUsername } : {}),
         ...(body.bio !== undefined ? { bio: body.bio || null } : {}),
         ...(body.phone !== undefined ? { phone: body.phone || null } : {}),
