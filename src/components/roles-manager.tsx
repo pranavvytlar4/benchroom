@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { AlertTriangle, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { StudioSelect } from "@/components/ui/studio-select";
 import type { OrgSettingsShape } from "@/server/active-context";
 
@@ -22,6 +23,7 @@ interface RolesManagerProps {
   initialRoles: RoleRecord[];
   availablePermissions: readonly string[];
   initialSettings: OrgSettingsShape;
+  canDeleteOrganization?: boolean;
 }
 
 export function RolesManager({
@@ -30,10 +32,14 @@ export function RolesManager({
   initialRoles,
   availablePermissions,
   initialSettings,
+  canDeleteOrganization = false,
 }: RolesManagerProps) {
   const router = useRouter();
+  const dialog = useStudioDialog();
   const [roles, setRoles] = useState(initialRoles);
   const [orgName, setOrgName] = useState(organizationName);
+  const [savedOrgName, setSavedOrgName] = useState(organizationName);
+  const [deletingOrg, setDeletingOrg] = useState(false);
   const [settings, setSettings] = useState(initialSettings);
   const [domainsText, setDomainsText] = useState(
     initialSettings.allowedEmailDomains.join(", ")
@@ -138,8 +144,49 @@ export function RolesManager({
       return;
     }
     setSettings(json.organization.settings);
+    if (json.organization.name) {
+      setOrgName(json.organization.name);
+      setSavedOrgName(json.organization.name);
+    }
     setMessage("Organization security & policy settings saved.");
     router.refresh();
+  }
+
+  async function handleDeleteOrganization() {
+    const targetName = savedOrgName.trim() || orgName.trim();
+    const typed = await dialog.prompt({
+      title: `Delete "${targetName}"?`,
+      description:
+        "This permanently deletes the organization, all regulations, departments, sections, notes, schedules, projects, and memberships.",
+      label: `Type "${targetName}" to confirm`,
+      placeholder: targetName,
+      required: true,
+      confirmLabel: "Delete Organization",
+    });
+    if (!typed) return;
+    if (typed.trim() !== targetName) {
+      setError("Organization name did not match. Deletion canceled.");
+      return;
+    }
+
+    setError(null);
+    setMessage(null);
+    setDeletingOrg(true);
+    try {
+      const res = await fetch(`/api/org/${organizationId}/settings`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmName: typed.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Unable to delete organization.");
+        return;
+      }
+      window.location.assign(json.nextOrganizationId ? "/dashboard" : "/");
+    } finally {
+      setDeletingOrg(false);
+    }
   }
 
   return (
@@ -423,6 +470,36 @@ export function RolesManager({
           </button>
         </form>
       </div>
+
+      {canDeleteOrganization && (
+        <section className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-rose-400">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <h2 className="text-base font-semibold">Danger Zone</h2>
+              </div>
+              <p className="text-xs text-ink-muted">
+                Permanently delete{" "}
+                <span className="font-semibold text-ink">
+                  {savedOrgName || orgName}
+                </span>{" "}
+                and all its departments, sections, content, schedules, projects,
+                and memberships.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={deletingOrg}
+              onClick={() => void handleDeleteOrganization()}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-500 disabled:opacity-60"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {deletingOrg ? "Deleting..." : "Delete Organization"}
+            </button>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

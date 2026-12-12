@@ -210,3 +210,51 @@ export function isBroaderOrEqualScope(
 ): boolean {
   return SCOPE_RANK[actorScope] >= SCOPE_RANK[targetScope];
 }
+
+/**
+ * Checks whether an authenticated member may permanently delete an organization.
+ */
+export function canDeleteOrganizationRecord(params: {
+  userId: string;
+  orgOwnerId: string | null | undefined;
+  authority: MembershipAuthority;
+}): boolean {
+  if (params.orgOwnerId && params.orgOwnerId === params.userId) {
+    return true;
+  }
+  return (
+    params.authority.scopeType === "ORG" &&
+    hasScopedPermission(params.authority, "MANAGE_ROLES", {
+      organizationId: params.authority.organizationId,
+    })
+  );
+}
+
+/**
+ * Checks whether an authenticated member may delete/archive a project.
+ */
+export function canDeleteProjectRecord(params: {
+  userId: string;
+  createdById: string;
+  members: ReadonlyArray<{ userId: string; role: string; status: string }>;
+  authority: MembershipAuthority;
+  target: ScopeHierarchy;
+}): boolean {
+  if (params.createdById === params.userId) {
+    return true;
+  }
+  const isAcceptedLead = params.members.some(
+    (m) =>
+      m.userId === params.userId &&
+      m.role === "LEAD" &&
+      m.status === "ACCEPTED"
+  );
+  if (isAcceptedLead) {
+    return true;
+  }
+  return hasScopedPermission(
+    params.authority,
+    "DELETE_OTHERS_CONTENT",
+    params.target
+  );
+}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasScopedPermission } from "@/lib/rbac";
+import { canDeleteProjectRecord, hasScopedPermission } from "@/lib/rbac";
 import {
   canAccessScopedResource,
   scopeProfileFromMemberCtx,
@@ -242,16 +242,19 @@ export async function DELETE(
       project.sectionId
     );
 
-    const canDelete =
-      project.members.some((m) => m.userId === user.id) ||
-      hasScopedPermission(
-        memberCtx.authority,
-        "DELETE_OTHERS_CONTENT",
-        hierarchy
-      );
+    const canDelete = canDeleteProjectRecord({
+      userId: user.id,
+      createdById: project.createdById,
+      members: project.members,
+      authority: memberCtx.authority,
+      target: hierarchy,
+    });
 
     if (!canDelete) {
-      throw new AppError(403, "Only the team lead or HOD/Admin can archive this project.");
+      throw new AppError(
+        403,
+        "Only the project creator, team lead, or HOD/Admin can delete this project."
+      );
     }
 
     await prisma.project.update({

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  canDeleteOrganizationRecord,
+  canDeleteProjectRecord,
   DEFAULT_ROLES,
   hasScopedPermission,
   isBroaderOrEqualScope,
@@ -123,5 +125,99 @@ describe("RBAC default roles and scoped permission evaluation", () => {
     expect(isBroaderOrEqualScope("SECTION", "DEPARTMENT")).toBe(false);
     expect(isBroaderOrEqualScope("YEAR", "BATCH")).toBe(false);
     expect(isBroaderOrEqualScope("BATCH", "DEPARTMENT")).toBe(false);
+  });
+
+  it("restricts organization deletion to the owner or org-wide admin", () => {
+    const hod = DEFAULT_ROLES.find((r) => r.name === "HOD")!;
+    const admin = DEFAULT_ROLES.find((r) => r.name === "Owner / Admin")!;
+
+    expect(
+      canDeleteOrganizationRecord({
+        userId: "user_owner",
+        orgOwnerId: "user_owner",
+        authority: {
+          organizationId: "org_1",
+          scopeType: "SECTION",
+          scopeId: "sec_a",
+          permissions: [],
+        },
+      })
+    ).toBe(true);
+
+    expect(
+      canDeleteOrganizationRecord({
+        userId: "user_admin",
+        orgOwnerId: "user_owner",
+        authority: {
+          organizationId: "org_1",
+          scopeType: "ORG",
+          scopeId: "org_1",
+          permissions: admin.permissions,
+        },
+      })
+    ).toBe(true);
+
+    expect(
+      canDeleteOrganizationRecord({
+        userId: "user_hod",
+        orgOwnerId: "user_owner",
+        authority: {
+          organizationId: "org_1",
+          scopeType: "DEPARTMENT",
+          scopeId: "dept_cse",
+          permissions: [...hod.permissions, "MANAGE_ROLES"],
+        },
+      })
+    ).toBe(false);
+  });
+
+  it("allows project deletion for creator, accepted lead, or scoped moderator", () => {
+    const hod = DEFAULT_ROLES.find((r) => r.name === "HOD")!;
+    const student = DEFAULT_ROLES.find((r) => r.name === "Student")!;
+
+    expect(
+      canDeleteProjectRecord({
+        userId: "user_lead",
+        createdById: "user_other",
+        members: [{ userId: "user_lead", role: "LEAD", status: "ACCEPTED" }],
+        authority: {
+          organizationId: "org_1",
+          scopeType: "SECTION",
+          scopeId: "sec_a",
+          permissions: student.permissions,
+        },
+        target: { organizationId: "org_1", departmentId: "dept_cse", sectionId: "sec_a" },
+      })
+    ).toBe(true);
+
+    expect(
+      canDeleteProjectRecord({
+        userId: "user_member",
+        createdById: "user_other",
+        members: [{ userId: "user_member", role: "MEMBER", status: "ACCEPTED" }],
+        authority: {
+          organizationId: "org_1",
+          scopeType: "SECTION",
+          scopeId: "sec_a",
+          permissions: student.permissions,
+        },
+        target: { organizationId: "org_1", departmentId: "dept_cse", sectionId: "sec_a" },
+      })
+    ).toBe(false);
+
+    expect(
+      canDeleteProjectRecord({
+        userId: "user_hod",
+        createdById: "user_other",
+        members: [],
+        authority: {
+          organizationId: "org_1",
+          scopeType: "DEPARTMENT",
+          scopeId: "dept_cse",
+          permissions: hod.permissions,
+        },
+        target: { organizationId: "org_1", departmentId: "dept_cse", sectionId: "sec_a" },
+      })
+    ).toBe(true);
   });
 });

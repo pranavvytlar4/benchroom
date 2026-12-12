@@ -10,9 +10,11 @@ import {
   ExternalLink,
   MessageSquare,
   Search,
+  Trash2,
   UserPlus,
   X,
 } from "lucide-react";
+import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { ShareButton } from "@/components/share-button";
 
@@ -69,6 +71,7 @@ interface ProjectDetailClientProps {
   initialComments: ReviewCommentRow[];
   canReview: boolean;
   canChangeTeamLimit: boolean;
+  canDelete?: boolean;
   allowPublicShareLinks: boolean;
   defaultTab?: "overview" | "team";
 }
@@ -81,10 +84,13 @@ export function ProjectDetailClient({
   initialComments,
   canReview,
   canChangeTeamLimit,
+  canDelete = false,
   allowPublicShareLinks,
   defaultTab = "overview",
 }: ProjectDetailClientProps) {
   const router = useRouter();
+  const dialog = useStudioDialog();
+  const [deletingProject, setDeletingProject] = useState(false);
   const [tab, setTab] = useState<"overview" | "team">(defaultTab);
   const [status, setStatus] = useState(project.status);
   const [reviewStatus, setReviewStatus] = useState(project.reviewStatus);
@@ -274,6 +280,34 @@ export function ProjectDetailClient({
     router.refresh();
   }
 
+  async function handleDeleteProject() {
+    const ok = await dialog.confirm({
+      title: `Delete "${project.title}"?`,
+      description:
+        "This removes the project and its team workspace from active projects.",
+      confirmLabel: "Delete Project",
+      danger: true,
+    });
+    if (!ok) return;
+
+    setError(null);
+    setDeletingProject(true);
+    try {
+      const res = await fetch(`/api/projects/${project.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Unable to delete project.");
+        return;
+      }
+      router.push("/projects");
+      router.refresh();
+    } finally {
+      setDeletingProject(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <Link
@@ -364,6 +398,17 @@ export function ProjectDetailClient({
             permanentPath={`/projects/${project.id}`}
             allowPublicShareLinks={allowPublicShareLinks}
           />
+          {canDelete && (
+            <button
+              type="button"
+              disabled={deletingProject}
+              onClick={() => void handleDeleteProject()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-500 transition hover:bg-rose-500/20 disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {deletingProject ? "Deleting..." : "Delete"}
+            </button>
+          )}
         </div>
       </div>
 

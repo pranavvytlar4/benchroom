@@ -2,6 +2,10 @@ import { notFound } from "next/navigation";
 import { ProjectDetailClient } from "@/components/project-detail-client";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import {
+  canDeleteProjectRecord,
+  type MembershipAuthority,
+} from "@/lib/rbac";
+import {
   canAccessScopedResource,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
@@ -99,6 +103,30 @@ export async function ProjectDetailShell({
           permissions.includes("APPROVE_CONTENT") ||
           permissions.includes("MANAGE_STRUCTURE");
 
+        const memberAuthority: MembershipAuthority = {
+          organizationId: activeMembership.organization.id,
+          scopeType: activeMembership.scopeType,
+          scopeId: activeMembership.scopeId,
+          extraSectionIds: activeMembership.memberSections.map(
+            (ms) => ms.section.id
+          ),
+          permissions,
+        };
+        const canDeleteProject = canDeleteProjectRecord({
+          userId: user.id,
+          createdById: project.createdById,
+          members: project.members,
+          authority: memberAuthority,
+          target: {
+            organizationId: activeMembership.organization.id,
+            regulationId: project.section.year.batch.department.regulation.id,
+            departmentId: project.section.year.batch.department.id,
+            batchId: project.section.year.batch.id,
+            yearId: project.section.year.id,
+            sectionId: project.sectionId,
+          },
+        });
+
         return (
           <ProjectDetailClient
             organizationId={activeMembership.organization.id}
@@ -138,6 +166,7 @@ export async function ProjectDetailShell({
             }))}
             canReview={isMentorOrFaculty}
             canChangeTeamLimit={isMentorOrFaculty}
+            canDelete={canDeleteProject}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}
             defaultTab={defaultTab}
           />

@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
-import { parseOrgSettings } from "@/server/active-context";
+import { canDeleteOrganizationRecord } from "@/lib/rbac";
+import { ACTIVE_ORG_COOKIE, parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
@@ -100,6 +102,110 @@ export async function PATCH(
         slug: updated.slug,
         settings: nextSettings,
       },
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ orgId: string }> }
+) {
+  try {
+    const { orgId } = await context.params;
+    const user = await requireAuthenticatedUser();
+    const memberCtx = await requireOrgMember(user.id, orgId);
+
+    const prisma = getPrisma();
+    const org = await prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { id: true, name: true, ownerId: true },
+    });
+    if (!org) throw new AppError(404, "Organization not found.");
+
+    if (
+      !canDeleteOrganizationRecord({
+        userId: user.id,
+        orgOwnerId: org.ownerId,
+        authority: memberCtx.authority,
+      })
+    ) {
+      throw new AppError(
+        403,
+        "Only the organization owner or an organization-wide admin can delete this organization."
+      );
+    }
+
+    const rawBody = (await request.json().catch(() => null)) as {
+      confirmName?: unknown;
+    } | null;
+    if (
+      rawBody &&
+      typeof rawBody.confirmName === "string" &&
+      rawBody.confirmName.trim() !== org.name
+    ) {
+      throw new AppError(
+        400,
+        "Confirmation name does not match the organization name."
+      );
+    }
+
+    // Delete referencing rows bottom-up first because Membership -> Role uses onDelete: Restrict.
+    await prisma.$transaction(async (tx) => {
+      await tx.shareLink.deleteMany({ where: { organizationId: orgId } });
+      await tx.projectComment.deleteMany({
+        where: { project: { organizationId: orgId } },
+      });
+      await tx.projectMember.deleteMany({
+        where: { project: { organizationId: orgId } },
+      });
+      await tx.project.deleteMany({ where: { organizationId: orgId } });
+      await tx.schedule.deleteMany({ where: { organizationId: orgId } });
+      await tx.contentVersion.deleteMany({
+        where: { contentItem: { organizationId: orgId } },
+      });
+      await tx.contentItem.deleteMany({ where: { organizationId: orgId } });
+      await tx.subjectFaculty.deleteMany({
+        where: { subject: { organizationId: orgId } },
+      });
+      await tx.subject.deleteMany({ where: { organizationId: orgId } });
+      await tx.memberSection.deleteMany({
+        where: { membership: { organizationId: orgId } },
+      });
+      await tx.membership.deleteMany({ where: { organizationId: orgId } });
+      await tx.inviteLink.deleteMany({ where: { organizationId: orgId } });
+      await tx.emailInvite.deleteMany({ where: { organizationId: orgId } });
+      await tx.rolePermission.deleteMany({
+        where: { role: { organizationId: orgId } },
+      });
+      await tx.role.deleteMany({ where: { organizationId: orgId } });
+      await tx.notification.deleteMany({ where: { organizationId: orgId } });
+      await tx.auditLog.deleteMany({ where: { organizationId: orgId } });
+      await tx.organization.delete({ where: { id: orgId } });
+    });
+
+    const nextMembership = await prisma.membership.findFirst({
+      where: { userId: user.id, status: "ACTIVE" },
+      orderBy: { createdAt: "asc" },
+      select: { organizationId: true },
+    });
+
+    const cookieStore = await cookies();
+    if (nextMembership) {
+      cookieStore.set(ACTIVE_ORG_COOKIE, nextMembership.organizationId, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    } else {
+      cookieStore.delete(ACTIVE_ORG_COOKIE);
+    }
+
+    return NextResponse.json({
+      ok: true,
+      nextOrganizationId: nextMembership?.organizationId ?? null,
     });
   } catch (err) {
     return handleApiError(err);

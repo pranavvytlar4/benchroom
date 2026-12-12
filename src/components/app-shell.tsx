@@ -213,7 +213,7 @@ export function AppShell({
     },
     {
       href: "/settings/roles",
-      label: "Roles & Policies",
+      label: "Roles & Settings",
       group: "Management",
       iconName: "roles",
       visible: canManageRoles,

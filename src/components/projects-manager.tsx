@@ -3,8 +3,16 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, FolderGit2, Plus, Search, Users } from "lucide-react";
+import {
+  ExternalLink,
+  FolderGit2,
+  Plus,
+  Search,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { ShareButton } from "@/components/share-button";
+import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { StudioSelect } from "@/components/ui/studio-select";
 
 export interface ProjectCardItem {
@@ -19,6 +27,7 @@ export interface ProjectCardItem {
   maxTeamSize: number;
   memberCount: number;
   isMyProject: boolean;
+  canDelete?: boolean;
   sectionLabel: string;
   subjectName: string | null;
   mentorName: string | null;
@@ -60,7 +69,9 @@ export function ProjectsManager({
   allowPublicShareLinks,
 }: ProjectsManagerProps) {
   const router = useRouter();
+  const dialog = useStudioDialog();
   const [projects, setProjects] = useState(initialProjects);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [onlyMine, setOnlyMine] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
@@ -139,6 +150,7 @@ export function ProjectsManager({
         maxTeamSize: p.maxTeamSize,
         memberCount: 1,
         isMyProject: true,
+        canDelete: true,
         sectionLabel: sections.find((s) => s.id === sectionId)?.label ?? "",
         subjectName: subjects.find((s) => s.id === subjectId)?.name ?? null,
         mentorName: mentors.find((m) => m.id === mentorId)?.name ?? null,
@@ -152,6 +164,34 @@ export function ProjectsManager({
     setDemoUrl("");
     setShowForm(false);
     router.refresh();
+  }
+
+  async function handleDeleteProject(proj: ProjectCardItem) {
+    const ok = await dialog.confirm({
+      title: `Delete "${proj.title}"?`,
+      description:
+        "This removes the project and its team workspace from active projects.",
+      confirmLabel: "Delete Project",
+      danger: true,
+    });
+    if (!ok) return;
+
+    setError(null);
+    setDeletingId(proj.id);
+    try {
+      const res = await fetch(`/api/projects/${proj.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Unable to delete project.");
+        return;
+      }
+      setProjects((prev) => prev.filter((item) => item.id !== proj.id));
+      router.refresh();
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
@@ -449,14 +489,28 @@ export function ProjectsManager({
                   {proj.memberCount}/{proj.maxTeamSize}
                 </Link>
               </div>
-              <ShareButton
-                organizationId={organizationId}
-                targetType="PROJECT"
-                targetId={proj.id}
-                permanentPath={`/projects/${proj.id}`}
-                allowPublicShareLinks={allowPublicShareLinks}
-                compact
-              />
+              <div className="flex items-center gap-2">
+                <ShareButton
+                  organizationId={organizationId}
+                  targetType="PROJECT"
+                  targetId={proj.id}
+                  permanentPath={`/projects/${proj.id}`}
+                  allowPublicShareLinks={allowPublicShareLinks}
+                  compact
+                />
+                {proj.canDelete && (
+                  <button
+                    type="button"
+                    disabled={deletingId === proj.id}
+                    onClick={() => void handleDeleteProject(proj)}
+                    title="Delete project"
+                    aria-label={`Delete ${proj.title}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-500 transition hover:bg-rose-500/20 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ))}
