@@ -14,22 +14,22 @@ const appUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "Benchroom — Academic Workspace",
+    default: "Benchroom",
     template: "%s · Benchroom",
   },
   description:
-    "An architectural academic platform organizing college notes, documents, PPTs, timetables, and student GitHub project teams by regulation, year, department, and section.",
+    "Organize college notes, slides, timetables, and student GitHub teams by regulation, department, batch, year, and section.",
   openGraph: {
-    title: "Benchroom — Academic Workspace",
+    title: "Benchroom",
     description:
-      "Organize notes, schedules, and student GitHub project teams by Regulation, Year, Department, and Section.",
+      "Organize notes, schedules, and student GitHub teams by regulation, department, batch, year, and section.",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Benchroom — Academic Workspace",
+    title: "Benchroom",
     description:
-      "Role-based academic collaboration built for degree colleges, faculty, CRs, and student teams.",
+      "Class notes, timetables, and student project teams for college departments and sections.",
   },
 };
 

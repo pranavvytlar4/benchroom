@@ -5,7 +5,7 @@ import { ArrowUp } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
-import { BlurText, ShinyText } from "@/components/ui/blur-shiny-text";
+import { BlurText } from "@/components/ui/blur-shiny-text";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface LandingShowcaseProps {
@@ -52,7 +52,7 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
           <div className="mx-auto max-w-2xl space-y-6">
             <BlurText
               as="h1"
-              text="Every class, note, and project — in one space."
+              text="Class notes, schedules, and team projects."
               className="text-balance text-4xl font-semibold tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl lg:leading-[1.06]"
             />
 
@@ -62,9 +62,7 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
               transition={{ duration: 0.55, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="mx-auto max-w-lg text-pretty text-base text-ink-muted sm:text-lg"
             >
-              <ShinyText tone="muted" className="font-normal">
-                A calm academic home for sections, lecture decks, schedules, and student teams.
-              </ShinyText>
+              Organize semester materials, timetables, and student work by department and section.
             </motion.p>
 
             <motion.div
@@ -85,7 +83,7 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
               <BenchroomLogo className="h-4 w-4 shrink-0 text-ink" />
               <span className="font-semibold text-ink">Benchroom</span>
               <span className="hidden sm:inline">
-                · Calm workspace for classes, notes &amp; teams
+                · Class notes, schedules &amp; student teams
               </span>
             </div>
 

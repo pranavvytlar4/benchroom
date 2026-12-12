@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Benchroom — Academic Workspace";
+export const alt = "Benchroom";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -48,7 +48,7 @@ export default function OpenGraphImage() {
             </svg>
             <span style={{ color: "#f4f5fa" }}>Benchroom</span>
           </div>
-          <span style={{ color: "#7c6cff" }}>Academic Workspace</span>
+          <span style={{ color: "#7c6cff" }}>Department &amp; Section Hub</span>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -60,10 +60,10 @@ export default function OpenGraphImage() {
               letterSpacing: "-0.035em",
             }}
           >
-            Every class, note, and project — in one space.
+            Class notes, schedules, and team projects.
           </div>
           <div style={{ fontSize: 28, color: "#9499ad" }}>
-            Calm organization for college regulations, sections, decks, schedules, and student teams.
+            Organize semester materials, timetables, and student work by department and section.
           </div>
         </div>
 
