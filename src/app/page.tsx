@@ -32,7 +32,7 @@ function GoogleSignInButton({
       <form
         action={async () => {
           "use server";
-          await signInWithGoogleAction("/dashboard");
+          await signInWithGoogleAction("/");
         }}
       >
         <button
