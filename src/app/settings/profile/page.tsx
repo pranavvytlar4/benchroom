@@ -33,8 +33,13 @@ async function ProfileSettingsView() {
       privacySettings: true,
       memberships: {
         where: { status: "ACTIVE" },
-        take: 1,
-        select: { id: true },
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          rollNumber: true,
+          organization: { select: { name: true } },
+          role: { select: { name: true } },
+        },
       },
     },
   });
@@ -66,6 +71,12 @@ async function ProfileSettingsView() {
       showPhone: Boolean(privacy.showPhone),
       showProjects: privacy.showProjects !== false,
     },
+    memberships: profile.memberships.map((m) => ({
+      id: m.id,
+      organizationName: m.organization.name,
+      roleName: m.role.name,
+      rollNumber: m.rollNumber,
+    })),
   };
 
   if (profile.memberships.length > 0) {

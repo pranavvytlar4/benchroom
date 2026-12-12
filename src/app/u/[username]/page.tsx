@@ -14,6 +14,7 @@ import { getSafeSession } from "@/auth";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BrandHeader } from "@/components/ui/brand-header";
+import { RoleBadge } from "@/components/ui/role-badge";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { getPrisma } from "@/lib/prisma";
@@ -35,6 +36,7 @@ async function PublicProfileContent({
         where: { status: "ACTIVE" },
         include: {
           organization: { select: { name: true } },
+          role: { select: { name: true } },
           section: {
             include: {
               year: {
@@ -106,6 +108,15 @@ async function PublicProfileContent({
                 <p className="font-mono text-sm text-ink-muted">
                   @{user.username}
                 </p>
+                {user.memberships.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {Array.from(
+                      new Set(user.memberships.map((m) => m.role.name))
+                    ).map((roleName) => (
+                      <RoleBadge key={roleName} roleName={roleName} />
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -183,6 +194,7 @@ async function PublicProfileContent({
                 <span className="font-semibold text-ink">
                   {m.organization.name}
                 </span>
+                <RoleBadge roleName={m.role.name} />
                 {m.rollNumber && (
                   <span className="font-mono text-ink">({m.rollNumber})</span>
                 )}

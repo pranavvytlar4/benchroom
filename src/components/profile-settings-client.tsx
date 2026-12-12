@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, Loader2, LogOut, Save } from "lucide-react";
+import { RoleBadge } from "@/components/ui/role-badge";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -26,6 +27,12 @@ interface ProfileSettingsClientProps {
       showPhone: boolean;
       showProjects: boolean;
     };
+    memberships?: Array<{
+      id: string;
+      organizationName: string;
+      roleName: string;
+      rollNumber: string | null;
+    }>;
   };
   backHref?: string;
   backLabel?: string;
@@ -217,6 +224,18 @@ export function ProfileSettingsClient({
               <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">
                 {initialProfile.email}
               </p>
+              {initialProfile.memberships &&
+                initialProfile.memberships.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {initialProfile.memberships.map((m) => (
+                      <RoleBadge
+                        key={m.id}
+                        roleName={m.roleName}
+                        subtitle={m.organizationName}
+                      />
+                    ))}
+                  </div>
+                )}
             </div>
           </div>
 
