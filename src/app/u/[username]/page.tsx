@@ -83,23 +83,23 @@ async function PublicProfileContent({
     <div className="mx-auto max-w-4xl space-y-6">
       <SpotlightCard beam className="overflow-hidden">
         <div
-          className="h-36 bg-gradient-to-br from-accent/35 via-bg-subtle to-accent-2/20 bg-cover bg-center"
+          className="h-36 border-b border-line/60 bg-gradient-to-br from-accent/35 via-bg-subtle to-accent-2/20 bg-cover bg-center sm:h-40"
           style={
             user.coverUrl
-              ? { backgroundImage: `url(${user.coverUrl})` }
+              ? { backgroundImage: `url("${encodeURI(user.coverUrl)}")` }
               : undefined
           }
         />
-        <div className="px-6 pb-6">
-          <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
-            <div className="flex items-end gap-4">
+        <div className="px-6 pb-6 pt-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
               <UserAvatar
                 name={user.name}
                 photoUrl={user.photoUrl}
                 size="lg"
-                className="border-4 border-bg-elev"
+                className="relative z-10 -mt-14 border-4 border-bg-elev shadow-md"
               />
-              <div className="pb-1">
+              <div className="min-w-0">
                 <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
                   {user.name}
                 </h1>
@@ -109,7 +109,7 @@ async function PublicProfileContent({
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 text-xs">
+            <div className="flex shrink-0 flex-wrap gap-2 text-xs">
               {isOwnProfile && (
                 <Link
                   href="/settings/profile"
