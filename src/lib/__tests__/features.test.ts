@@ -59,7 +59,7 @@ describe("Security tokens, passwords, and rate limiting", () => {
 describe("Bulk email parser, file validation, GitHub URLs, and ICS export", () => {
   it("parses, validates, and deduplicates mixed email batches", () => {
     const parsed = parseBulkEmails(
-      "email\nAlice@College.edu, bob@gmail.com; alice@college.edu\ninvalid-email carol@edu.org"
+      "email\n<Alice@College.edu>, 'bob@gmail.com'; alice@college.edu\ninvalid-email \"carol@edu.org\""
     );
     expect(parsed.validEmails).toEqual([
       "alice@college.edu",
@@ -151,6 +151,7 @@ describe("Bulk email parser, file validation, GitHub URLs, and ICS export", () =
           roleName: "Student",
           joinUrl: "https://example.com/join/abc",
           invitedByName: "Admin",
+          customMessage: "Welcome to CSE-A",
         }),
         sendSectionAddedEmail({
           to: "student@example.com",

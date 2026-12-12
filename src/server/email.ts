@@ -65,12 +65,15 @@ function getSmtpTransporter(): { transporter: Transporter; fromAddress: string }
     ? process.env.SMTP_SECURE.trim().toLowerCase() === "true"
     : port === 465;
 
-  const key = `${host}:${port}:${secure ? "1" : "0"}:${user}:${pass}`;
+  const key = `${host}:${port}:${secure ? "1" : "0"}:${user}:${pass}:pool`;
   if (!globalForMail.smtpTransporter || globalForMail.smtpKey !== key) {
     globalForMail.smtpTransporter = nodemailer.createTransport({
       host,
       port,
       secure,
+      pool: true,
+      maxConnections: 3,
+      maxMessages: 100,
       auth: { user, pass },
     });
     globalForMail.smtpKey = key;
@@ -192,22 +195,29 @@ export interface SendInviteEmailInput {
   roleName: string;
   joinUrl: string;
   invitedByName: string;
+  customMessage?: string;
 }
 
 export async function sendInviteEmail(
   input: SendInviteEmailInput
 ): Promise<EmailSendResult> {
+  const note = input.customMessage?.trim();
+  const noteHtml = note
+    ? `<p style="margin:12px 0;padding:12px 14px;border-left:3px solid #4f46e5;background:#f8fafc;color:#1e293b;border-radius:6px">${escapeHtml(note)}</p>`
+    : "";
+  const noteText = note ? `\n\nMessage: ${note}` : "";
+
   return sendTransactionalEmail({
     to: input.to,
     subject: `You're invited to join ${input.organizationName} on Benchroom`,
     html: renderBrandedEmailHtml({
       heading: `Join ${input.organizationName}`,
-      bodyHtml: `<p><strong>${escapeHtml(input.invitedByName)}</strong> invited you as <strong>${escapeHtml(input.roleName)}</strong> on Benchroom.</p>`,
+      bodyHtml: `<p><strong>${escapeHtml(input.invitedByName)}</strong> invited you as <strong>${escapeHtml(input.roleName)}</strong> on Benchroom.</p>${noteHtml}`,
       ctaLabel: "Accept Invitation",
       ctaUrl: input.joinUrl,
       footerNote: `Sign in with Google using ${input.to} to join immediately. Link: ${input.joinUrl}`,
     }),
-    text: `${input.invitedByName} invited you as ${input.roleName} to join ${input.organizationName} on Benchroom: ${input.joinUrl}`,
+    text: `${input.invitedByName} invited you as ${input.roleName} to join ${input.organizationName} on Benchroom: ${input.joinUrl}${noteText}`,
   });
 }
 

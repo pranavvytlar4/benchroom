@@ -24,6 +24,7 @@ const bulkInviteSchema = z.object({
   roleId: z.string().min(1),
   scopeType: z.enum(["ORG", "REGULATION", "DEPARTMENT", "BATCH", "YEAR", "SECTION"]),
   scopeId: z.string().nullable().optional(),
+  customMessage: z.string().trim().max(500).optional(),
   expiresInDays: z.coerce.number().int().min(1).max(60).default(7),
 });
 
@@ -78,6 +79,13 @@ export async function POST(
     }
 
     const body = bulkInviteSchema.parse(await request.json());
+    if (body.scopeType !== "ORG" && !body.scopeId?.trim()) {
+      throw new AppError(
+        400,
+        "Select a target section or switch Scope to Whole Organization."
+      );
+    }
+
     const hierarchy = await resolveNodeHierarchy(
       orgId,
       body.scopeType,
@@ -96,7 +104,7 @@ export async function POST(
     }
 
     const prisma = getPrisma();
-    const [org, role] = await Promise.all([
+    const [org, role, sectionInfo] = await Promise.all([
       prisma.organization.findUniqueOrThrow({
         where: { id: orgId },
         select: { name: true },
@@ -104,13 +112,51 @@ export async function POST(
       prisma.role.findFirst({
         where: { id: body.roleId, organizationId: orgId },
       }),
+      body.scopeType === "SECTION" && body.scopeId
+        ? prisma.section.findFirst({
+            where: { id: body.scopeId },
+            select: {
+              name: true,
+              year: {
+                select: {
+                  label: true,
+                  batch: {
+                    select: {
+                      name: true,
+                      department: {
+                        select: {
+                          code: true,
+                          regulation: { select: { name: true } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          })
+        : Promise.resolve(null),
     ]);
     if (!role) throw new AppError(404, "Selected role not found.");
+
+    const sectionSuffix = sectionInfo
+      ? ` (${sectionInfo.year.batch.department.regulation.name} → ${sectionInfo.year.batch.department.code} → ${sectionInfo.year.batch.name} → ${sectionInfo.year.label} → ${sectionInfo.name})`
+      : "";
+    const emailOrgLabel = `${org.name}${sectionSuffix}`;
 
     const baseUrl = getAppBaseUrl();
     const expiresAt = new Date(
       Date.now() + body.expiresInDays * 24 * 60 * 60 * 1000
     );
+
+    await prisma.emailInvite.updateMany({
+      where: {
+        organizationId: orgId,
+        email: { in: parsed.validEmails },
+        status: { in: ["PENDING", "FAILED"] },
+      },
+      data: { status: "CANCELLED" },
+    });
 
     const createdInvites = [];
     const deliveries: EmailSendResult[] = [];
@@ -128,10 +174,11 @@ export async function POST(
 
       const delivery = await sendInviteEmail({
         to: email,
-        organizationName: org.name,
+        organizationName: emailOrgLabel,
         roleName: role.name,
         joinUrl,
         invitedByName: actorCtx.name || actorCtx.email,
+        customMessage: body.customMessage,
       });
       deliveries.push(delivery);
 

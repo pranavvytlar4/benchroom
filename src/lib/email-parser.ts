@@ -13,7 +13,9 @@ export interface ParsedEmailBatch {
 export function parseBulkEmails(rawInput: string): ParsedEmailBatch {
   const tokens = rawInput
     .split(/[\s,;|\r\n]+/)
-    .map((token) => token.trim().replace(/^["']|["']$/g, "").toLowerCase())
+    .map((token) =>
+      token.trim().replace(/^["'<]+|["'>]+$/g, "").toLowerCase()
+    )
     .filter((token) => token.length > 0 && token !== "email");
 
   const seen = new Set<string>();

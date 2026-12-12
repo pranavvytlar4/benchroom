@@ -109,7 +109,7 @@ export function MembersManager({
   );
   const [linkScopeType, setLinkScopeType] = useState<
     "ORG" | "SECTION" | "DEPARTMENT"
-  >("SECTION");
+  >(sections.length > 0 ? "SECTION" : "ORG");
   const [linkScopeId, setLinkScopeId] = useState(sections[0]?.id ?? "");
   const [linkLabel, setLinkLabel] = useState("");
   const [linkMaxUses, setLinkMaxUses] = useState("");
@@ -117,14 +117,16 @@ export function MembersManager({
 
   // Bulk Email form
   const [rawEmails, setRawEmails] = useState("");
+  const [customMessage, setCustomMessage] = useState("");
   const [emailRoleId, setEmailRoleId] = useState(
     roles.find((r) => r.name === "Student")?.id ?? roles[0]?.id ?? ""
   );
   const [emailScopeType, setEmailScopeType] = useState<"ORG" | "SECTION">(
-    "SECTION"
+    sections.length > 0 ? "SECTION" : "ORG"
   );
   const [emailScopeId, setEmailScopeId] = useState(sections[0]?.id ?? "");
   const [sendingBatch, setSendingBatch] = useState(false);
+  const [emailActionId, setEmailActionId] = useState<string | null>(null);
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -257,6 +259,10 @@ export function MembersManager({
 
   async function handleSendBatch(e: React.FormEvent) {
     e.preventDefault();
+    if (emailScopeType === "SECTION" && !emailScopeId) {
+      setError("Select a section or change Scope to Whole Organization.");
+      return;
+    }
     setError(null);
     setMessage(null);
     setSendingBatch(true);
@@ -266,6 +272,7 @@ export function MembersManager({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           rawEmails,
+          ...(customMessage.trim() ? { customMessage: customMessage.trim() } : {}),
           roleId: emailRoleId,
           scopeType: emailScopeType,
           scopeId: emailScopeType === "ORG" ? organizationId : emailScopeId,
@@ -293,18 +300,48 @@ export function MembersManager({
           errorMessage: c.errorMessage,
         })
       );
-      setEmailInvites((prev) => [...added, ...prev]);
+      const replacedEmails = new Set(added.map((a) => a.email.toLowerCase()));
+      setEmailInvites((prev) => [
+        ...added,
+        ...prev.filter(
+          (inv) =>
+            !(
+              replacedEmails.has(inv.email.toLowerCase()) &&
+              (inv.effectiveStatus === "PENDING" ||
+                inv.effectiveStatus === "FAILED")
+            )
+        ),
+      ]);
       setRawEmails("");
+      setCustomMessage("");
+
       const delivery = json.summary?.emailDelivery;
-      const deliveryNote =
+      const failedCount = delivery?.failedCount ?? json.summary?.failedCount ?? 0;
+      const sentCount =
         delivery?.provider === "dev-preview"
-          ? " — saved pending invites (configure SMTP or Resend env vars to send real emails)"
-          : delivery?.sentCount > 0
-            ? ` — delivered via ${String(delivery.provider).toUpperCase()}`
-            : "";
-      setMessage(
-        `Processed ${added.length} invites (${json.summary?.sentCount ?? 0} pending, ${json.summary?.failedCount ?? 0} failed)${deliveryNote}.`
-      );
+          ? (delivery?.previewCount ?? added.length)
+          : (delivery?.sentCount ?? json.summary?.sentCount ?? 0);
+
+      if (failedCount > 0) {
+        setError(
+          `Failed to deliver ${failedCount} invite email(s)${
+            delivery?.firstError ? `: ${delivery.firstError}` : "."
+          }`
+        );
+      }
+
+      if (sentCount > 0) {
+        const providerNote =
+          delivery?.provider === "dev-preview"
+            ? " (preview mode — configure SMTP/Resend env vars to send live emails)"
+            : delivery?.provider
+              ? ` via ${String(delivery.provider).toUpperCase()}`
+              : "";
+        setMessage(
+          `Invite email sent to ${sentCount} recipient${sentCount === 1 ? "" : "s"}${providerNote}.`
+        );
+      }
+      router.refresh();
     } finally {
       setSendingBatch(false);
     }
@@ -314,16 +351,23 @@ export function MembersManager({
     inviteId: string,
     action: "RESEND" | "CANCEL"
   ) {
-    const res = await fetch(
-      `/api/org/${organizationId}/invites/emails/${inviteId}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+    setError(null);
+    setMessage(null);
+    setEmailActionId(inviteId);
+    try {
+      const res = await fetch(
+        `/api/org/${organizationId}/invites/emails/${inviteId}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Unable to update invite.");
+        return;
       }
-    );
-    const json = await res.json();
-    if (res.ok) {
       setEmailInvites((prev) =>
         prev.map((inv) =>
           inv.id === inviteId
@@ -331,10 +375,22 @@ export function MembersManager({
                 ...inv,
                 effectiveStatus: json.emailInvite.status,
                 expiresAt: json.emailInvite.expiresAt,
+                errorMessage: json.emailInvite.errorMessage ?? null,
               }
             : inv
         )
       );
+      if (action === "RESEND") {
+        if (json.emailDelivery && !json.emailDelivery.ok) {
+          setError(
+            `Resend failed: ${json.emailDelivery.error || "SMTP delivery error."}`
+          );
+        } else {
+          setMessage(`Invite re-sent to ${json.emailInvite.email}.`);
+        }
+      }
+    } finally {
+      setEmailActionId(null);
     }
   }
 
@@ -681,12 +737,18 @@ export function MembersManager({
                 <label className="block text-xs font-medium">Scope</label>
                 <StudioSelect
                   value={emailScopeType}
-                  onChange={(e) =>
-                    setEmailScopeType(e.target.value as "ORG" | "SECTION")
-                  }
+                  onChange={(e) => {
+                    const nextScope = e.target.value as "ORG" | "SECTION";
+                    setEmailScopeType(nextScope);
+                    if (nextScope === "SECTION" && !emailScopeId && sections[0]) {
+                      setEmailScopeId(sections[0].id);
+                    }
+                  }}
                   className="mt-1 w-full text-xs"
                 >
-                  <option value="SECTION">Section</option>
+                  <option value="SECTION" disabled={sections.length === 0}>
+                    Section{sections.length === 0 ? " (none yet)" : ""}
+                  </option>
                   <option value="ORG">Whole Organization</option>
                 </StudioSelect>
               </div>
@@ -696,16 +758,40 @@ export function MembersManager({
                   <StudioSelect
                     value={emailScopeId}
                     onChange={(e) => setEmailScopeId(e.target.value)}
+                    disabled={sections.length === 0}
                     className="mt-1 w-full text-xs"
                   >
-                    {sections.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label}
-                      </option>
-                    ))}
+                    {sections.length === 0 ? (
+                      <option value="">No sections created yet</option>
+                    ) : (
+                      sections.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label}
+                        </option>
+                      ))
+                    )}
                   </StudioSelect>
                 </div>
               )}
+            </div>
+
+            {emailScopeType === "SECTION" && sections.length === 0 && (
+              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
+                No sections have been created yet. Switch Scope to Whole Organization or add sections under Structure first.
+              </p>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium">
+                Invite Message (Optional)
+              </label>
+              <input
+                maxLength={500}
+                value={customMessage}
+                onChange={(e) => setCustomMessage(e.target.value)}
+                placeholder="e.g. Please sign in with your college Gmail to access CSM notes and schedules."
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
+              />
             </div>
 
             <div>
@@ -738,11 +824,17 @@ export function MembersManager({
 
             <button
               type="submit"
-              disabled={sendingBatch || emailPreview.validEmails.length === 0}
+              disabled={
+                sendingBatch ||
+                emailPreview.validEmails.length === 0 ||
+                (emailScopeType === "SECTION" && !emailScopeId)
+              }
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
-              Send {emailPreview.validEmails.length} Invites
+              {sendingBatch
+                ? "Sending Invites..."
+                : `Send ${emailPreview.validEmails.length} Invites`}
             </button>
           </form>
 
@@ -767,6 +859,11 @@ export function MembersManager({
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold dark:bg-slate-800">
                         {inv.effectiveStatus}
                       </span>
+                      {inv.errorMessage && inv.effectiveStatus === "FAILED" && (
+                        <p className="mt-1 max-w-xs text-[11px] text-rose-400">
+                          {inv.errorMessage}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       {inv.effectiveStatus !== "ACCEPTED" &&
@@ -774,19 +871,21 @@ export function MembersManager({
                           <div className="inline-flex gap-1.5">
                             <button
                               type="button"
+                              disabled={emailActionId === inv.id}
                               onClick={() =>
                                 void handleEmailAction(inv.id, "RESEND")
                               }
-                              className="rounded border border-slate-200 px-2 py-1 hover:bg-slate-100 dark:border-slate-700"
+                              className="rounded border border-slate-200 px-2 py-1 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700"
                             >
-                              Resend
+                              {emailActionId === inv.id ? "Sending..." : "Resend"}
                             </button>
                             <button
                               type="button"
+                              disabled={emailActionId === inv.id}
                               onClick={() =>
                                 void handleEmailAction(inv.id, "CANCEL")
                               }
-                              className="inline-flex items-center gap-1 rounded border border-red-200 px-2 py-1 text-red-600 hover:bg-red-50 dark:border-red-900/50"
+                              className="inline-flex items-center gap-1 rounded border border-red-200 px-2 py-1 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900/50"
                             >
                               <XCircle className="h-3 w-3" /> Cancel
                             </button>
