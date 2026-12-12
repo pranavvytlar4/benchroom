@@ -83,28 +83,24 @@ async function AuthGateAndActions() {
               </Link>
             </MagneticHover>
           ) : (
-            <GoogleSignInButton disabled={!env.isFullyConfigured} variant="secondary" />
-          )}
+            <>
+              <GoogleSignInButton disabled={!env.isFullyConfigured} variant="secondary" />
 
-          <MagneticHover sound="tap" strength={0.14}>
-            <Link
-              href="/setup"
-              className={
-                result.provisioned
-                  ? "group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full border border-line bg-bg-elev/90 px-6 py-3 text-sm font-semibold text-ink shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:bg-bg-subtle active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  : "group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              }
-            >
-              {!result.provisioned && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-                />
-              )}
-              <Building2 className="relative h-4 w-4 shrink-0" />
-              <span className="relative">Create Organization</span>
-            </Link>
-          </MagneticHover>
+              <MagneticHover sound="tap" strength={0.14}>
+                <Link
+                  href="/setup"
+                  className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+                  />
+                  <Building2 className="relative h-4 w-4 shrink-0" />
+                  <span className="relative">Create Organization</span>
+                </Link>
+              </MagneticHover>
+            </>
+          )}
         </div>
 
         <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs text-ink-muted">
