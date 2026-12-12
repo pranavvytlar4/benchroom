@@ -1,25 +1,33 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { getDefaultSemestersForYear } from "@/lib/semesters";
 import { AppError } from "@/server/errors";
+
+export { formatSemesterLabel, getDefaultSemestersForYear } from "@/lib/semesters";
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
 
-export const DEFAULT_YEAR_SEMESTERS = [
-  { semesterNumber: 1, label: "Semester 1" },
-  { semesterNumber: 2, label: "Semester 2" },
-] as const;
-
-export function formatSemesterLabel(semesterNumber?: number | null): string | null {
-  if (semesterNumber === 1) return "Semester 1";
-  if (semesterNumber === 2) return "Semester 2";
-  return null;
-}
-
 /**
- * Ensures every Year has both Semester 1 and Semester 2 created idempotently.
+ * Ensures every Year has its 2 semesters created idempotently
+ * (Year 1 -> Sem 1 & 2, Year 2 -> Sem 3 & 4, Year 3 -> Sem 5 & 6, Year 4 -> Sem 7 & 8).
  */
-export async function ensureSemestersForYear(db: DbClient, yearId: string) {
+export async function ensureSemestersForYear(
+  db: DbClient,
+  yearId: string,
+  yearNumber?: number
+) {
+  let effectiveYearNumber = yearNumber;
+  if (effectiveYearNumber === undefined) {
+    const yearRow = await db.year.findUnique({
+      where: { id: yearId },
+      select: { yearNumber: true },
+    });
+    effectiveYearNumber = yearRow?.yearNumber ?? 1;
+  }
+
+  const defaults = getDefaultSemestersForYear(effectiveYearNumber);
+
   await db.semester.createMany({
-    data: DEFAULT_YEAR_SEMESTERS.map((sem) => ({
+    data: defaults.map((sem) => ({
       yearId,
       semesterNumber: sem.semesterNumber,
       label: sem.label,
@@ -34,28 +42,31 @@ export async function ensureSemestersForYear(db: DbClient, yearId: string) {
 }
 
 /**
- * Resolves the Semester row ID inside a section's Year for semesterNumber (1 or 2),
- * backfilling the Year's 2 default semesters automatically if missing.
+ * Resolves the matching Semester row ID inside a section's Year for `semesterNumber` (1-12),
+ * auto-creating the Year's 2 default semesters if missing, or returns null when using a cross-year semester.
  */
 export async function resolveSectionSemesterId(
   db: DbClient,
   sectionId: string,
   semesterNumber: number
-): Promise<string> {
+): Promise<string | null> {
   const section = await db.section.findUnique({
     where: { id: sectionId },
-    select: { yearId: true },
+    select: {
+      yearId: true,
+      year: { select: { yearNumber: true } },
+    },
   });
   if (!section) {
     throw new AppError(404, "Section not found.");
   }
 
-  const semesters = await ensureSemestersForYear(db, section.yearId);
-  const match = semesters.find((s) => s.semesterNumber === semesterNumber);
-  if (!match) {
-    throw new AppError(404, `Semester ${semesterNumber} not found for section.`);
-  }
-  return match.id;
+  const semesters = await ensureSemestersForYear(
+    db,
+    section.yearId,
+    section.year.yearNumber
+  );
+  return semesters.find((s) => s.semesterNumber === semesterNumber)?.id ?? null;
 }
 
 /**
@@ -70,23 +81,34 @@ export async function resolveHierarchySemesterId(
     semesterNumber?: number | null;
   }
 ): Promise<string | null> {
-  if (params.semesterNumber !== 1 && params.semesterNumber !== 2) {
+  if (
+    typeof params.semesterNumber !== "number" ||
+    !Number.isInteger(params.semesterNumber) ||
+    params.semesterNumber < 1 ||
+    params.semesterNumber > 12
+  ) {
     return null;
   }
 
   let targetYearId = params.yearId ?? null;
+  let targetYearNumber: number | undefined;
   if (!targetYearId && params.sectionId) {
     const sec = await db.section.findUnique({
       where: { id: params.sectionId },
-      select: { yearId: true },
+      select: { yearId: true, year: { select: { yearNumber: true } } },
     });
     targetYearId = sec?.yearId ?? null;
+    targetYearNumber = sec?.year.yearNumber;
   }
   if (!targetYearId) {
     return null;
   }
 
-  const semesters = await ensureSemestersForYear(db, targetYearId);
+  const semesters = await ensureSemestersForYear(
+    db,
+    targetYearId,
+    targetYearNumber
+  );
   return (
     semesters.find((s) => s.semesterNumber === params.semesterNumber)?.id ?? null
   );
@@ -107,7 +129,10 @@ export async function resolveResourceSemester(
   }
 ): Promise<{ semesterNumber: number | null; semesterId: string | null }> {
   let effectiveNumber =
-    params.semesterNumber === 1 || params.semesterNumber === 2
+    typeof params.semesterNumber === "number" &&
+    Number.isInteger(params.semesterNumber) &&
+    params.semesterNumber >= 1 &&
+    params.semesterNumber <= 12
       ? params.semesterNumber
       : null;
   let effectiveSectionId = params.sectionId ?? null;

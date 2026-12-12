@@ -15,6 +15,7 @@ import {
 import { AnimatePresence } from "motion/react";
 import { SectionStudentsModal } from "@/components/section-students-modal";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
+import { getDefaultSemestersForYear } from "@/lib/semesters";
 
 interface SemesterNode {
   id: string;
@@ -28,12 +29,16 @@ interface SemesterNode {
   };
 }
 
+interface SectionSemesterLink {
+  number: number;
+  subjects: number;
+}
+
 interface SectionNode {
   id: string;
   name: string;
   archivedAt: string | null;
-  sem1Subjects?: number;
-  sem2Subjects?: number;
+  semesterLinks?: SectionSemesterLink[];
   _count: {
     memberships: number;
     subjects: number;
@@ -228,8 +233,8 @@ export function StructureBrowser({
             Organization Structure
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Navigate Regulation → Department → Batch → Year (Semester 1 &amp; 2) → Section. Deleted
-            nodes are archived first so content is never lost.
+            Navigate Regulation → Department → Batch → Year (2 semesters per year, Sem 1–8)
+            → Section. Deleted nodes are archived first so content is never lost.
           </p>
         </div>
 
@@ -638,10 +643,13 @@ export function StructureBrowser({
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                 {(yr.semesters && yr.semesters.length > 0
                                   ? yr.semesters
-                                  : [
-                                      { id: `${yr.id}-s1`, semesterNumber: 1, label: "Semester 1", archivedAt: null },
-                                      { id: `${yr.id}-s2`, semesterNumber: 2, label: "Semester 2", archivedAt: null },
-                                    ]
+                                  : getDefaultSemestersForYear(yr.yearNumber).map((sem) => ({
+                                      id: `${yr.id}-s${sem.semesterNumber}`,
+                                      semesterNumber: sem.semesterNumber,
+                                      label: sem.label,
+                                      archivedAt: null,
+                                      _count: undefined,
+                                    }))
                                 ).map((sem) => (
                                   <span
                                     key={sem.id}
@@ -653,7 +661,7 @@ export function StructureBrowser({
                                         {sem._count.subjects}s · {sem._count.contentItems}c
                                       </span>
                                     )}
-                                    {canManageStructure && !sem.id.endsWith("-s1") && !sem.id.endsWith("-s2") && (
+                                    {canManageStructure && !sem.id.includes("-s") && (
                                       <button
                                         type="button"
                                         onClick={() =>
@@ -671,7 +679,14 @@ export function StructureBrowser({
 
                               {/* Level 5: Sections */}
                               <div className="mt-2 flex flex-wrap gap-2">
-                                {yr.sections.map((sec) => (
+                                {yr.sections.map((sec) => {
+                                  const secSemLinks =
+                                    sec.semesterLinks ??
+                                    getDefaultSemestersForYear(yr.yearNumber).map((s) => ({
+                                      number: s.semesterNumber,
+                                      subjects: 0,
+                                    }));
+                                  return (
                                   <div
                                     key={sec.id}
                                     className={`flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
@@ -692,20 +707,16 @@ export function StructureBrowser({
                                       {sec._count.contentItems}c
                                     </span>
                                     <div className="inline-flex items-center gap-1">
-                                      <Link
-                                        href={`/subjects?sectionId=${sec.id}&semester=1`}
-                                        title="View Semester 1 subjects"
-                                        className="rounded border border-line bg-bg-elev px-1.5 py-0.5 text-[10px] font-medium text-ink-muted hover:text-ink"
-                                      >
-                                        Sem 1 ({sec.sem1Subjects ?? 0})
-                                      </Link>
-                                      <Link
-                                        href={`/subjects?sectionId=${sec.id}&semester=2`}
-                                        title="View Semester 2 subjects"
-                                        className="rounded border border-line bg-bg-elev px-1.5 py-0.5 text-[10px] font-medium text-ink-muted hover:text-ink"
-                                      >
-                                        Sem 2 ({sec.sem2Subjects ?? 0})
-                                      </Link>
+                                      {secSemLinks.map((sl) => (
+                                        <Link
+                                          key={sl.number}
+                                          href={`/subjects?sectionId=${sec.id}&semester=${sl.number}`}
+                                          title={`View Semester ${sl.number} subjects`}
+                                          className="rounded border border-line bg-bg-elev px-1.5 py-0.5 text-[10px] font-medium text-ink-muted hover:text-ink"
+                                        >
+                                          Sem {sl.number} ({sl.subjects})
+                                        </Link>
+                                      ))}
                                     </div>
                                     <Link
                                       href={`/members?sectionId=${sec.id}`}
@@ -767,7 +778,8 @@ export function StructureBrowser({
                                       </button>
                                     )}
                                   </div>
-                                ))}
+                                  );
+                                })}
                               </div>
                             </div>
                           ))}

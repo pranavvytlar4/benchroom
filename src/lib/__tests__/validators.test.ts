@@ -8,9 +8,10 @@ import {
   slugifyOrgName,
 } from "@/lib/validators";
 import {
-  DEFAULT_YEAR_SEMESTERS,
   formatSemesterLabel,
-} from "@/server/semesters";
+  getDefaultSemestersForYear,
+  SEMESTER_OPTIONS,
+} from "@/lib/semesters";
 
 describe("Validators and onboarding schemas", () => {
   it("normalizes usernames and roll numbers", () => {
@@ -65,19 +66,31 @@ describe("Validators and onboarding schemas", () => {
     expect(res.success).toBe(false);
   });
 
-  it("validates and formats two semesters per academic year", () => {
+  it("validates and computes 8 semesters (2 per academic year)", () => {
     expect(semesterNumberSchema.parse("1")).toBe(1);
-    expect(semesterNumberSchema.parse(2)).toBe(2);
+    expect(semesterNumberSchema.parse(8)).toBe(8);
     expect(semesterNumberSchema.safeParse(0).success).toBe(false);
-    expect(semesterNumberSchema.safeParse(3).success).toBe(false);
+    expect(semesterNumberSchema.safeParse(13).success).toBe(false);
     expect(semesterNumberSchema.safeParse(1.5).success).toBe(false);
 
-    expect(DEFAULT_YEAR_SEMESTERS).toEqual([
+    expect(SEMESTER_OPTIONS).toHaveLength(8);
+    expect(getDefaultSemestersForYear(1)).toEqual([
       { semesterNumber: 1, label: "Semester 1" },
       { semesterNumber: 2, label: "Semester 2" },
     ]);
-    expect(formatSemesterLabel(1)).toBe("Semester 1");
-    expect(formatSemesterLabel(2)).toBe("Semester 2");
+    expect(getDefaultSemestersForYear(2)).toEqual([
+      { semesterNumber: 3, label: "Semester 3" },
+      { semesterNumber: 4, label: "Semester 4" },
+    ]);
+    expect(getDefaultSemestersForYear(3)).toEqual([
+      { semesterNumber: 5, label: "Semester 5" },
+      { semesterNumber: 6, label: "Semester 6" },
+    ]);
+    expect(getDefaultSemestersForYear(4)).toEqual([
+      { semesterNumber: 7, label: "Semester 7" },
+      { semesterNumber: 8, label: "Semester 8" },
+    ]);
+    expect(formatSemesterLabel(7)).toBe("Semester 7");
     expect(formatSemesterLabel(null)).toBeNull();
   });
 });

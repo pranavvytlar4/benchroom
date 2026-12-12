@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import { BookOpen, FileText, Loader2, Presentation, Search, Upload } from "lucide-react";
 import { ShareButton } from "@/components/share-button";
 import { StudioSelect } from "@/components/ui/studio-select";
+import {
+  formatSemesterLabel,
+  getDefaultSemesterPair,
+  SEMESTER_OPTIONS,
+} from "@/lib/semesters";
 
 export interface ContentCardItem {
   id: string;
@@ -33,6 +38,7 @@ export interface ContentCardItem {
 interface SectionOption {
   id: string;
   label: string;
+  yearNumber?: number;
 }
 
 interface SubjectOption {
@@ -64,19 +70,21 @@ export function ContentLibrary({
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [typeTab, setTypeTab] = useState<"ALL" | "NOTE" | "DOCUMENT" | "PPT">("ALL");
-  const [semesterFilter, setSemesterFilter] = useState<"" | "1" | "2">("");
+  const [semesterFilter, setSemesterFilter] = useState("");
   const [search, setSearch] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("");
   const [sectionFilter, setSectionFilter] = useState("");
 
   // Upload form
+  const initialSection = sections[0];
+  const [initialSem] = getDefaultSemesterPair(initialSection?.yearNumber ?? 1);
   const [showUpload, setShowUpload] = useState(false);
   const [uploadType, setUploadType] = useState<"NOTE" | "DOCUMENT" | "PPT">("NOTE");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [sectionId, setSectionId] = useState(sections[0]?.id ?? "");
-  const [uploadSemester, setUploadSemester] = useState<"" | "1" | "2">(
-    sections[0]?.id ? "1" : ""
+  const [sectionId, setSectionId] = useState(initialSection?.id ?? "");
+  const [uploadSemester, setUploadSemester] = useState(
+    initialSection?.id ? String(initialSem) : ""
   );
   const [subjectId, setSubjectId] = useState("");
   const [unitTag, setUnitTag] = useState("");
@@ -202,12 +210,7 @@ export function ContentLibrary({
           subjectName:
             subjects.find((s) => s.id === created.subjectId)?.name ?? null,
           semesterNumber: created.semesterNumber ?? null,
-          semesterLabel:
-            created.semesterNumber === 1
-              ? "Semester 1"
-              : created.semesterNumber === 2
-                ? "Semester 2"
-                : null,
+          semesterLabel: formatSemesterLabel(created.semesterNumber),
           sectionId: created.sectionId,
           sectionLabel:
             sections.find((s) => s.id === created.sectionId)?.label ?? null,
@@ -295,7 +298,15 @@ export function ContentLibrary({
               <label className="block text-xs font-medium">Section</label>
               <StudioSelect
                 value={sectionId}
-                onChange={(e) => setSectionId(e.target.value)}
+                onChange={(e) => {
+                  const nextSecId = e.target.value;
+                  setSectionId(nextSecId);
+                  const sec = sections.find((s) => s.id === nextSecId);
+                  if (sec?.yearNumber) {
+                    const [first] = getDefaultSemesterPair(sec.yearNumber);
+                    setUploadSemester(String(first));
+                  }
+                }}
                 className="mt-1 w-full text-xs"
               >
                 <option value="">Organization-wide</option>
@@ -310,14 +321,15 @@ export function ContentLibrary({
               <label className="block text-xs font-medium">Semester</label>
               <StudioSelect
                 value={uploadSemester}
-                onChange={(e) =>
-                  setUploadSemester(e.target.value as "" | "1" | "2")
-                }
+                onChange={(e) => setUploadSemester(e.target.value)}
                 className="mt-1 w-full text-xs"
               >
                 <option value="">All / General</option>
-                <option value="1">Semester 1</option>
-                <option value="2">Semester 2</option>
+                {SEMESTER_OPTIONS.map((sem) => (
+                  <option key={sem.value} value={sem.value}>
+                    {sem.label}
+                  </option>
+                ))}
               </StudioSelect>
             </div>
             <div>
@@ -329,9 +341,7 @@ export function ContentLibrary({
                   setSubjectId(nextId);
                   const found = subjects.find((s) => s.id === nextId);
                   if (found) {
-                    setUploadSemester(
-                      found.semesterNumber === 2 ? "2" : "1"
-                    );
+                    setUploadSemester(String(found.semesterNumber));
                   }
                 }}
                 className="mt-1 w-full text-xs"
@@ -459,28 +469,18 @@ export function ContentLibrary({
           ))}
         </div>
 
-        <div className="flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-          {(
-            [
-              { value: "", label: "All Sems" },
-              { value: "1", label: "Sem 1" },
-              { value: "2", label: "Sem 2" },
-            ] as const
-          ).map((sem) => (
-            <button
-              key={sem.label}
-              type="button"
-              onClick={() => setSemesterFilter(sem.value)}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                semesterFilter === sem.value
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-600 dark:text-slate-300"
-              }`}
-            >
+        <StudioSelect
+          value={semesterFilter}
+          onChange={(e) => setSemesterFilter(e.target.value)}
+          className="text-xs"
+        >
+          <option value="">All semesters</option>
+          {SEMESTER_OPTIONS.map((sem) => (
+            <option key={sem.value} value={sem.value}>
               {sem.label}
-            </button>
+            </option>
           ))}
-        </div>
+        </StudioSelect>
 
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />

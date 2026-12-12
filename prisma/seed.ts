@@ -131,7 +131,7 @@ async function main() {
         },
       });
 
-      await ensureSemestersForYear(tx, yearRow.id);
+      await ensureSemestersForYear(tx, yearRow.id, 1);
 
       for (const secName of [`${dept.code}-A`, `${dept.code}-B`]) {
         await tx.section.upsert({

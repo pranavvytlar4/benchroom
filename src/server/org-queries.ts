@@ -3,6 +3,7 @@ import {
   pruneStructureTreeForScope,
   type MemberScopeProfile,
 } from "@/lib/scope-filters";
+import { getDefaultSemesterPair } from "@/lib/semesters";
 import { getPrisma } from "@/lib/prisma";
 
 export async function getOrganizationSections(
@@ -55,6 +56,7 @@ export async function getOrganizationSections(
     id: sec.id,
     name: sec.name,
     yearId: sec.year.id,
+    yearNumber: sec.year.yearNumber,
     yearLabel: sec.year.label,
     batchId: sec.year.batch.id,
     batchName: sec.year.batch.name,
@@ -147,27 +149,42 @@ export async function getScopedStructureTree(
         startYear: b.startYear,
         endYear: b.endYear,
         archivedAt: b.archivedAt ? b.archivedAt.toISOString() : null,
-        years: b.years.map((y) => ({
-          id: y.id,
-          yearNumber: y.yearNumber,
-          label: y.label,
-          archivedAt: y.archivedAt ? y.archivedAt.toISOString() : null,
-          semesters: y.semesters.map((sem) => ({
-            id: sem.id,
-            semesterNumber: sem.semesterNumber,
-            label: sem.label,
-            archivedAt: sem.archivedAt ? sem.archivedAt.toISOString() : null,
-            _count: sem._count,
-          })),
-          sections: y.sections.map((s) => ({
-            id: s.id,
-            name: s.name,
-            archivedAt: s.archivedAt ? s.archivedAt.toISOString() : null,
-            sem1Subjects: s.subjects.filter((sub) => sub.semesterNumber === 1).length,
-            sem2Subjects: s.subjects.filter((sub) => sub.semesterNumber === 2).length,
-            _count: s._count,
-          })),
-        })),
+        years: b.years.map((y) => {
+          const [firstSem, secondSem] = getDefaultSemesterPair(y.yearNumber);
+          return {
+            id: y.id,
+            yearNumber: y.yearNumber,
+            label: y.label,
+            archivedAt: y.archivedAt ? y.archivedAt.toISOString() : null,
+            semesters: y.semesters.map((sem) => ({
+              id: sem.id,
+              semesterNumber: sem.semesterNumber,
+              label: sem.label,
+              archivedAt: sem.archivedAt ? sem.archivedAt.toISOString() : null,
+              _count: sem._count,
+            })),
+            sections: y.sections.map((s) => ({
+              id: s.id,
+              name: s.name,
+              archivedAt: s.archivedAt ? s.archivedAt.toISOString() : null,
+              semesterLinks: [
+                {
+                  number: firstSem,
+                  subjects: s.subjects.filter(
+                    (sub) => sub.semesterNumber === firstSem
+                  ).length,
+                },
+                {
+                  number: secondSem,
+                  subjects: s.subjects.filter(
+                    (sub) => sub.semesterNumber === secondSem
+                  ).length,
+                },
+              ],
+              _count: s._count,
+            })),
+          };
+        }),
       })),
     })),
   }));

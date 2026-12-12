@@ -5,6 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, BookMarked, Copy, Plus } from "lucide-react";
 import { StudioSelect } from "@/components/ui/studio-select";
+import {
+  formatSemesterLabel,
+  getDefaultSemesterPair,
+  SEMESTER_OPTIONS,
+} from "@/lib/semesters";
 
 export interface SubjectListItem {
   id: string;
@@ -22,6 +27,7 @@ export interface SubjectListItem {
 interface SectionOption {
   id: string;
   label: string;
+  yearNumber?: number;
 }
 
 interface FacultyOption {
@@ -37,7 +43,7 @@ interface SubjectsManagerProps {
   facultyOptions: FacultyOption[];
   canCreateSubject: boolean;
   defaultSectionId?: string;
-  defaultSemester?: "" | "1" | "2";
+  defaultSemester?: string;
 }
 
 export function SubjectsManager({
@@ -50,14 +56,17 @@ export function SubjectsManager({
   defaultSemester = "",
 }: SubjectsManagerProps) {
   const router = useRouter();
+  const initialSectionId = defaultSectionId || sections[0]?.id || "";
+  const initialSectionYear =
+    sections.find((s) => s.id === initialSectionId)?.yearNumber ?? 1;
+  const [defaultYearSem] = getDefaultSemesterPair(initialSectionYear);
+
   const [subjects, setSubjects] = useState(initialSubjects);
   const [filterSection, setFilterSection] = useState(defaultSectionId ?? "");
-  const [filterSemester, setFilterSemester] = useState<"" | "1" | "2">(defaultSemester);
-  const [sectionId, setSectionId] = useState(
-    defaultSectionId || sections[0]?.id || ""
-  );
-  const [semesterNumber, setSemesterNumber] = useState<"1" | "2">(
-    defaultSemester === "2" ? "2" : "1"
+  const [filterSemester, setFilterSemester] = useState(defaultSemester);
+  const [sectionId, setSectionId] = useState(initialSectionId);
+  const [semesterNumber, setSemesterNumber] = useState(
+    defaultSemester || String(defaultYearSem)
   );
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -111,7 +120,10 @@ export function SubjectsManager({
             description: s.description,
             sectionId: s.sectionId,
             semesterNumber: s.semesterNumber ?? 1,
-            semesterLabel: s.semester?.label ?? `Semester ${s.semesterNumber ?? 1}`,
+            semesterLabel:
+              s.semester?.label ??
+              formatSemesterLabel(s.semesterNumber ?? 1) ??
+              "Semester 1",
             sectionLabel: `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`,
             faculty: s.faculty.map((f) => f.user),
             counts: s._count,
@@ -194,34 +206,24 @@ export function SubjectsManager({
             Subjects & Faculty Assignment
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Subjects are organized per section and semester (Semester 1 &amp; Semester 2)
+            Subjects are organized per section and semester (2 per year, Semester 1–8)
             with independent copies and co-teaching faculty links.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-            {(
-              [
-                { value: "", label: "All Semesters" },
-                { value: "1", label: "Semester 1" },
-                { value: "2", label: "Semester 2" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.label}
-                type="button"
-                onClick={() => setFilterSemester(opt.value)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                  filterSemester === opt.value
-                    ? "bg-indigo-600 text-white"
-                    : "text-slate-600 dark:text-slate-300"
-                }`}
-              >
-                {opt.label}
-              </button>
+          <StudioSelect
+            value={filterSemester}
+            onChange={(e) => setFilterSemester(e.target.value)}
+            className="text-xs font-medium"
+          >
+            <option value="">All semesters</option>
+            {SEMESTER_OPTIONS.map((sem) => (
+              <option key={sem.value} value={sem.value}>
+                {sem.label}
+              </option>
             ))}
-          </div>
+          </StudioSelect>
 
           <StudioSelect
             value={filterSection}
@@ -261,7 +263,15 @@ export function SubjectsManager({
               <StudioSelect
                 required
                 value={sectionId}
-                onChange={(e) => setSectionId(e.target.value)}
+                onChange={(e) => {
+                  const nextSecId = e.target.value;
+                  setSectionId(nextSecId);
+                  const sec = sections.find((s) => s.id === nextSecId);
+                  if (sec?.yearNumber) {
+                    const [first] = getDefaultSemesterPair(sec.yearNumber);
+                    setSemesterNumber(String(first));
+                  }
+                }}
                 className="mt-1 w-full"
               >
                 {sections.map((s) => (
@@ -276,11 +286,14 @@ export function SubjectsManager({
               <StudioSelect
                 required
                 value={semesterNumber}
-                onChange={(e) => setSemesterNumber(e.target.value as "1" | "2")}
+                onChange={(e) => setSemesterNumber(e.target.value)}
                 className="mt-1 w-full"
               >
-                <option value="1">Semester 1</option>
-                <option value="2">Semester 2</option>
+                {SEMESTER_OPTIONS.map((sem) => (
+                  <option key={sem.value} value={sem.value}>
+                    {sem.label}
+                  </option>
+                ))}
               </StudioSelect>
             </div>
             <div>

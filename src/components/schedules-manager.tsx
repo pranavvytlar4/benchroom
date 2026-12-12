@@ -7,6 +7,11 @@ import { Calendar, Download, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { ShareButton } from "@/components/share-button";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { buildGoogleCalendarUrl } from "@/lib/ics";
+import {
+  formatSemesterLabel,
+  getDefaultSemesterPair,
+  SEMESTER_OPTIONS,
+} from "@/lib/semesters";
 
 export interface ScheduleEntry {
   id?: string;
@@ -37,6 +42,7 @@ export interface ScheduleCardItem {
 interface SectionOption {
   id: string;
   label: string;
+  yearNumber?: number;
 }
 
 interface SubjectOption {
@@ -65,16 +71,18 @@ export function SchedulesManager({
 }: SchedulesManagerProps) {
   const router = useRouter();
   const [schedules, setSchedules] = useState(initialSchedules);
+  const initialSection = sections[0];
+  const [initialSem] = getDefaultSemesterPair(initialSection?.yearNumber ?? 1);
   const [typeFilter, setTypeFilter] = useState<"ALL" | "CLASS" | "EXAM" | "PROJECT">("ALL");
-  const [semesterFilter, setSemesterFilter] = useState<"" | "1" | "2">("");
+  const [semesterFilter, setSemesterFilter] = useState("");
   const [showForm, setShowForm] = useState(false);
 
   const [type, setType] = useState<"CLASS" | "EXAM" | "PROJECT">("CLASS");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [sectionId, setSectionId] = useState(sections[0]?.id ?? "");
-  const [scheduleSemester, setScheduleSemester] = useState<"" | "1" | "2">(
-    sections[0]?.id ? "1" : ""
+  const [sectionId, setSectionId] = useState(initialSection?.id ?? "");
+  const [scheduleSemester, setScheduleSemester] = useState(
+    initialSection?.id ? String(initialSem) : ""
   );
   const [subjectId, setSubjectId] = useState("");
   const [entries, setEntries] = useState<ScheduleEntry[]>([
@@ -148,12 +156,7 @@ export function SchedulesManager({
         subjectName:
           subjects.find((s) => s.id === subjectId)?.name ?? null,
         semesterNumber: json.schedule.semesterNumber ?? null,
-        semesterLabel:
-          json.schedule.semesterNumber === 1
-            ? "Semester 1"
-            : json.schedule.semesterNumber === 2
-              ? "Semester 2"
-              : null,
+        semesterLabel: formatSemesterLabel(json.schedule.semesterNumber),
         entries: cleaned,
         createdByName: "You",
       },
@@ -242,7 +245,15 @@ export function SchedulesManager({
               <label className="block text-xs font-medium">Section</label>
               <StudioSelect
                 value={sectionId}
-                onChange={(e) => setSectionId(e.target.value)}
+                onChange={(e) => {
+                  const nextSecId = e.target.value;
+                  setSectionId(nextSecId);
+                  const sec = sections.find((s) => s.id === nextSecId);
+                  if (sec?.yearNumber) {
+                    const [first] = getDefaultSemesterPair(sec.yearNumber);
+                    setScheduleSemester(String(first));
+                  }
+                }}
                 className="mt-1 w-full text-xs"
               >
                 <option value="">Organization-wide</option>
@@ -257,14 +268,15 @@ export function SchedulesManager({
               <label className="block text-xs font-medium">Semester</label>
               <StudioSelect
                 value={scheduleSemester}
-                onChange={(e) =>
-                  setScheduleSemester(e.target.value as "" | "1" | "2")
-                }
+                onChange={(e) => setScheduleSemester(e.target.value)}
                 className="mt-1 w-full text-xs"
               >
                 <option value="">All / General</option>
-                <option value="1">Semester 1</option>
-                <option value="2">Semester 2</option>
+                {SEMESTER_OPTIONS.map((sem) => (
+                  <option key={sem.value} value={sem.value}>
+                    {sem.label}
+                  </option>
+                ))}
               </StudioSelect>
             </div>
             <div>
@@ -278,9 +290,7 @@ export function SchedulesManager({
                   setSubjectId(nextId);
                   const found = subjects.find((s) => s.id === nextId);
                   if (found) {
-                    setScheduleSemester(
-                      found.semesterNumber === 2 ? "2" : "1"
-                    );
+                    setScheduleSemester(String(found.semesterNumber));
                   }
                 }}
                 className="mt-1 w-full text-xs"
@@ -420,28 +430,18 @@ export function SchedulesManager({
           ))}
         </div>
 
-        <div className="flex rounded-xl border border-slate-200 bg-white p-1 w-fit dark:border-slate-800 dark:bg-slate-900">
-          {(
-            [
-              { value: "", label: "All Sems" },
-              { value: "1", label: "Sem 1" },
-              { value: "2", label: "Sem 2" },
-            ] as const
-          ).map((sem) => (
-            <button
-              key={sem.label}
-              type="button"
-              onClick={() => setSemesterFilter(sem.value)}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                semesterFilter === sem.value
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-600 dark:text-slate-300"
-              }`}
-            >
+        <StudioSelect
+          value={semesterFilter}
+          onChange={(e) => setSemesterFilter(e.target.value)}
+          className="text-xs font-medium"
+        >
+          <option value="">All semesters</option>
+          {SEMESTER_OPTIONS.map((sem) => (
+            <option key={sem.value} value={sem.value}>
               {sem.label}
-            </button>
+            </option>
           ))}
-        </div>
+        </StudioSelect>
       </div>
 
       <div className="space-y-4">

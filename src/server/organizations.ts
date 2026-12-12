@@ -144,7 +144,7 @@ export async function createOrganizationWithInitialTree(
       },
     });
 
-    await ensureSemestersForYear(tx, year.id);
+    await ensureSemestersForYear(tx, year.id, yearNumber);
 
     section = await tx.section.create({
       data: {

@@ -5,6 +5,7 @@ import {
   buildSectionResourceWhere,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
+import { parseSemesterQueryParam } from "@/lib/semesters";
 import { semesterNumberSchema } from "@/lib/validators";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
@@ -38,9 +39,9 @@ export async function GET(
 
     const url = new URL(request.url);
     const sectionId = url.searchParams.get("sectionId");
-    const semesterParam = url.searchParams.get("semester");
-    const semesterNumber =
-      semesterParam === "1" ? 1 : semesterParam === "2" ? 2 : undefined;
+    const semesterNumber = parseSemesterQueryParam(
+      url.searchParams.get("semester")
+    );
     const includeArchived = url.searchParams.get("includeArchived") === "true";
 
     const prisma = getPrisma();

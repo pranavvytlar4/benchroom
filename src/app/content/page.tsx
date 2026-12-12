@@ -82,7 +82,11 @@ async function ContentView() {
               uploaderName: i.uploader.name,
               createdAt: i.createdAt.toISOString(),
             }))}
-            sections={sections.map((s) => ({ id: s.id, label: s.label }))}
+            sections={sections.map((s) => ({
+              id: s.id,
+              label: s.label,
+              yearNumber: s.yearNumber,
+            }))}
             subjects={subjects}
             canUpload={permissions.includes("UPLOAD_CONTENT")}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}

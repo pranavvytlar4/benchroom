@@ -77,7 +77,11 @@ async function SchedulesView() {
                 createdByName: s.createdBy.name,
               };
             })}
-            sections={sections.map((s) => ({ id: s.id, label: s.label }))}
+            sections={sections.map((s) => ({
+              id: s.id,
+              label: s.label,
+              yearNumber: s.yearNumber,
+            }))}
             subjects={subjects}
             canManageSchedules={permissions.includes("MANAGE_SCHEDULES")}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}

@@ -7,7 +7,7 @@ import {
   requireScopedPermission,
   writeAuditLog,
 } from "@/server/rbac";
-import { DEFAULT_YEAR_SEMESTERS } from "@/server/semesters";
+import { getDefaultSemestersForYear } from "@/server/semesters";
 
 const copyRegulationSchema = z.object({
   targetName: z.string().trim().min(2).max(64),
@@ -109,7 +109,7 @@ export async function POST(
                     semesterNumber: sem.semesterNumber,
                     label: sem.label,
                   }))
-                : DEFAULT_YEAR_SEMESTERS.map((sem) => ({
+                : getDefaultSemestersForYear(yr.yearNumber).map((sem) => ({
                     yearId: newYear.id,
                     semesterNumber: sem.semesterNumber,
                     label: sem.label,

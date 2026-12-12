@@ -5,6 +5,7 @@ import {
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { parseSemesterQueryParam } from "@/lib/semesters";
 import { semesterNumberSchema } from "@/lib/validators";
 import { validateContentUpload } from "@/lib/upload-rules";
 import { parseOrgSettings } from "@/server/active-context";
@@ -62,9 +63,9 @@ export async function GET(
     const uploaderId = url.searchParams.get("uploaderId")?.trim() || undefined;
     const category = url.searchParams.get("category")?.trim() || undefined;
     const tag = url.searchParams.get("tag")?.trim() || undefined;
-    const semesterParam = url.searchParams.get("semester");
-    const semesterNumber =
-      semesterParam === "1" ? 1 : semesterParam === "2" ? 2 : undefined;
+    const semesterNumber = parseSemesterQueryParam(
+      url.searchParams.get("semester")
+    );
 
     const prisma = getPrisma();
     const items = await prisma.contentItem.findMany({

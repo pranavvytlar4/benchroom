@@ -5,6 +5,7 @@ import {
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { parseSemesterQueryParam } from "@/lib/semesters";
 import { semesterNumberSchema } from "@/lib/validators";
 import { handleApiError } from "@/server/errors";
 import { notifyScopeMembers } from "@/server/notifications";
@@ -59,9 +60,9 @@ export async function GET(
     const url = new URL(request.url);
     const type = url.searchParams.get("type")?.trim() || undefined;
     const sectionId = url.searchParams.get("sectionId")?.trim() || undefined;
-    const semesterParam = url.searchParams.get("semester");
-    const semesterNumber =
-      semesterParam === "1" ? 1 : semesterParam === "2" ? 2 : undefined;
+    const semesterNumber = parseSemesterQueryParam(
+      url.searchParams.get("semester")
+    );
 
     const prisma = getPrisma();
     const schedules = await prisma.schedule.findMany({

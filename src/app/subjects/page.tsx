@@ -7,6 +7,7 @@ import {
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { parseSemesterQueryParam } from "@/lib/semesters";
 import { getOrganizationSections } from "@/server/org-queries";
 import { formatSemesterLabel } from "@/server/semesters";
 
@@ -16,8 +17,8 @@ async function SubjectsView({
   searchParams: Promise<{ sectionId?: string; semester?: string }>;
 }) {
   const { sectionId, semester } = await searchParams;
-  const defaultSemester =
-    semester === "1" || semester === "2" ? semester : "";
+  const parsedSemester = parseSemesterQueryParam(semester);
+  const defaultSemester = parsedSemester ? String(parsedSemester) : "";
 
   return (
     <WorkspaceShell>
@@ -107,7 +108,11 @@ async function SubjectsView({
               faculty: s.faculty.map((f) => f.user),
               counts: s._count,
             }))}
-            sections={sections.map((s) => ({ id: s.id, label: s.label }))}
+            sections={sections.map((s) => ({
+              id: s.id,
+              label: s.label,
+              yearNumber: s.yearNumber,
+            }))}
             facultyOptions={facultyMembers.map((m) => m.user)}
             canCreateSubject={canCreate}
             defaultSectionId={

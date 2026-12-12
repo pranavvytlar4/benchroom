@@ -213,7 +213,7 @@ export async function POST(
             label,
           },
         });
-        await ensureSemestersForYear(tx, createdYear.id);
+        await ensureSemestersForYear(tx, createdYear.id, createdYear.yearNumber);
         return createdYear;
       });
       await writeAuditLog({
