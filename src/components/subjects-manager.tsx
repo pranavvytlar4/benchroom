@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, BookMarked, Copy, Plus } from "lucide-react";
 import { StudioSelect } from "@/components/ui/studio-select";
+import { parseMultipleSubjects } from "@/lib/batch-input";
 import {
   formatSemesterLabel,
   getDefaultSemesterPair,
@@ -65,6 +66,11 @@ export function SubjectsManager({
   const [filterSection, setFilterSection] = useState(defaultSectionId ?? "");
   const [filterSemester, setFilterSemester] = useState(defaultSemester);
   const [sectionId, setSectionId] = useState(initialSectionId);
+  const [multiMode, setMultiMode] = useState(false);
+  const [selectedSectionIds, setSelectedSectionIds] = useState<string[]>(
+    initialSectionId ? [initialSectionId] : []
+  );
+  const [bulkSubjectsRaw, setBulkSubjectsRaw] = useState("");
   const [semesterNumber, setSemesterNumber] = useState(
     defaultSemester || String(defaultYearSem)
   );
@@ -138,6 +144,61 @@ export function SubjectsManager({
     e.preventDefault();
     setError(null);
     setMessage(null);
+
+    if (multiMode || selectedSectionIds.length > 1) {
+      const targetSecIds =
+        multiMode && selectedSectionIds.length > 0
+          ? selectedSectionIds
+          : sectionId
+            ? [sectionId]
+            : [];
+      const parsedSubjects = multiMode
+        ? parseMultipleSubjects(bulkSubjectsRaw)
+        : name.trim()
+          ? [{ name: name.trim(), code: code.trim() }]
+          : [];
+
+      if (targetSecIds.length === 0) {
+        setError("Select at least one target section.");
+        return;
+      }
+      if (parsedSubjects.length === 0) {
+        setError("Enter at least one valid subject name.");
+        return;
+      }
+
+      const res = await fetch(`/api/org/${organizationId}/subjects`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sectionIds: targetSecIds,
+          semesterNumber: Number(semesterNumber),
+          subjects: parsedSubjects,
+          description,
+          maxTeamSize: maxTeamSize ? Number(maxTeamSize) : null,
+          facultyUserIds: selectedFaculty,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Unable to create subjects.");
+        return;
+      }
+      setName("");
+      setCode("");
+      setBulkSubjectsRaw("");
+      setDescription("");
+      setMaxTeamSize("");
+      setSelectedFaculty([]);
+      setMessage(
+        `Added ${json.createdCount ?? 0} subject${json.createdCount === 1 ? "" : "s"}${
+          json.skippedCount ? ` (${json.skippedCount} skipped as duplicates)` : ""
+        }.`
+      );
+      await refresh();
+      return;
+    }
+
     const res = await fetch(`/api/org/${organizationId}/subjects`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -256,70 +317,199 @@ export function SubjectsManager({
           onSubmit={handleCreate}
           className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
         >
-          <h2 className="text-base font-semibold">Add Subject to Section</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-medium">Section *</label>
-              <StudioSelect
-                required
-                value={sectionId}
-                onChange={(e) => {
-                  const nextSecId = e.target.value;
-                  setSectionId(nextSecId);
-                  const sec = sections.find((s) => s.id === nextSecId);
-                  if (sec?.yearNumber) {
-                    const [first] = getDefaultSemesterPair(sec.yearNumber);
-                    setSemesterNumber(String(first));
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold">
+                {multiMode ? "Add Multiple Subjects & Sections" : "Add Subject to Section"}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {multiMode
+                  ? "Select multiple sections and enter one subject per line or comma-separated."
+                  : "Create a subject or switch to Multiple Mode to add across several sections at once."}
+              </p>
+            </div>
+            <div className="inline-flex rounded-xl border border-line bg-bg-subtle p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setMultiMode(false)}
+                className={`rounded-lg px-3 py-1 font-semibold transition ${
+                  !multiMode
+                    ? "bg-accent text-accent-ink"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                Single
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMultiMode(true);
+                  if (selectedSectionIds.length === 0 && sectionId) {
+                    setSelectedSectionIds([sectionId]);
                   }
                 }}
-                className="mt-1 w-full"
+                className={`rounded-lg px-3 py-1 font-semibold transition ${
+                  multiMode
+                    ? "bg-accent text-accent-ink"
+                    : "text-ink-muted hover:text-ink"
+                }`}
               >
-                {sections.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </StudioSelect>
-            </div>
-            <div>
-              <label className="block text-xs font-medium">Semester *</label>
-              <StudioSelect
-                required
-                value={semesterNumber}
-                onChange={(e) => setSemesterNumber(e.target.value)}
-                className="mt-1 w-full"
-              >
-                {SEMESTER_OPTIONS.map((sem) => (
-                  <option key={sem.value} value={sem.value}>
-                    {sem.label}
-                  </option>
-                ))}
-              </StudioSelect>
-            </div>
-            <div>
-              <label className="block text-xs font-medium">
-                Subject Name *
-              </label>
-              <input
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Data Structures"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium">
-                Subject Code (Optional)
-              </label>
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="CS201"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase dark:border-slate-700 dark:bg-slate-950"
-              />
+                Multiple
+              </button>
             </div>
           </div>
+
+          {!multiMode ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium">Section *</label>
+                <StudioSelect
+                  required
+                  value={sectionId}
+                  onChange={(e) => {
+                    const nextSecId = e.target.value;
+                    setSectionId(nextSecId);
+                    setSelectedSectionIds(nextSecId ? [nextSecId] : []);
+                    const sec = sections.find((s) => s.id === nextSecId);
+                    if (sec?.yearNumber) {
+                      const [first] = getDefaultSemesterPair(sec.yearNumber);
+                      setSemesterNumber(String(first));
+                    }
+                  }}
+                  className="mt-1 w-full"
+                >
+                  {sections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </StudioSelect>
+              </div>
+              <div>
+                <label className="block text-xs font-medium">Semester *</label>
+                <StudioSelect
+                  required
+                  value={semesterNumber}
+                  onChange={(e) => setSemesterNumber(e.target.value)}
+                  className="mt-1 w-full"
+                >
+                  {SEMESTER_OPTIONS.map((sem) => (
+                    <option key={sem.value} value={sem.value}>
+                      {sem.label}
+                    </option>
+                  ))}
+                </StudioSelect>
+              </div>
+              <div>
+                <label className="block text-xs font-medium">
+                  Subject Name *
+                </label>
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Data Structures"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium">
+                  Subject Code (Optional)
+                </label>
+                <input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="CS201"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block text-xs font-medium">
+                      Target Sections * ({selectedSectionIds.length} selected)
+                    </label>
+                    <div className="flex gap-1.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedSectionIds(sections.map((s) => s.id))
+                        }
+                        className="font-semibold text-accent hover:underline"
+                      >
+                        Select all
+                      </button>
+                      <span className="text-ink-muted">·</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSectionIds([])}
+                        className="text-ink-muted hover:text-ink"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-1.5 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-line bg-bg-subtle/60 p-2.5">
+                    {sections.map((s) => {
+                      const checked = selectedSectionIds.includes(s.id);
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedSectionIds((prev) =>
+                              checked
+                                ? prev.filter((id) => id !== s.id)
+                                : [...prev, s.id]
+                            )
+                          }
+                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                            checked
+                              ? "border-accent/50 bg-accent/15 text-accent"
+                              : "border-line bg-bg-elev text-ink-muted hover:text-ink"
+                          }`}
+                        >
+                          {s.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium">Semester *</label>
+                  <StudioSelect
+                    required
+                    value={semesterNumber}
+                    onChange={(e) => setSemesterNumber(e.target.value)}
+                    className="mt-1.5 w-full"
+                  >
+                    {SEMESTER_OPTIONS.map((sem) => (
+                      <option key={sem.value} value={sem.value}>
+                        {sem.label}
+                      </option>
+                    ))}
+                  </StudioSelect>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium">
+                  Subjects * (one per line or comma-separated; optional codes like CS201: Data Structures)
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={bulkSubjectsRaw}
+                  onChange={(e) => setBulkSubjectsRaw(e.target.value)}
+                  placeholder={"CS201: Data Structures\nCS202: Database Management Systems\nOperating Systems, Computer Networks"}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
@@ -384,7 +574,10 @@ export function SubjectsManager({
             type="submit"
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
           >
-            <Plus className="h-4 w-4" /> Add Subject
+            <Plus className="h-4 w-4" />{" "}
+            {multiMode
+              ? `Add Subjects (${parseMultipleSubjects(bulkSubjectsRaw).length * selectedSectionIds.length})`
+              : "Add Subject"}
           </button>
         </form>
       )}

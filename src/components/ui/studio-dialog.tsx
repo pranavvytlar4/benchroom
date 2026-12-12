@@ -11,6 +11,11 @@ import {
 import { AlertTriangle, Info, Pencil, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
+export interface DialogPresetOption {
+  label: string;
+  value: string;
+}
+
 export interface PromptFieldConfig {
   name: string;
   label: string;
@@ -21,6 +26,8 @@ export interface PromptFieldConfig {
   max?: number;
   required?: boolean;
   uppercase?: boolean;
+  multiline?: boolean;
+  rows?: number;
 }
 
 export interface PromptOptions {
@@ -34,6 +41,9 @@ export interface PromptOptions {
   max?: number;
   required?: boolean;
   confirmLabel?: string;
+  multiline?: boolean;
+  rows?: number;
+  presets?: DialogPresetOption[];
 }
 
 export interface MultiPromptOptions {
@@ -249,28 +259,69 @@ export function StudioDialogProvider({ children }: { children: ReactNode }) {
                 </div>
 
                 {active.kind === "prompt" && (
-                  <div>
+                  <div className="space-y-2.5">
                     {active.options.label && (
-                      <label className="mb-1.5 block text-xs font-medium text-ink-muted">
+                      <label className="block text-xs font-medium text-ink-muted">
                         {active.options.label}
                       </label>
                     )}
-                    <input
-                      autoFocus
-                      type={active.options.inputType ?? "text"}
-                      min={active.options.min}
-                      max={active.options.max}
-                      required={active.options.required !== false}
-                      value={active.values.value}
-                      placeholder={active.options.placeholder}
-                      onChange={(e) =>
-                        setActive({
-                          ...active,
-                          values: { value: e.target.value },
-                        })
-                      }
-                      className="w-full rounded-xl border border-line bg-bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
-                    />
+                    {active.options.presets &&
+                      active.options.presets.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {active.options.presets.map((preset) => (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() =>
+                                setActive({
+                                  ...active,
+                                  values: { value: preset.value },
+                                })
+                              }
+                              className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                                active.values.value === preset.value
+                                  ? "border-accent/50 bg-accent/15 text-accent"
+                                  : "border-line bg-bg-subtle text-ink-muted hover:border-line-strong hover:text-ink"
+                              }`}
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    {active.options.multiline ? (
+                      <textarea
+                        autoFocus
+                        rows={active.options.rows ?? 4}
+                        required={active.options.required !== false}
+                        value={active.values.value}
+                        placeholder={active.options.placeholder}
+                        onChange={(e) =>
+                          setActive({
+                            ...active,
+                            values: { value: e.target.value },
+                          })
+                        }
+                        className="w-full rounded-xl border border-line bg-bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                      />
+                    ) : (
+                      <input
+                        autoFocus
+                        type={active.options.inputType ?? "text"}
+                        min={active.options.min}
+                        max={active.options.max}
+                        required={active.options.required !== false}
+                        value={active.values.value}
+                        placeholder={active.options.placeholder}
+                        onChange={(e) =>
+                          setActive({
+                            ...active,
+                            values: { value: e.target.value },
+                          })
+                        }
+                        className="w-full rounded-xl border border-line bg-bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                      />
+                    )}
                   </div>
                 )}
 
@@ -281,30 +332,55 @@ export function StudioDialogProvider({ children }: { children: ReactNode }) {
                         <label className="mb-1 block text-xs font-medium text-ink-muted">
                           {field.label}
                         </label>
-                        <input
-                          autoFocus={idx === 0}
-                          type={field.type ?? "text"}
-                          min={field.min}
-                          max={field.max}
-                          required={field.required !== false}
-                          value={active.values[field.name] ?? ""}
-                          placeholder={field.placeholder}
-                          onChange={(e) => {
-                            const nextVal = field.uppercase
-                              ? e.target.value.toUpperCase()
-                              : e.target.value;
-                            setActive({
-                              ...active,
-                              values: {
-                                ...active.values,
-                                [field.name]: nextVal,
-                              },
-                            });
-                          }}
-                          className={`w-full rounded-xl border border-line bg-bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none ${
-                            field.uppercase ? "uppercase" : ""
-                          }`}
-                        />
+                        {field.multiline ? (
+                          <textarea
+                            autoFocus={idx === 0}
+                            rows={field.rows ?? 3}
+                            required={field.required !== false}
+                            value={active.values[field.name] ?? ""}
+                            placeholder={field.placeholder}
+                            onChange={(e) => {
+                              const nextVal = field.uppercase
+                                ? e.target.value.toUpperCase()
+                                : e.target.value;
+                              setActive({
+                                ...active,
+                                values: {
+                                  ...active.values,
+                                  [field.name]: nextVal,
+                                },
+                              });
+                            }}
+                            className={`w-full rounded-xl border border-line bg-bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none ${
+                              field.uppercase ? "uppercase" : ""
+                            }`}
+                          />
+                        ) : (
+                          <input
+                            autoFocus={idx === 0}
+                            type={field.type ?? "text"}
+                            min={field.min}
+                            max={field.max}
+                            required={field.required !== false}
+                            value={active.values[field.name] ?? ""}
+                            placeholder={field.placeholder}
+                            onChange={(e) => {
+                              const nextVal = field.uppercase
+                                ? e.target.value.toUpperCase()
+                                : e.target.value;
+                              setActive({
+                                ...active,
+                                values: {
+                                  ...active.values,
+                                  [field.name]: nextVal,
+                                },
+                              });
+                            }}
+                            className={`w-full rounded-xl border border-line bg-bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none ${
+                              field.uppercase ? "uppercase" : ""
+                            }`}
+                          />
+                        )}
                       </div>
                     ))}
                   </div>

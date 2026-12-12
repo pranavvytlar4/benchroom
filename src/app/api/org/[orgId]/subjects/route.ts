@@ -27,6 +27,23 @@ const createSubjectSchema = z.object({
   facultyUserIds: z.array(z.string().min(1)).optional().default([]),
 });
 
+const batchCreateSubjectSchema = z.object({
+  sectionIds: z.array(z.string().min(1)).min(1).max(30),
+  semesterNumber: semesterNumberSchema.default(1),
+  subjects: z
+    .array(
+      z.object({
+        name: z.string().trim().min(2).max(120),
+        code: z.string().trim().max(32).optional().default(""),
+      })
+    )
+    .min(1)
+    .max(40),
+  description: z.string().trim().max(500).optional().default(""),
+  maxTeamSize: z.coerce.number().int().min(1).max(20).nullable().optional(),
+  facultyUserIds: z.array(z.string().min(1)).optional().default([]),
+});
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ orgId: string }> }
@@ -104,10 +121,138 @@ export async function POST(
   try {
     const { orgId } = await context.params;
     const user = await requireAuthenticatedUser();
-    const body = createSubjectSchema.parse(await request.json());
+    const rawBody = (await request.json()) as Record<string, unknown>;
+    const memberCtx = await requireOrgMember(user.id, orgId);
+    const prisma = getPrisma();
+
+    if ("subjects" in rawBody || "sectionIds" in rawBody) {
+      const batch = batchCreateSubjectSchema.parse(rawBody);
+      const uniqueSectionIds = [...new Set(batch.sectionIds)];
+      const dedupedSubjects = Array.from(
+        new Map(
+          batch.subjects.map((s) => [s.name.trim().toLowerCase(), s])
+        ).values()
+      );
+
+      for (const secId of uniqueSectionIds) {
+        const hierarchy = await resolveNodeHierarchy(orgId, "SECTION", secId);
+        const canManage =
+          hasScopedPermission(memberCtx.authority, "MANAGE_STRUCTURE", hierarchy) ||
+          (hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy) &&
+            memberCtx.roleName !== "CR" &&
+            memberCtx.roleName !== "Student");
+        if (!canManage) {
+          throw new AppError(
+            403,
+            "Only Faculty, HOD, or Admin can add subjects in all selected sections."
+          );
+        }
+      }
+
+      const existing = await prisma.subject.findMany({
+        where: { sectionId: { in: uniqueSectionIds } },
+        select: { sectionId: true, name: true },
+      });
+      const existingKeys = new Set(
+        existing.map((e) => `${e.sectionId}:${e.name.toLowerCase()}`)
+      );
+
+      const pairsToCreate: Array<{
+        sectionId: string;
+        name: string;
+        code: string;
+      }> = [];
+      for (const secId of uniqueSectionIds) {
+        for (const subj of dedupedSubjects) {
+          const cleanName = subj.name.trim();
+          if (existingKeys.has(`${secId}:${cleanName.toLowerCase()}`)) {
+            continue;
+          }
+          existingKeys.add(`${secId}:${cleanName.toLowerCase()}`);
+          pairsToCreate.push({
+            sectionId: secId,
+            name: cleanName,
+            code: subj.code.trim().toUpperCase(),
+          });
+        }
+      }
+
+      if (pairsToCreate.length === 0) {
+        throw new AppError(
+          409,
+          "All entered subjects already exist in the selected section(s)."
+        );
+      }
+
+      const facultyIds = [
+        ...new Set(
+          batch.facultyUserIds.length > 0 ? batch.facultyUserIds : [user.id]
+        ),
+      ];
+
+      const semesterBySection = new Map<string, string | null>();
+      for (const secId of uniqueSectionIds) {
+        semesterBySection.set(
+          secId,
+          await resolveSectionSemesterId(prisma, secId, batch.semesterNumber)
+        );
+      }
+
+      const created = await prisma.$transaction(async (tx) => {
+        const results = [];
+        for (const pair of pairsToCreate) {
+          results.push(
+            await tx.subject.create({
+              data: {
+                organizationId: orgId,
+                sectionId: pair.sectionId,
+                semesterId: semesterBySection.get(pair.sectionId) ?? null,
+                semesterNumber: batch.semesterNumber,
+                name: pair.name,
+                code: pair.code || null,
+                description: batch.description || null,
+                maxTeamSize: batch.maxTeamSize ?? null,
+                createdById: user.id,
+                faculty: {
+                  createMany: {
+                    data: facultyIds.map((userId) => ({ userId })),
+                    skipDuplicates: true,
+                  },
+                },
+              },
+              select: { id: true, name: true, sectionId: true },
+            })
+          );
+        }
+        return results;
+      });
+
+      await writeAuditLog({
+        organizationId: orgId,
+        actorUserId: user.id,
+        action: "SUBJECTS_BATCH_CREATED",
+        targetType: "Subject",
+        targetId: uniqueSectionIds[0],
+        metadata: {
+          sectionIds: uniqueSectionIds,
+          createdCount: created.length,
+        },
+      });
+
+      return NextResponse.json(
+        {
+          createdCount: created.length,
+          skippedCount:
+            uniqueSectionIds.length * dedupedSubjects.length - created.length,
+          subjects: created,
+        },
+        { status: 201 }
+      );
+    }
+
+    const body = createSubjectSchema.parse(rawBody);
 
     const hierarchy = await resolveNodeHierarchy(orgId, "SECTION", body.sectionId);
-    const memberCtx = await requireOrgMember(user.id, orgId);
     const canManage =
       hasScopedPermission(memberCtx.authority, "MANAGE_STRUCTURE", hierarchy) ||
       (hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy) &&
@@ -121,7 +266,6 @@ export async function POST(
       );
     }
 
-    const prisma = getPrisma();
     const conflict = await prisma.subject.findUnique({
       where: {
         sectionId_name: { sectionId: body.sectionId, name: body.name },

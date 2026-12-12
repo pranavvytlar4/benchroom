@@ -42,6 +42,37 @@ const createNodeSchema = z.discriminatedUnion("nodeType", [
     yearId: z.string().min(1),
     name: z.string().trim().min(1).max(32),
   }),
+  z.object({
+    nodeType: z.literal("DEPARTMENTS"),
+    regulationId: z.string().min(1),
+    departments: z
+      .array(
+        z.object({
+          code: z.string().trim().min(2).max(16),
+          name: z.string().trim().min(2).max(100),
+        })
+      )
+      .min(1)
+      .max(30),
+  }),
+  z.object({
+    nodeType: z.literal("YEARS"),
+    batchId: z.string().min(1),
+    years: z
+      .array(
+        z.object({
+          yearNumber: z.coerce.number().int().min(1).max(6),
+          label: z.string().trim().min(1).max(32).optional(),
+        })
+      )
+      .min(1)
+      .max(6),
+  }),
+  z.object({
+    nodeType: z.literal("SECTIONS"),
+    yearId: z.string().min(1),
+    names: z.array(z.string().trim().min(1).max(32)).min(1).max(30),
+  }),
 ]);
 
 export async function GET(
@@ -225,6 +256,184 @@ export async function POST(
         metadata: { label, yearNumber: data.yearNumber, batchId: data.batchId },
       });
       return NextResponse.json({ node: year }, { status: 201 });
+    }
+
+    if (data.nodeType === "DEPARTMENTS") {
+      const hierarchy = await resolveNodeHierarchy(
+        orgId,
+        "REGULATION",
+        data.regulationId
+      );
+      await requireScopedPermission(user.id, orgId, "MANAGE_STRUCTURE", hierarchy);
+
+      const deduped = Array.from(
+        new Map(
+          data.departments.map((d) => {
+            const code = d.code.trim().toUpperCase();
+            return [code, { code, name: d.name.trim() }];
+          })
+        ).values()
+      );
+
+      const existing = await prisma.department.findMany({
+        where: { regulationId: data.regulationId },
+        select: { code: true },
+      });
+      const existingCodes = new Set(existing.map((d) => d.code.toUpperCase()));
+      const toCreate = deduped.filter((d) => !existingCodes.has(d.code));
+
+      if (toCreate.length === 0) {
+        throw new AppError(
+          409,
+          "All entered departments already exist in this regulation."
+        );
+      }
+
+      const created = await prisma.$transaction(async (tx) => {
+        const items = [];
+        for (const dept of toCreate) {
+          items.push(
+            await tx.department.create({
+              data: {
+                regulationId: data.regulationId,
+                code: dept.code,
+                name: dept.name,
+              },
+            })
+          );
+        }
+        return items;
+      });
+
+      await writeAuditLog({
+        organizationId: orgId,
+        actorUserId: user.id,
+        action: "NODES_BATCH_CREATED",
+        targetType: "Department",
+        targetId: data.regulationId,
+        metadata: { codes: created.map((c) => c.code) },
+      });
+      return NextResponse.json(
+        {
+          nodes: created,
+          createdCount: created.length,
+          skippedCount: deduped.length - created.length,
+        },
+        { status: 201 }
+      );
+    }
+
+    if (data.nodeType === "YEARS") {
+      const hierarchy = await resolveNodeHierarchy(orgId, "BATCH", data.batchId);
+      await requireScopedPermission(user.id, orgId, "MANAGE_STRUCTURE", hierarchy);
+
+      const deduped = Array.from(
+        new Map(
+          data.years.map((y) => [
+            y.yearNumber,
+            {
+              yearNumber: y.yearNumber,
+              label: y.label?.trim() || `${y.yearNumber} year`,
+            },
+          ])
+        ).values()
+      ).sort((a, b) => a.yearNumber - b.yearNumber);
+
+      const existing = await prisma.year.findMany({
+        where: { batchId: data.batchId },
+        select: { yearNumber: true },
+      });
+      const existingYears = new Set(existing.map((y) => y.yearNumber));
+      const toCreate = deduped.filter((y) => !existingYears.has(y.yearNumber));
+
+      if (toCreate.length === 0) {
+        throw new AppError(
+          409,
+          "All selected years already exist in this batch."
+        );
+      }
+
+      const created = await prisma.$transaction(async (tx) => {
+        const items = [];
+        for (const yr of toCreate) {
+          const createdYear = await tx.year.create({
+            data: {
+              batchId: data.batchId,
+              yearNumber: yr.yearNumber,
+              label: yr.label,
+            },
+          });
+          await ensureSemestersForYear(tx, createdYear.id, createdYear.yearNumber);
+          items.push(createdYear);
+        }
+        return items;
+      });
+
+      await writeAuditLog({
+        organizationId: orgId,
+        actorUserId: user.id,
+        action: "NODES_BATCH_CREATED",
+        targetType: "Year",
+        targetId: data.batchId,
+        metadata: { yearNumbers: created.map((y) => y.yearNumber) },
+      });
+      return NextResponse.json(
+        {
+          nodes: created,
+          createdCount: created.length,
+          skippedCount: deduped.length - created.length,
+        },
+        { status: 201 }
+      );
+    }
+
+    if (data.nodeType === "SECTIONS") {
+      const hierarchy = await resolveNodeHierarchy(orgId, "YEAR", data.yearId);
+      await requireScopedPermission(user.id, orgId, "MANAGE_STRUCTURE", hierarchy);
+
+      const deduped = [...new Set(data.names.map((n) => n.trim().toUpperCase()).filter(Boolean))];
+      const existing = await prisma.section.findMany({
+        where: { yearId: data.yearId },
+        select: { name: true },
+      });
+      const existingNames = new Set(existing.map((s) => s.name.toUpperCase()));
+      const toCreate = deduped.filter((name) => !existingNames.has(name));
+
+      if (toCreate.length === 0) {
+        throw new AppError(
+          409,
+          "All entered sections already exist in this year."
+        );
+      }
+
+      const created = await prisma.$transaction(async (tx) => {
+        const items = [];
+        for (const name of toCreate) {
+          items.push(
+            await tx.section.create({
+              data: { yearId: data.yearId, name },
+            })
+          );
+        }
+        return items;
+      });
+
+      await writeAuditLog({
+        organizationId: orgId,
+        actorUserId: user.id,
+        action: "NODES_BATCH_CREATED",
+        targetType: "Section",
+        targetId: data.yearId,
+        metadata: { names: toCreate },
+      });
+      return NextResponse.json(
+        {
+          nodes: created,
+          createdCount: created.length,
+          skippedCount: deduped.length - created.length,
+        },
+        { status: 201 }
+      );
     }
 
     const hierarchy = await resolveNodeHierarchy(orgId, "YEAR", data.yearId);

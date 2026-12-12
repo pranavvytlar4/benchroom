@@ -20,6 +20,11 @@ import { SectionStudentsModal } from "@/components/section-students-modal";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { getDefaultSemestersForYear } from "@/lib/semesters";
 import {
+  parseMultipleDepartments,
+  parseMultipleSections,
+  parseMultipleYears,
+} from "@/lib/batch-input";
+import {
   suggestCopyLabel,
   suggestNextSectionName,
   type StructureCopySourceType,
@@ -161,6 +166,7 @@ export function StructureBrowser({
 
   async function createNode(payload: Record<string, unknown>) {
     setError(null);
+    setNotice(null);
     setBusy(true);
     try {
       const res = await fetch(`/api/org/${organizationId}/structure`, {
@@ -172,6 +178,13 @@ export function StructureBrowser({
       if (!res.ok) {
         setError(json.error || "Failed to add node.");
         return;
+      }
+      if (typeof json.createdCount === "number") {
+        setNotice(
+          `Added ${json.createdCount} item${json.createdCount === 1 ? "" : "s"}${
+            json.skippedCount ? ` (${json.skippedCount} already existed)` : ""
+          }.`
+        );
       }
       await refreshTree();
     } finally {
@@ -595,34 +608,53 @@ export function StructureBrowser({
                   <button
                     type="button"
                     onClick={async () => {
-                      const values = await dialog.formPrompt({
-                        title: `Add Department to ${reg.name}`,
+                      const raw = await dialog.prompt({
+                        title: `Add Department(s) to ${reg.name}`,
                         description:
-                          "Create an academic department inside this regulation.",
-                        confirmLabel: "Add Department",
-                        fields: [
+                          "Enter one or multiple departments (comma or line separated: CODE - Full Name, or just CODE).",
+                        label: "Departments",
+                        multiline: true,
+                        rows: 4,
+                        defaultValue:
+                          "CSM - Computer Science & Engineering (AI & ML)",
+                        placeholder:
+                          "CSM - Computer Science & Engineering (AI & ML)\nCSD - Computer Science & Engineering (DS)\nCSE - Computer Science & Engineering",
+                        presets: [
                           {
-                            name: "code",
-                            label: "Department code (e.g. CSM, CSE, ECE)",
-                            defaultValue: "CSM",
-                            placeholder: "CSM",
-                            uppercase: true,
+                            label: "CSE · CSM · CSD",
+                            value:
+                              "CSE - Computer Science & Engineering\nCSM - Computer Science & Engineering (AI & ML)\nCSD - Computer Science & Engineering (Data Science)",
                           },
                           {
-                            name: "name",
-                            label: "Department full name",
-                            defaultValue: "Computer Science & Engineering (AI & ML)",
-                            placeholder: "Computer Science & Engineering",
+                            label: "ECE · EEE · MECH · CIVIL",
+                            value:
+                              "ECE - Electronics & Communication Engineering\nEEE - Electrical & Electronics Engineering\nMECH - Mechanical Engineering\nCIVIL - Civil Engineering",
                           },
                         ],
+                        confirmLabel: "Add Department(s)",
                       });
-                      if (!values?.code?.trim() || !values?.name?.trim()) return;
-                      void createNode({
-                        nodeType: "DEPARTMENT",
-                        regulationId: reg.id,
-                        code: values.code.trim(),
-                        name: values.name.trim(),
-                      });
+                      if (!raw?.trim()) return;
+                      const parsed = parseMultipleDepartments(raw);
+                      if (parsed.length === 0) {
+                        setError(
+                          "Enter at least one department code (2-16 characters)."
+                        );
+                        return;
+                      }
+                      if (parsed.length === 1) {
+                        void createNode({
+                          nodeType: "DEPARTMENT",
+                          regulationId: reg.id,
+                          code: parsed[0].code,
+                          name: parsed[0].name,
+                        });
+                      } else {
+                        void createNode({
+                          nodeType: "DEPARTMENTS",
+                          regulationId: reg.id,
+                          departments: parsed,
+                        });
+                      }
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
                   >
@@ -856,38 +888,41 @@ export function StructureBrowser({
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  const values = await dialog.formPrompt({
-                                    title: `Add Year to ${batch.name}`,
+                                  const raw = await dialog.prompt({
+                                    title: `Add Year(s) to ${batch.name}`,
                                     description:
-                                      "Create an academic year inside this batch (e.g. 1 year).",
-                                    confirmLabel: "Add Year",
-                                    fields: [
-                                      {
-                                        name: "yearNumber",
-                                        label: "Year number (1-6)",
-                                        type: "number",
-                                        min: 1,
-                                        max: 6,
-                                        defaultValue: "1",
-                                      },
-                                      {
-                                        name: "label",
-                                        label: "Year label",
-                                        defaultValue: "1 year",
-                                        placeholder: "1 year",
-                                      },
+                                      "Enter a range (1-4) or comma-separated year numbers (1-6). Creates 2 semesters per year automatically.",
+                                    label: "Years to create",
+                                    defaultValue: "1-4",
+                                    placeholder: "1-4 or 1, 2, 3, 4",
+                                    presets: [
+                                      { label: "Years 1–4", value: "1-4" },
+                                      { label: "Years 1–3", value: "1-3" },
+                                      { label: "1 year", value: "1" },
+                                      { label: "2 year", value: "2" },
+                                      { label: "3 year", value: "3" },
+                                      { label: "4 year", value: "4" },
                                     ],
+                                    confirmLabel: "Add Year(s)",
                                   });
-                                  if (!values?.yearNumber) return;
-                                  const yearNumber = Number(values.yearNumber);
-                                  if (yearNumber >= 1 && yearNumber <= 6) {
+                                  if (!raw?.trim()) return;
+                                  const parsed = parseMultipleYears(raw);
+                                  if (parsed.length === 0) {
+                                    setError("Enter valid year numbers between 1 and 6.");
+                                    return;
+                                  }
+                                  if (parsed.length === 1) {
                                     void createNode({
                                       nodeType: "YEAR",
                                       batchId: batch.id,
-                                      yearNumber,
-                                      label:
-                                        values.label?.trim() ||
-                                        `${yearNumber} year`,
+                                      yearNumber: parsed[0].yearNumber,
+                                      label: parsed[0].label,
+                                    });
+                                  } else {
+                                    void createNode({
+                                      nodeType: "YEARS",
+                                      batchId: batch.id,
+                                      years: parsed,
                                     });
                                   }
                                 }}
@@ -1008,19 +1043,47 @@ export function StructureBrowser({
                                     <button
                                       type="button"
                                       onClick={async () => {
-                                        const secName = await dialog.prompt({
-                                          title: `Add Section to ${dept.code} · ${yr.label}`,
-                                          label: `Section name (e.g. ${dept.code}-A)`,
+                                        const raw = await dialog.prompt({
+                                          title: `Add Section(s) to ${dept.code} · ${yr.label}`,
+                                          description:
+                                            "Enter one section or multiple sections separated by commas or new lines.",
+                                          label: "Section names",
+                                          multiline: true,
+                                          rows: 3,
                                           defaultValue: `${dept.code}-A`,
-                                          placeholder: `${dept.code}-A`,
-                                          confirmLabel: "Add Section",
+                                          placeholder: `${dept.code}-A, ${dept.code}-B, ${dept.code}-C, ${dept.code}-D`,
+                                          presets: [
+                                            {
+                                              label: `${dept.code}-A to D (4)`,
+                                              value: `${dept.code}-A, ${dept.code}-B, ${dept.code}-C, ${dept.code}-D`,
+                                            },
+                                            {
+                                              label: `${dept.code}-A to C (3)`,
+                                              value: `${dept.code}-A, ${dept.code}-B, ${dept.code}-C`,
+                                            },
+                                            {
+                                              label: `${dept.code}-A to B (2)`,
+                                              value: `${dept.code}-A, ${dept.code}-B`,
+                                            },
+                                          ],
+                                          confirmLabel: "Add Section(s)",
                                         });
-                                        if (!secName?.trim()) return;
-                                        void createNode({
-                                          nodeType: "SECTION",
-                                          yearId: yr.id,
-                                          name: secName.trim(),
-                                        });
+                                        if (!raw?.trim()) return;
+                                        const names = parseMultipleSections(raw);
+                                        if (names.length === 0) return;
+                                        if (names.length === 1) {
+                                          void createNode({
+                                            nodeType: "SECTION",
+                                            yearId: yr.id,
+                                            name: names[0],
+                                          });
+                                        } else {
+                                          void createNode({
+                                            nodeType: "SECTIONS",
+                                            yearId: yr.id,
+                                            names,
+                                          });
+                                        }
                                       }}
                                       className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
                                     >
