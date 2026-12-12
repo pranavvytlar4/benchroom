@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isEmailAllowedForOrg,
+  normalizeDisplayName,
   normalizeRollNumber,
   normalizeUsername,
   onboardingPayloadSchema,
@@ -20,6 +21,26 @@ describe("Validators and onboarding schemas", () => {
     expect(slugifyOrgName("Horizon Institute of Tech!")).toBe(
       "horizon-institute-of-tech"
     );
+  });
+
+  it("deduplicates repeated Google Workspace display names without altering normal names", () => {
+    expect(
+      normalizeDisplayName(
+        "CHIKOTI SAI VISHAL CHIKOTI SAI VISHAL",
+        "CHIKOTI SAI VISHAL",
+        "CHIKOTI SAI VISHAL"
+      )
+    ).toBe("CHIKOTI SAI VISHAL");
+    expect(
+      normalizeDisplayName("CHIKOTI SAI VISHAL CHIKOTI SAI VISHAL")
+    ).toBe("CHIKOTI SAI VISHAL");
+    expect(normalizeDisplayName("Pranav Vytla Pranav Vytla")).toBe(
+      "Pranav Vytla"
+    );
+    expect(
+      normalizeDisplayName("VYTLA PRANAV SRI SAI", "VYTLA", "PRANAV SRI SAI")
+    ).toBe("VYTLA PRANAV SRI SAI");
+    expect(normalizeDisplayName("Surya aa")).toBe("Surya aa");
   });
 
   it("enforces institutional email domains when configured", () => {

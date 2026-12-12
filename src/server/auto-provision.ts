@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/prisma";
 import { isPlatformOwnerEmail } from "@/lib/rbac";
+import { normalizeDisplayName } from "@/lib/validators";
 import type { Prisma } from "@/generated/prisma/client";
 
 type TxClient = Prisma.TransactionClient;
@@ -91,16 +92,21 @@ export async function ensureUserProvisioned(
       return { provisioned: false, userExists: false };
     }
 
+    const cleanedName = normalizeDisplayName(user.name);
+    const effectiveName = cleanedName || user.name;
+    const needsNameCleanup = Boolean(cleanedName && cleanedName !== user.name);
+
     const ensuredUsername =
       user.username ||
-      (await generateUniqueUsername(tx, user.id, user.name, user.email));
+      (await generateUniqueUsername(tx, user.id, effectiveName, user.email));
 
     // 1. Existing active membership: make sure profile flags are synced.
     if (user.memberships.length > 0) {
-      if (!user.username || !user.onboardingCompleted) {
+      if (!user.username || !user.onboardingCompleted || needsNameCleanup) {
         await tx.user.update({
           where: { id: user.id },
           data: {
+            ...(needsNameCleanup ? { name: effectiveName } : {}),
             username: ensuredUsername,
             onboardingCompleted: true,
           },
@@ -208,6 +214,7 @@ export async function ensureUserProvisioned(
         await tx.user.update({
           where: { id: user.id },
           data: {
+            ...(needsNameCleanup ? { name: effectiveName } : {}),
             username: ensuredUsername,
             onboardingCompleted: true,
           },
@@ -239,10 +246,13 @@ export async function ensureUserProvisioned(
     }
 
     // 3. Uninvited user (even on an empty database): remain outside workspaces until invited or they create one.
-    if (!user.username) {
+    if (!user.username || needsNameCleanup) {
       await tx.user.update({
         where: { id: user.id },
-        data: { username: ensuredUsername },
+        data: {
+          ...(needsNameCleanup ? { name: effectiveName } : {}),
+          username: ensuredUsername,
+        },
       });
     }
 

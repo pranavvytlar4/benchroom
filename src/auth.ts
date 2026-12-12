@@ -4,6 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { getEnvStatus } from "@/lib/env";
 import { getPrisma } from "@/lib/prisma";
+import { normalizeDisplayName } from "@/lib/validators";
 import { ensureUserProvisioned } from "@/server/auto-provision";
 
 const fallbackSecret =
@@ -42,10 +43,27 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const googleId =
         account?.provider === "google" ? account.providerAccountId : undefined;
       const email = user.email.toLowerCase();
+      const rawProfile = profile as
+        | {
+            picture?: unknown;
+            given_name?: unknown;
+            family_name?: unknown;
+          }
+        | undefined;
       const picture =
-        (profile && "picture" in profile && typeof profile.picture === "string"
-          ? profile.picture
+        (typeof rawProfile?.picture === "string"
+          ? rawProfile.picture
           : user.image) ?? null;
+      const cleanedName =
+        normalizeDisplayName(
+          user.name ?? "",
+          typeof rawProfile?.given_name === "string"
+            ? rawProfile.given_name
+            : undefined,
+          typeof rawProfile?.family_name === "string"
+            ? rawProfile.family_name
+            : undefined
+        ) || email.split("@")[0];
 
       const dbUser = await prisma.user.upsert({
         where: { email },
@@ -56,7 +74,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         create: {
           email,
           googleId: googleId ?? null,
-          name: user.name?.trim() || email.split("@")[0],
+          name: cleanedName,
           photoUrl: picture,
           onboardingCompleted: false,
         },
@@ -113,7 +131,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = token.userId ?? "";
         session.user.username = token.username ?? null;
         session.user.onboardingCompleted = Boolean(token.onboardingCompleted);
-        if (token.name) session.user.name = token.name;
+        if (token.name) {
+          session.user.name = normalizeDisplayName(token.name) || token.name;
+        }
         if (typeof token.picture === "string") session.user.image = token.picture;
       }
       return session;

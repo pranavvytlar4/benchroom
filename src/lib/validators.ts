@@ -18,6 +18,43 @@ export function normalizeRollNumber(raw: string): string {
   return raw.trim().replace(/\s+/g, "").toUpperCase();
 }
 
+/**
+ * Collapses duplicated display names emitted by Google Workspace directories
+ * where both Given Name and Family Name contain the full student name
+ * (e.g. "CHIKOTI SAI VISHAL CHIKOTI SAI VISHAL" -> "CHIKOTI SAI VISHAL").
+ */
+export function normalizeDisplayName(
+  rawName: string,
+  givenName?: string | null,
+  familyName?: string | null
+): string {
+  const collapse = (value: string | null | undefined) =>
+    (value ?? "").trim().replace(/\s+/g, " ");
+
+  const given = collapse(givenName);
+  const family = collapse(familyName);
+  const full = collapse(rawName);
+
+  if (given && family && given.toLowerCase() === family.toLowerCase()) {
+    return given;
+  }
+
+  const candidate = full || collapse(`${given} ${family}`);
+  if (!candidate) return "";
+
+  const words = candidate.split(" ");
+  if (words.length >= 2 && words.length % 2 === 0) {
+    const mid = words.length / 2;
+    const firstHalf = words.slice(0, mid).join(" ");
+    const secondHalf = words.slice(mid).join(" ");
+    if (firstHalf.toLowerCase() === secondHalf.toLowerCase()) {
+      return firstHalf;
+    }
+  }
+
+  return candidate;
+}
+
 export function slugifyOrgName(raw: string): string {
   return raw
     .trim()
