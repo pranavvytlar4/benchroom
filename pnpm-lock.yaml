@@ -217,7 +217,10 @@ importers:
         version: 16.5.1(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-auth:
         specifier: 5.0.0-beta.32
-        version: 5.0.0-beta.32(next@16.5.1(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 5.0.0-beta.32(next@16.5.1(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nodemailer@10.6.6)(react@19.3.1)
+      nodemailer:
+        specifier: ^10.6.6
+        version: 10.6.6
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -243,6 +246,9 @@ importers:
       '@types/node':
         specifier: ^20
         version: 20.19.43
+      '@types/nodemailer':
+        specifier: ^8.0.2
+        version: 8.0.2
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
@@ -1358,6 +1364,9 @@ packages:
 
   '@types/node@20.19.43':
     resolution: {integrity: sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA==}
+
+  '@types/nodemailer@8.0.2':
+    resolution: {integrity: sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA==}
 
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
@@ -2824,6 +2833,10 @@ packages:
     resolution: {integrity: sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==}
     engines: {node: '>=18'}
 
+  nodemailer@10.6.6:
+    resolution: {integrity: sha512-ExGtgSByaI7csV6iLLlyFGMRo8c9xvVR+p8zvnguI4/ndjIHpAiSlA3mK7G6GGzl6IkCUvdt2ibUnf4SBDOHoA==}
+    engines: {node: '>=20.0.0'}
+
   oauth4webapi@3.8.9:
     resolution: {integrity: sha512-gyn4jpaxyYFm1epl3mwqc1sFShLjT9eq/63JW+Nvk286Lz6FC72pVv/SyhJHxo+sQiHEcjIHs4TtFKX/+Md07A==}
 
@@ -3488,13 +3501,15 @@ snapshots:
 
   '@alloc/quick-lru@5.3.0': {}
 
-  '@auth/core@0.41.3':
+  '@auth/core@0.41.3(nodemailer@10.6.6)':
     dependencies:
       '@panva/hkdf': 1.2.1
       jose: 6.3.1
       oauth4webapi: 3.8.9
       preact: 10.24.3
       preact-render-to-string: 6.5.11(preact@10.24.3)
+    optionalDependencies:
+      nodemailer: 10.6.6
 
   '@babel/code-frame@7.29.17':
     dependencies:
@@ -4344,6 +4359,10 @@ snapshots:
   '@types/node@20.19.43':
     dependencies:
       undici-types: 6.21.0
+
+  '@types/nodemailer@8.0.2':
+    dependencies:
+      '@types/node': 20.19.43
 
   '@types/pg@8.23.1':
     dependencies:
@@ -5896,11 +5915,13 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  next-auth@5.0.0-beta.32(next@16.5.1(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
+  next-auth@5.0.0-beta.32(next@16.5.1(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nodemailer@10.6.6)(react@19.3.1):
     dependencies:
-      '@auth/core': 0.41.3
+      '@auth/core': 0.41.3(nodemailer@10.6.6)
       next: 16.5.1(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
+    optionalDependencies:
+      nodemailer: 10.6.6
 
   next@16.5.1(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
@@ -5937,6 +5958,8 @@ snapshots:
       semver: 6.3.2
 
   node-releases@2.0.69: {}
+
+  nodemailer@10.6.6: {}
 
   oauth4webapi@3.8.9: {}
 

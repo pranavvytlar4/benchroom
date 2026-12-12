@@ -7,6 +7,7 @@ import {
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { normalizeRollNumber, normalizeUsername } from "@/lib/validators";
+import { getAppBaseUrl, sendTeamInviteEmail } from "@/server/email";
 import { AppError, handleApiError } from "@/server/errors";
 import { createNotifications } from "@/server/notifications";
 import {
@@ -18,6 +19,7 @@ import {
 const inviteTeammateSchema = z.object({
   userId: z.string().optional(),
   query: z.string().trim().optional(),
+  email: z.string().trim().email().optional(),
 });
 
 export async function POST(
@@ -32,7 +34,10 @@ export async function POST(
     const prisma = getPrisma();
     const project = await prisma.project.findFirst({
       where: { id, archivedAt: null },
-      include: { members: true },
+      include: {
+        members: true,
+        organization: { select: { name: true } },
+      },
     });
     if (!project) throw new AppError(404, "Project not found.");
 
@@ -65,6 +70,7 @@ export async function POST(
     }
 
     const memberScopeWhere = buildMembershipScopeWhere(scope);
+    const rawLookup = body.email?.trim() || body.query?.trim() || "";
     let targetMembership = null;
     if (body.userId) {
       targetMembership = await prisma.membership.findFirst({
@@ -77,11 +83,14 @@ export async function POST(
             },
           ],
         },
-        include: { user: { select: { id: true, name: true, username: true } } },
+        include: {
+          user: { select: { id: true, name: true, username: true, email: true } },
+        },
       });
-    } else if (body.query) {
-      const normalizedUser = normalizeUsername(body.query);
-      const normalizedRoll = normalizeRollNumber(body.query);
+    } else if (rawLookup) {
+      const normalizedUser = normalizeUsername(rawLookup.replace(/^@/, ""));
+      const normalizedRoll = normalizeRollNumber(rawLookup);
+      const normalizedEmail = rawLookup.toLowerCase();
       targetMembership = await prisma.membership.findFirst({
         where: {
           AND: [
@@ -91,18 +100,21 @@ export async function POST(
               OR: [
                 { rollNumber: normalizedRoll },
                 { user: { username: normalizedUser } },
+                { user: { email: { equals: normalizedEmail, mode: "insensitive" } } },
               ],
             },
           ],
         },
-        include: { user: { select: { id: true, name: true, username: true } } },
+        include: {
+          user: { select: { id: true, name: true, username: true, email: true } },
+        },
       });
     }
 
     if (!targetMembership) {
       throw new AppError(
         404,
-        "No active organization member found matching that username or roll number."
+        "No active section/organization member found matching that username, roll number, or email."
       );
     }
 
@@ -146,7 +158,20 @@ export async function POST(
       linkUrl: `/projects/${project.id}/team`,
     });
 
-    return NextResponse.json({ member: memberRecord }, { status: 201 });
+    const emailDelivery = await sendTeamInviteEmail({
+      to: targetMembership.user.email,
+      recipientName: targetMembership.user.name,
+      organizationName: project.organization.name,
+      projectTitle: project.title,
+      projectDomain: project.domain,
+      inviterName: user.name || user.username || user.email,
+      acceptUrl: `${getAppBaseUrl()}/projects/${project.id}/team`,
+    });
+
+    return NextResponse.json(
+      { member: memberRecord, emailDelivery },
+      { status: 201 }
+    );
   } catch (err) {
     return handleApiError(err);
   }

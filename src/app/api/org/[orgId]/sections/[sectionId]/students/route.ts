@@ -6,7 +6,13 @@ import { hasScopedPermission, type ScopeHierarchy } from "@/lib/rbac";
 import { generateRandomToken } from "@/lib/tokens";
 import { isEmailAllowedForOrg } from "@/lib/validators";
 import { parseOrgSettings } from "@/server/active-context";
-import { sendInviteEmail } from "@/server/email";
+import {
+  getAppBaseUrl,
+  sendInviteEmail,
+  sendSectionAddedEmail,
+  summarizeEmailDeliveries,
+  type EmailSendResult,
+} from "@/server/email";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
@@ -296,14 +302,9 @@ export async function POST(
     const pendingEmails: string[] = [];
     const enrolledImmediately: string[] = [];
     const alreadyInSection: string[] = [];
+    const deliveryResults: EmailSendResult[] = [];
 
-    const appBaseUrl =
-      process.env.AUTH_URL?.trim() ||
-      process.env.NEXTAUTH_URL?.trim() ||
-      process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-      (process.env.VERCEL_PROJECT_PRODUCTION_URL
-        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-        : "http://localhost:3000");
+    const appBaseUrl = getAppBaseUrl();
     const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
 
     for (const email of parsed.validEmails) {
@@ -444,6 +445,15 @@ export async function POST(
         });
 
         enrolledImmediately.push(email);
+        const addedDelivery = await sendSectionAddedEmail({
+          to: existingUser.email,
+          studentName: existingUser.name,
+          organizationName: sectionMeta.organizationName,
+          sectionPath: sectionMeta.pathLabel,
+          openUrl: `${appBaseUrl}/subjects?sectionId=${sectionId}`,
+          addedByName: member.name || member.email,
+        });
+        deliveryResults.push(addedDelivery);
         continue;
       }
 
@@ -460,6 +470,15 @@ export async function POST(
       });
 
       const token = generateRandomToken(20);
+      const delivery = await sendInviteEmail({
+        to: email,
+        organizationName: `${sectionMeta.organizationName} (${sectionMeta.pathLabel})`,
+        roleName: studentRole.name,
+        joinUrl: `${appBaseUrl}/join/${token}`,
+        invitedByName: member.name || member.email,
+      });
+      deliveryResults.push(delivery);
+
       await prisma.emailInvite.create({
         data: {
           organizationId: orgId,
@@ -468,18 +487,11 @@ export async function POST(
           scopeType: "SECTION",
           scopeId: sectionId,
           token,
-          status: "PENDING",
+          status: delivery.ok ? "PENDING" : "FAILED",
           expiresAt,
+          errorMessage: delivery.error ?? null,
           invitedById: member.userId,
         },
-      });
-
-      await sendInviteEmail({
-        to: email,
-        organizationName: `${sectionMeta.organizationName} (${sectionMeta.pathLabel})`,
-        roleName: studentRole.name,
-        joinUrl: `${appBaseUrl}/join/${token}`,
-        invitedByName: member.name,
       });
 
       pendingEmails.push(email);
@@ -508,6 +520,7 @@ export async function POST(
         invalidEntries: parsed.invalidEntries,
         skippedDomain,
         skippedStaff,
+        emailDelivery: summarizeEmailDeliveries(deliveryResults),
       },
       { status: 201 }
     );

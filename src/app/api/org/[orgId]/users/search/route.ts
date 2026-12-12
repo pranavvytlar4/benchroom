@@ -41,6 +41,7 @@ export async function GET(
                   OR: [
                     { rollNumber: { contains: q, mode: "insensitive" } },
                     { user: { username: { contains: q, mode: "insensitive" } } },
+                    { user: { email: { contains: q, mode: "insensitive" } } },
                     { user: { name: { contains: q, mode: "insensitive" } } },
                   ],
                 }
@@ -76,6 +77,7 @@ export async function GET(
             id: true,
             name: true,
             username: true,
+            email: true,
             photoUrl: true,
           },
         },

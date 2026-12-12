@@ -295,8 +295,15 @@ export function MembersManager({
       );
       setEmailInvites((prev) => [...added, ...prev]);
       setRawEmails("");
+      const delivery = json.summary?.emailDelivery;
+      const deliveryNote =
+        delivery?.provider === "dev-preview"
+          ? " — saved pending invites (configure SMTP or Resend env vars to send real emails)"
+          : delivery?.sentCount > 0
+            ? ` — delivered via ${String(delivery.provider).toUpperCase()}`
+            : "";
       setMessage(
-        `Processed ${added.length} invites (${json.summary?.sentCount ?? 0} pending, ${json.summary?.failedCount ?? 0} failed).`
+        `Processed ${added.length} invites (${json.summary?.sentCount ?? 0} pending, ${json.summary?.failedCount ?? 0} failed)${deliveryNote}.`
       );
     } finally {
       setSendingBatch(false);

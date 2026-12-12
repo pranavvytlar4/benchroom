@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import { generateRandomToken } from "@/lib/tokens";
-import { sendInviteEmail } from "@/server/email";
+import { getAppBaseUrl, sendInviteEmail } from "@/server/email";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
@@ -70,9 +70,7 @@ export async function POST(
     }
 
     const token = generateRandomToken(20);
-    const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
-      "http://localhost:3000";
+    const baseUrl = getAppBaseUrl();
     const joinUrl = `${baseUrl}/join/${token}`;
 
     const delivery = await sendInviteEmail({
@@ -93,7 +91,7 @@ export async function POST(
       },
     });
 
-    return NextResponse.json({ emailInvite: updated });
+    return NextResponse.json({ emailInvite: updated, emailDelivery: delivery });
   } catch (err) {
     return handleApiError(err);
   }

@@ -51,6 +51,13 @@ interface AddResultSummary {
   invalidEntries: string[];
   skippedDomain: string[];
   skippedStaff: string[];
+  emailDelivery?: {
+    sentCount: number;
+    previewCount: number;
+    failedCount: number;
+    provider: "resend" | "smtp" | "dev-preview";
+    firstError?: string;
+  };
 }
 
 interface SectionStudentsModalProps {
@@ -163,6 +170,7 @@ export function SectionStudentsModal({
         invalidEntries: json.invalidEntries ?? [],
         skippedDomain: json.skippedDomain ?? [],
         skippedStaff: json.skippedStaff ?? [],
+        emailDelivery: json.emailDelivery,
       });
       setRawEmails("");
       await refreshSectionStudents();
@@ -300,6 +308,23 @@ export function SectionStudentsModal({
                   {summary.pendingEmails.join(", ")} (auto-joins on Google login)
                 </p>
               )}
+              {summary.emailDelivery && summary.emailDelivery.sentCount > 0 && (
+                <p>
+                  <strong>Emails sent ({summary.emailDelivery.sentCount}):</strong>{" "}
+                  Delivered via {summary.emailDelivery.provider.toUpperCase()}.
+                </p>
+              )}
+              {summary.emailDelivery && summary.emailDelivery.previewCount > 0 && (
+                <p className="text-amber-700 dark:text-amber-300">
+                  Saved in allowlist without live email ({summary.emailDelivery.previewCount}) — configure SMTP or Resend env vars to send real emails.
+                </p>
+              )}
+              {summary.emailDelivery && summary.emailDelivery.failedCount > 0 && (
+                <p className="text-rose-700 dark:text-rose-300">
+                  Email delivery failed ({summary.emailDelivery.failedCount}):{" "}
+                  {summary.emailDelivery.firstError ?? "Check SMTP/Resend settings"}
+                </p>
+              )}
               {summary.alreadyInSection.length > 0 && (
                 <p className="text-ink-muted">
                   Already in section: {summary.alreadyInSection.join(", ")}
@@ -378,6 +403,11 @@ export function SectionStudentsModal({
                       >
                         <span className="truncate font-mono text-[11px] text-ink">
                           {inv.email}
+                          {inv.status === "FAILED" && (
+                            <span className="ml-1.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] text-rose-400">
+                              Email failed
+                            </span>
+                          )}
                         </span>
                         <button
                           type="button"

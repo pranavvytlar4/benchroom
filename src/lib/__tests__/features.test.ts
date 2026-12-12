@@ -14,6 +14,13 @@ import {
   sanitizeFileName,
   validateContentUpload,
 } from "@/lib/upload-rules";
+import {
+  getActiveEmailProvider,
+  sendInviteEmail,
+  sendSectionAddedEmail,
+  sendTeamInviteEmail,
+  summarizeEmailDeliveries,
+} from "@/server/email";
 
 describe("Security tokens, passwords, and rate limiting", () => {
   it("generates unique non-sequential tokens and verifies scrypt password hashes", () => {
@@ -125,5 +132,65 @@ describe("Bulk email parser, file validation, GitHub URLs, and ICS export", () =
     });
     expect(gcal).toContain("https://calendar.google.com/calendar/render?");
     expect(gcal).toContain("text=Data+Structures+Exam");
+  });
+
+  it("handles invite, section, and team email helpers and summarizes delivery counts", async () => {
+    const origResend = process.env.RESEND_API_KEY;
+    const origUser = process.env.SMTP_USER;
+    const origPass = process.env.SMTP_PASS;
+    delete process.env.RESEND_API_KEY;
+    delete process.env.SMTP_USER;
+    delete process.env.SMTP_PASS;
+
+    try {
+      expect(getActiveEmailProvider()).toBe("dev-preview");
+      const [invRes, secRes, teamRes] = await Promise.all([
+        sendInviteEmail({
+          to: "student@example.com",
+          organizationName: "CMR Tech",
+          roleName: "Student",
+          joinUrl: "https://example.com/join/abc",
+          invitedByName: "Admin",
+        }),
+        sendSectionAddedEmail({
+          to: "student@example.com",
+          studentName: "Pranav",
+          organizationName: "CMR Tech",
+          sectionPath: "R25 → CSM → A",
+          openUrl: "https://example.com/subjects",
+          addedByName: "HOD",
+        }),
+        sendTeamInviteEmail({
+          to: "mate@example.com",
+          recipientName: "Teammate",
+          organizationName: "CMR Tech",
+          projectTitle: "AI Lab Hub",
+          projectDomain: "AI / ML",
+          inviterName: "Lead",
+          acceptUrl: "https://example.com/projects/1/team",
+        }),
+      ]);
+
+      expect(invRes).toEqual({ ok: true, provider: "dev-preview" });
+      expect(secRes).toEqual({ ok: true, provider: "dev-preview" });
+      expect(teamRes).toEqual({ ok: true, provider: "dev-preview" });
+
+      expect(
+        summarizeEmailDeliveries([
+          { ok: true, provider: "smtp" },
+          { ok: false, provider: "smtp", error: "550 Bad recipient" },
+        ])
+      ).toEqual({
+        sentCount: 1,
+        previewCount: 0,
+        failedCount: 1,
+        provider: "smtp",
+        firstError: "550 Bad recipient",
+      });
+    } finally {
+      if (origResend !== undefined) process.env.RESEND_API_KEY = origResend;
+      if (origUser !== undefined) process.env.SMTP_USER = origUser;
+      if (origPass !== undefined) process.env.SMTP_PASS = origPass;
+    }
   });
 });

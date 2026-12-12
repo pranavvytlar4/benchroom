@@ -36,7 +36,12 @@ interface ReviewCommentRow {
 }
 
 interface SearchUserCandidate {
-  user: { id: string; name: string; username: string | null };
+  user: {
+    id: string;
+    name: string;
+    username: string | null;
+    email?: string | null;
+  };
   rollNumber: string | null;
   role: { name: string };
 }
@@ -167,7 +172,22 @@ export function ProjectDetailClient({
     setInviteQuery("");
     setSearchQuery("");
     setCandidates([]);
-    setMessage("Teammate invited!");
+    if (
+      json.emailDelivery?.ok &&
+      json.emailDelivery?.provider !== "dev-preview"
+    ) {
+      setMessage(
+        `Teammate invited and email sent via ${String(json.emailDelivery.provider).toUpperCase()}!`
+      );
+    } else if (json.emailDelivery && !json.emailDelivery.ok) {
+      setMessage(
+        `Teammate invited (in-app notification sent, email delivery failed: ${json.emailDelivery.error ?? "check mail config"}).`
+      );
+    } else {
+      setMessage(
+        "Teammate invited! Configure SMTP or Resend env vars to also deliver emails."
+      );
+    }
     router.refresh();
     setMembers((prev) => [
       ...prev.filter((m) => m.id !== json.member.id),
@@ -519,7 +539,7 @@ export function ProjectDetailClient({
           {isLead && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <h2 className="text-base font-semibold">
-                Invite Teammates by Username or Roll Number
+                Invite Teammates by Name, Username, Roll Number, or Email
               </h2>
               <div className="flex flex-wrap gap-2">
                 <div className="relative flex-1 min-w-[220px]">
@@ -527,7 +547,7 @@ export function ProjectDetailClient({
                   <input
                     value={searchQuery}
                     onChange={(e) => void handleSearchUsers(e.target.value)}
-                    placeholder="Search org students by @username or roll number..."
+                    placeholder="Search students by name, @username, roll number, or email..."
                     className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
                   />
                 </div>
@@ -535,7 +555,7 @@ export function ProjectDetailClient({
                   <input
                     value={inviteQuery}
                     onChange={(e) => setInviteQuery(e.target.value)}
-                    placeholder="Exact username / roll"
+                    placeholder="Username, roll, or email"
                     className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
                   />
                   <button
@@ -563,6 +583,7 @@ export function ProjectDetailClient({
                         <span className="font-mono text-slate-500">
                           @{c.user.username}
                           {c.rollNumber ? ` · ${c.rollNumber}` : ""}
+                          {c.user.email ? ` · ${c.user.email}` : ""}
                         </span>
                       </div>
                       <button

@@ -4,7 +4,12 @@ import { parseBulkEmails } from "@/lib/email-parser";
 import { getPrisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { generateRandomToken } from "@/lib/tokens";
-import { sendInviteEmail } from "@/server/email";
+import {
+  getAppBaseUrl,
+  sendInviteEmail,
+  summarizeEmailDeliveries,
+  type EmailSendResult,
+} from "@/server/email";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
@@ -102,14 +107,13 @@ export async function POST(
     ]);
     if (!role) throw new AppError(404, "Selected role not found.");
 
-    const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
-      "http://localhost:3000";
+    const baseUrl = getAppBaseUrl();
     const expiresAt = new Date(
       Date.now() + body.expiresInDays * 24 * 60 * 60 * 1000
     );
 
     const createdInvites = [];
+    const deliveries: EmailSendResult[] = [];
     for (const email of parsed.validEmails) {
       const token = generateRandomToken(20);
       const rolePath = role.name.toLowerCase().includes("faculty")
@@ -129,6 +133,7 @@ export async function POST(
         joinUrl,
         invitedByName: actorCtx.name || actorCtx.email,
       });
+      deliveries.push(delivery);
 
       const record = await prisma.emailInvite.create({
         data: {
@@ -170,6 +175,7 @@ export async function POST(
           failedCount: createdInvites.filter((i) => i.status === "FAILED").length,
           duplicateCount: parsed.duplicateCount,
           invalidEntries: parsed.invalidEntries,
+          emailDelivery: summarizeEmailDeliveries(deliveries),
         },
       },
       { status: 201 }
