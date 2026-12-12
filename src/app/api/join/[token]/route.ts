@@ -130,12 +130,24 @@ export async function POST(
       throw new AppError(404, "Invite link is invalid.");
     }
 
+    const prisma = getPrisma();
+    const dbUser = await prisma.user.findUnique({
+      where: { id: sessionUser.id },
+    });
+    if (!dbUser) {
+      throw new AppError(
+        401,
+        "Your previous session expired or was reset. Please refresh the page and sign in with Google again.",
+        "SESSION_USER_MISSING"
+      );
+    }
+
     const now = new Date();
     const org = found.invite.organization;
     const settings = parseOrgSettings(org.settings);
 
     if (
-      !isEmailAllowedForOrg(sessionUser.email, settings.allowedEmailDomains)
+      !isEmailAllowedForOrg(dbUser.email, settings.allowedEmailDomains)
     ) {
       throw new AppError(
         403,
@@ -145,12 +157,42 @@ export async function POST(
 
     if (
       found.invite.role.name === "Owner" &&
-      !isPlatformOwnerEmail(sessionUser.email)
+      !isPlatformOwnerEmail(dbUser.email)
     ) {
       throw new AppError(
         403,
         `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
       );
+    }
+
+    if (
+      found.kind === "email" &&
+      found.invite.email.toLowerCase() !== dbUser.email.toLowerCase()
+    ) {
+      throw new AppError(
+        403,
+        `This invitation was sent to ${found.invite.email}. Please sign in with that Google account.`
+      );
+    }
+
+    const existingMembership = await prisma.membership.findUnique({
+      where: {
+        userId_organizationId: {
+          userId: dbUser.id,
+          organizationId: org.id,
+        },
+      },
+      select: { status: true },
+    });
+
+    if (existingMembership?.status === "ACTIVE") {
+      await setActiveOrgCookie(org.id);
+      return NextResponse.json({
+        ok: true,
+        alreadyMember: true,
+        organizationId: org.id,
+        redirectTo: "/dashboard",
+      });
     }
 
     if (found.kind === "link") {
@@ -170,42 +212,15 @@ export async function POST(
       if (emailInv.expiresAt < now) {
         throw new AppError(410, "This email invitation has expired.");
       }
-      if (
-        emailInv.email.toLowerCase() !== sessionUser.email.toLowerCase()
-      ) {
-        throw new AppError(
-          403,
-          `This invitation was sent to ${emailInv.email}. Please sign in with that Google account.`
-        );
-      }
     }
 
-    const prisma = getPrisma();
-    const existingMembership = await prisma.membership.findUnique({
-      where: {
-        userId_organizationId: {
-          userId: sessionUser.id,
-          organizationId: org.id,
-        },
-      },
-      select: { status: true },
-    });
-
-    if (existingMembership?.status === "ACTIVE") {
-      await setActiveOrgCookie(org.id);
-      return NextResponse.json({
-        ok: true,
-        alreadyMember: true,
-        organizationId: org.id,
-        redirectTo: "/dashboard",
-      });
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      throw new AppError(400, "Invalid JSON payload.");
     }
-
-    const body = acceptInviteSchema.parse(await request.json());
-
-    const dbUser = await prisma.user.findUniqueOrThrow({
-      where: { id: sessionUser.id },
-    });
+    const body = acceptInviteSchema.parse(rawBody);
 
     const resolvedUsername = dbUser.username
       ? dbUser.username
@@ -256,10 +271,68 @@ export async function POST(
       }
     }
 
-    const sectionId =
-      found.invite.scopeType === "SECTION" ? found.invite.scopeId : null;
+    let sectionId: string | null = null;
+    if (found.invite.scopeType === "SECTION" && found.invite.scopeId) {
+      const targetSection = await prisma.section.findFirst({
+        where: {
+          id: found.invite.scopeId,
+          archivedAt: null,
+          year: {
+            archivedAt: null,
+            batch: {
+              archivedAt: null,
+              department: {
+                archivedAt: null,
+                regulation: {
+                  archivedAt: null,
+                  organizationId: org.id,
+                },
+              },
+            },
+          },
+        },
+        select: { id: true },
+      });
+      if (!targetSection) {
+        throw new AppError(
+          400,
+          "The target section for this invitation no longer exists or was archived."
+        );
+      }
+      sectionId = targetSection.id;
+    }
 
     await prisma.$transaction(async (tx) => {
+      if (found.kind === "email") {
+        const claimed = await tx.emailInvite.updateMany({
+          where: { id: found.invite.id, status: "PENDING" },
+          data: { status: "ACCEPTED" },
+        });
+        if (claimed.count === 0) {
+          throw new AppError(400, "This email invitation is no longer active.");
+        }
+      } else if (found.invite.maxUses !== null) {
+        const updatedLink = await tx.inviteLink.updateMany({
+          where: {
+            id: found.invite.id,
+            active: true,
+            usedCount: { lt: found.invite.maxUses },
+          },
+          data: { usedCount: { increment: 1 } },
+        });
+        if (updatedLink.count === 0) {
+          throw new AppError(
+            410,
+            "This invite link has reached its usage limit."
+          );
+        }
+      } else {
+        await tx.inviteLink.update({
+          where: { id: found.invite.id },
+          data: { usedCount: { increment: 1 } },
+        });
+      }
+
       await tx.user.update({
         where: { id: dbUser.id },
         data: {
@@ -314,18 +387,6 @@ export async function POST(
             membershipId: membership.id,
             sectionId,
           },
-        });
-      }
-
-      if (found.kind === "link") {
-        await tx.inviteLink.update({
-          where: { id: found.invite.id },
-          data: { usedCount: { increment: 1 } },
-        });
-      } else {
-        await tx.emailInvite.update({
-          where: { id: found.invite.id },
-          data: { status: "ACCEPTED" },
         });
       }
     });

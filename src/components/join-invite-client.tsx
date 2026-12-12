@@ -45,19 +45,28 @@ export function JoinInviteClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name,
-          ...(needsUsername ? { username } : {}),
+          ...(needsUsername ? { name, username } : {}),
           rollNumber: isStudent ? rollNumber : "",
           employeeId: isFaculty ? employeeId : "",
         }),
       });
-      const json = await res.json();
+      let json: { error?: string; redirectTo?: string } = {};
+      try {
+        json = (await res.json()) as { error?: string; redirectTo?: string };
+      } catch {
+        json = {};
+      }
       if (!res.ok) {
         setError(json.error || "Unable to accept invitation.");
+        if (res.status === 401) {
+          router.refresh();
+        }
         return;
       }
       router.push(json.redirectTo || "/dashboard");
       router.refresh();
+    } catch {
+      setError("Network error while accepting invitation. Please try again.");
     } finally {
       setSubmitting(false);
     }

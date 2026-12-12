@@ -37,7 +37,7 @@ export async function GET() {
   try {
     const user = await requireAuthenticatedUser();
     const prisma = getPrisma();
-    const profile = await prisma.user.findUniqueOrThrow({
+    const profile = await prisma.user.findUnique({
       where: { id: user.id },
       select: {
         id: true,
@@ -55,6 +55,9 @@ export async function GET() {
         privacySettings: true,
       },
     });
+    if (!profile) {
+      throw new AppError(401, "Your session has expired. Please sign in again.");
+    }
     return NextResponse.json({ profile });
   } catch (err) {
     return handleApiError(err);
@@ -66,6 +69,14 @@ export async function PATCH(request: Request) {
     const user = await requireAuthenticatedUser();
     const body = updateProfileSchema.parse(await request.json());
     const prisma = getPrisma();
+    const existing = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new AppError(401, "Your session has expired. Please sign in again.");
+    }
+
     let normalizedUsername: string | undefined;
 
     if (body.username !== undefined) {

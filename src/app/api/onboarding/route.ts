@@ -46,6 +46,17 @@ export async function POST(request: Request) {
   const normalizedUsername = normalizeUsername(data.username);
 
   try {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true },
+    });
+    if (!dbUser) {
+      return NextResponse.json(
+        { error: "Your session has expired. Please sign in again." },
+        { status: 401 }
+      );
+    }
+
     const existingUsername = await prisma.user.findUnique({
       where: { username: normalizedUsername },
       select: { id: true },

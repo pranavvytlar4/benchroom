@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { DEFAULT_ROLES, isPlatformOwnerEmail } from "@/lib/rbac";
 import { slugifyOrgName } from "@/lib/validators";
+import { AppError } from "@/server/errors";
 import { ensureSemestersForYear } from "@/server/semesters";
 
 type TxClient = Prisma.TransactionClient;
@@ -79,10 +80,16 @@ export async function createOrganizationWithInitialTree(
   tx: TxClient,
   input: CreateOrganizationTreeInput
 ) {
-  const creator = await tx.user.findUniqueOrThrow({
+  const creator = await tx.user.findUnique({
     where: { id: input.ownerId },
     select: { email: true },
   });
+  if (!creator) {
+    throw new AppError(
+      401,
+      "Authenticated user account not found. Please sign in again."
+    );
+  }
 
   const baseSlug = slugifyOrgName(input.name) || "college";
   let slug = baseSlug;

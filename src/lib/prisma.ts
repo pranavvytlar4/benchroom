@@ -24,11 +24,14 @@ function buildPoolConfig(rawUrl: string): PoolConfig {
     parsed.searchParams.delete("sslmode");
   }
 
+  const isServerless = Boolean(process.env.VERCEL);
+
   return {
     connectionString: parsed.toString(),
-    max: 10,
-    idleTimeoutMillis: 30_000,
+    max: isServerless ? 3 : 10,
+    idleTimeoutMillis: isServerless ? 5_000 : 30_000,
     connectionTimeoutMillis: 10_000,
+    allowExitOnIdle: isServerless,
     ...(needsSsl
       ? { ssl: { rejectUnauthorized: sslMode === "verify-full" } }
       : {}),

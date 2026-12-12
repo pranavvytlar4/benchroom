@@ -1,10 +1,13 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { sanitizeFileName } from "@/lib/upload-rules";
 import { signLocalStoragePayload } from "@/lib/tokens";
 
-const LOCAL_UPLOAD_DIR = path.join(process.cwd(), ".uploads");
+const LOCAL_UPLOAD_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "benchroom-uploads")
+  : path.join(process.cwd(), ".uploads");
 
 function hasS3Config(): boolean {
   return Boolean(
