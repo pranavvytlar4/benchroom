@@ -5,17 +5,26 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Archive,
+  ClipboardCheck,
+  ClipboardPaste,
   Copy,
   Edit3,
   FolderPlus,
   MailPlus,
   RotateCcw,
   Users,
+  X,
 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { SectionStudentsModal } from "@/components/section-students-modal";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { getDefaultSemestersForYear } from "@/lib/semesters";
+import {
+  suggestCopyLabel,
+  suggestNextSectionName,
+  type StructureCopySourceType,
+  type StructureCopyTargetType,
+} from "@/lib/structure-copy";
 
 interface SemesterNode {
   id: string;
@@ -103,7 +112,37 @@ export function StructureBrowser({
   const [includeArchived, setIncludeArchived] = useState(false);
   const [newRegName, setNewRegName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copiedNode, setCopiedNode] = useState<
+    | { type: "REGULATION"; id: string; label: string; detail: string }
+    | {
+        type: "DEPARTMENT";
+        id: string;
+        label: string;
+        code: string;
+        name: string;
+        detail: string;
+      }
+    | { type: "BATCH"; id: string; label: string; detail: string }
+    | {
+        type: "YEAR";
+        id: string;
+        label: string;
+        yearNumber: number;
+        detail: string;
+      }
+    | { type: "SEMESTER"; id: string; label: string; detail: string }
+    | {
+        type: "SECTION";
+        id: string;
+        label: string;
+        name: string;
+        deptCode: string;
+        detail: string;
+      }
+    | null
+  >(null);
   const [managingSection, setManagingSection] = useState<{
     id: string;
     label: string;
@@ -191,38 +230,186 @@ export function StructureBrowser({
     await refreshTree();
   }
 
-  async function copyRegulation(regId: string, sourceName: string) {
-    const targetName = await dialog.prompt({
-      title: `Copy "${sourceName}"`,
-      description:
-        "Duplicates all departments, batches, years, semesters, and sections into a new regulation.",
-      label: "Target regulation name",
-      defaultValue: "R26 Regulation",
-      placeholder: "e.g. R26 Regulation",
-      confirmLabel: "Copy Regulation",
-    });
-    if (!targetName?.trim()) return;
-
+  async function executePaste(payload: {
+    sourceType: StructureCopySourceType;
+    sourceId: string;
+    targetType: StructureCopyTargetType;
+    targetId: string;
+    targetName?: string;
+    targetCode?: string;
+    targetYearNumber?: number;
+  }) {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
-      const res = await fetch(
-        `/api/org/${organizationId}/regulations/${regId}/copy`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ targetName: targetName.trim() }),
-        }
-      );
+      const res = await fetch(`/api/org/${organizationId}/structure/copy`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Unable to copy regulation.");
+        setError(json.error || "Unable to paste structure item.");
         return;
       }
+      setNotice(json.summary?.description || "Pasted successfully.");
       await refreshTree();
     } finally {
       setBusy(false);
     }
+  }
+
+  async function pasteRegulationAtRoot() {
+    if (copiedNode?.type !== "REGULATION") return;
+    const defaultName = suggestCopyLabel(
+      copiedNode.label,
+      regulations.map((r) => r.name)
+    );
+    const targetName = await dialog.prompt({
+      title: `Paste Regulation "${copiedNode.label}"`,
+      description:
+        "Creates a new regulation with all departments, batches, years, semesters, sections, and subjects.",
+      label: "New regulation name",
+      defaultValue: defaultName,
+      placeholder: "e.g. R26 Regulation",
+      confirmLabel: "Paste Regulation",
+    });
+    if (!targetName?.trim()) return;
+    await executePaste({
+      sourceType: "REGULATION",
+      sourceId: copiedNode.id,
+      targetType: "ORGANIZATION",
+      targetId: organizationId,
+      targetName: targetName.trim(),
+    });
+  }
+
+  async function pasteDepartmentIntoRegulation(reg: RegulationNode) {
+    if (copiedNode?.type !== "DEPARTMENT") return;
+    const codeConflict = reg.departments.some(
+      (d) => d.code.toUpperCase() === copiedNode.code.toUpperCase()
+    );
+    if (!codeConflict) {
+      await executePaste({
+        sourceType: "DEPARTMENT",
+        sourceId: copiedNode.id,
+        targetType: "REGULATION",
+        targetId: reg.id,
+        targetCode: copiedNode.code,
+        targetName: copiedNode.name,
+      });
+      return;
+    }
+
+    const values = await dialog.formPrompt({
+      title: `Paste Department into ${reg.name}`,
+      description: `Code "${copiedNode.code}" already exists in ${reg.name}. Choose a new code and name for the copy.`,
+      confirmLabel: "Paste Department",
+      fields: [
+        {
+          name: "code",
+          label: "Department code",
+          defaultValue: suggestCopyLabel(
+            copiedNode.code,
+            reg.departments.map((d) => d.code),
+            "2"
+          ),
+          uppercase: true,
+        },
+        {
+          name: "name",
+          label: "Department name",
+          defaultValue: suggestCopyLabel(
+            copiedNode.name,
+            reg.departments.map((d) => d.name)
+          ),
+        },
+      ],
+    });
+    if (!values?.code?.trim() || !values?.name?.trim()) return;
+    await executePaste({
+      sourceType: "DEPARTMENT",
+      sourceId: copiedNode.id,
+      targetType: "REGULATION",
+      targetId: reg.id,
+      targetCode: values.code.trim(),
+      targetName: values.name.trim(),
+    });
+  }
+
+  async function pasteBatchIntoDepartment(dept: DepartmentNode) {
+    if (copiedNode?.type !== "BATCH") return;
+    const nameConflict = dept.batches.some(
+      (b) => b.name.toLowerCase() === copiedNode.label.toLowerCase()
+    );
+    if (!nameConflict) {
+      await executePaste({
+        sourceType: "BATCH",
+        sourceId: copiedNode.id,
+        targetType: "DEPARTMENT",
+        targetId: dept.id,
+        targetName: copiedNode.label,
+      });
+      return;
+    }
+
+    const targetName = await dialog.prompt({
+      title: `Paste Batch into ${dept.code}`,
+      description: `Batch "${copiedNode.label}" already exists in ${dept.code}. Enter a name for the pasted batch.`,
+      label: "New batch name",
+      defaultValue: suggestCopyLabel(
+        copiedNode.label,
+        dept.batches.map((b) => b.name)
+      ),
+      confirmLabel: "Paste Batch",
+    });
+    if (!targetName?.trim()) return;
+    await executePaste({
+      sourceType: "BATCH",
+      sourceId: copiedNode.id,
+      targetType: "DEPARTMENT",
+      targetId: dept.id,
+      targetName: targetName.trim(),
+    });
+  }
+
+  async function pasteSectionIntoYear(dept: DepartmentNode, yr: YearNode) {
+    if (copiedNode?.type !== "SECTION") return;
+    const conflict = yr.sections.some(
+      (s) => s.name.toUpperCase() === copiedNode.name.toUpperCase()
+    );
+    if (!conflict) {
+      await executePaste({
+        sourceType: "SECTION",
+        sourceId: copiedNode.id,
+        targetType: "YEAR",
+        targetId: yr.id,
+        targetName: copiedNode.name,
+      });
+      return;
+    }
+
+    const nextName = suggestNextSectionName(
+      copiedNode.name,
+      dept.code,
+      yr.sections.map((s) => s.name)
+    );
+    const chosen = await dialog.prompt({
+      title: `Paste Section into ${dept.code} · ${yr.label}`,
+      description: `Section "${copiedNode.name}" already exists in ${yr.label}. Enter a new section name.`,
+      label: "Section name",
+      defaultValue: nextName,
+      confirmLabel: "Paste Section",
+    });
+    if (!chosen?.trim()) return;
+    await executePaste({
+      sourceType: "SECTION",
+      sourceId: copiedNode.id,
+      targetType: "YEAR",
+      targetId: yr.id,
+      targetName: chosen.trim(),
+    });
   }
 
   return (
@@ -254,8 +441,22 @@ export function StructureBrowser({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-400">
           {error}
+        </div>
+      )}
+
+      {notice && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-400">
+          <span>{notice}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="opacity-70 hover:opacity-100"
+            aria-label="Dismiss notice"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
@@ -287,7 +488,43 @@ export function StructureBrowser({
             <FolderPlus className="h-4 w-4" />
             Add Regulation
           </button>
+          {copiedNode?.type === "REGULATION" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void pasteRegulationAtRoot()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/15 px-3.5 py-2 text-xs font-semibold text-accent transition hover:bg-accent/25 disabled:opacity-60"
+            >
+              <ClipboardPaste className="h-4 w-4" />
+              Paste Regulation
+            </button>
+          )}
         </form>
+      )}
+
+      {canManageStructure && copiedNode && (
+        <div className="sticky top-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-bg-elev/95 px-4 py-3 text-xs shadow-lg backdrop-blur">
+          <div className="flex flex-wrap items-center gap-2">
+            <ClipboardCheck className="h-4 w-4 shrink-0 text-accent" />
+            <span className="font-semibold text-ink">
+              Copied {copiedNode.type.toLowerCase()}:{" "}
+              <span className="text-accent">{copiedNode.label}</span>
+            </span>
+            <span className="text-ink-muted">· {copiedNode.detail}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-[11px] text-ink-muted sm:inline">
+              Click Paste on any compatible destination below
+            </span>
+            <button
+              type="button"
+              onClick={() => setCopiedNode(null)}
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-subtle px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-line-strong"
+            >
+              <X className="h-3 w-3" /> Clear
+            </button>
+          </div>
+        </div>
       )}
 
       <div className="space-y-4">
@@ -325,11 +562,36 @@ export function StructureBrowser({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => void copyRegulation(reg.id, reg.name)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                    onClick={() => {
+                      setError(null);
+                      setCopiedNode({
+                        type: "REGULATION",
+                        id: reg.id,
+                        label: reg.name,
+                        detail: `${reg.departments.length} department${reg.departments.length === 1 ? "" : "s"}`,
+                      });
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                      copiedNode?.type === "REGULATION" && copiedNode.id === reg.id
+                        ? "border-accent/50 bg-accent/15 text-accent"
+                        : "border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                    }`}
                   >
-                    <Copy className="h-3.5 w-3.5" /> Duplicate
+                    <Copy className="h-3.5 w-3.5" />
+                    {copiedNode?.type === "REGULATION" && copiedNode.id === reg.id
+                      ? "Copied"
+                      : "Copy"}
                   </button>
+                  {copiedNode?.type === "DEPARTMENT" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void pasteDepartmentIntoRegulation(reg)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-accent/25 disabled:opacity-60"
+                    >
+                      <ClipboardPaste className="h-3.5 w-3.5" /> Paste Dept
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={async () => {
@@ -415,7 +677,43 @@ export function StructureBrowser({
                     </Link>
 
                     {canManageStructure && (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setError(null);
+                            setCopiedNode({
+                              type: "DEPARTMENT",
+                              id: dept.id,
+                              label: dept.code,
+                              code: dept.code,
+                              name: dept.name,
+                              detail: `${dept.batches.length} batch${dept.batches.length === 1 ? "" : "es"}`,
+                            });
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+                            copiedNode?.type === "DEPARTMENT" &&
+                            copiedNode.id === dept.id
+                              ? "border-accent/50 bg-accent/15 text-accent"
+                              : "border-slate-200 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                          }`}
+                        >
+                          <Copy className="h-3 w-3" />
+                          {copiedNode?.type === "DEPARTMENT" &&
+                          copiedNode.id === dept.id
+                            ? "Copied"
+                            : "Copy"}
+                        </button>
+                        {copiedNode?.type === "BATCH" && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void pasteBatchIntoDepartment(dept)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent/15 px-2 py-1 text-[11px] font-semibold text-accent transition hover:bg-accent/25 disabled:opacity-60"
+                          >
+                            <ClipboardPaste className="h-3 w-3" /> Paste Batch
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={async () => {
@@ -491,7 +789,70 @@ export function StructureBrowser({
                           </Link>
 
                           {canManageStructure && (
-                            <div className="flex items-center gap-1">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setError(null);
+                                  const totalSections = batch.years.reduce(
+                                    (sum, y) => sum + y.sections.length,
+                                    0
+                                  );
+                                  setCopiedNode({
+                                    type: "BATCH",
+                                    id: batch.id,
+                                    label: batch.name,
+                                    detail: `${batch.years.length} years, ${totalSections} sections`,
+                                  });
+                                }}
+                                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium transition ${
+                                  copiedNode?.type === "BATCH" &&
+                                  copiedNode.id === batch.id
+                                    ? "border-accent/50 bg-accent/15 text-accent"
+                                    : "border-slate-200 bg-white hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900"
+                                }`}
+                              >
+                                <Copy className="h-3 w-3" />
+                                {copiedNode?.type === "BATCH" &&
+                                copiedNode.id === batch.id
+                                  ? "Copied"
+                                  : "Copy"}
+                              </button>
+                              {copiedNode?.type === "BATCH" &&
+                                copiedNode.id !== batch.id && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void executePaste({
+                                        sourceType: "BATCH",
+                                        sourceId: copiedNode.id,
+                                        targetType: "BATCH",
+                                        targetId: batch.id,
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent transition hover:bg-accent/25 disabled:opacity-60"
+                                  >
+                                    <ClipboardPaste className="h-3 w-3" /> Paste Structure
+                                  </button>
+                                )}
+                              {copiedNode?.type === "YEAR" && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void executePaste({
+                                      sourceType: "YEAR",
+                                      sourceId: copiedNode.id,
+                                      targetType: "BATCH",
+                                      targetId: batch.id,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent transition hover:bg-accent/25 disabled:opacity-60"
+                                >
+                                  <ClipboardPaste className="h-3 w-3" /> Paste Year
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={async () => {
@@ -586,7 +947,64 @@ export function StructureBrowser({
                                 </Link>
 
                                 {canManageStructure && (
-                                  <div className="flex items-center gap-1">
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setError(null);
+                                        setCopiedNode({
+                                          type: "YEAR",
+                                          id: yr.id,
+                                          label: `${dept.code} · ${yr.label}`,
+                                          yearNumber: yr.yearNumber,
+                                          detail: `${yr.sections.length} section${yr.sections.length === 1 ? "" : "s"}`,
+                                        });
+                                      }}
+                                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium transition ${
+                                        copiedNode?.type === "YEAR" &&
+                                        copiedNode.id === yr.id
+                                          ? "border-accent/50 bg-accent/15 text-accent"
+                                          : "border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
+                                      }`}
+                                    >
+                                      <Copy className="h-3 w-3" />
+                                      {copiedNode?.type === "YEAR" &&
+                                      copiedNode.id === yr.id
+                                        ? "Copied"
+                                        : "Copy"}
+                                    </button>
+                                    {copiedNode?.type === "YEAR" &&
+                                      copiedNode.id !== yr.id && (
+                                        <button
+                                          type="button"
+                                          disabled={busy}
+                                          onClick={() =>
+                                            void executePaste({
+                                              sourceType: "YEAR",
+                                              sourceId: copiedNode.id,
+                                              targetType: "YEAR",
+                                              targetId: yr.id,
+                                            })
+                                          }
+                                          className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent transition hover:bg-accent/25 disabled:opacity-60"
+                                        >
+                                          <ClipboardPaste className="h-3 w-3" />{" "}
+                                          Paste Sections
+                                        </button>
+                                      )}
+                                    {copiedNode?.type === "SECTION" && (
+                                      <button
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={() =>
+                                          void pasteSectionIntoYear(dept, yr)
+                                        }
+                                        className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent transition hover:bg-accent/25 disabled:opacity-60"
+                                      >
+                                        <ClipboardPaste className="h-3 w-3" />{" "}
+                                        Paste Section
+                                      </button>
+                                    )}
                                     <button
                                       type="button"
                                       onClick={async () => {
@@ -662,16 +1080,59 @@ export function StructureBrowser({
                                       </span>
                                     )}
                                     {canManageStructure && !sem.id.includes("-s") && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          void renameNode("semester", sem.id, sem.label)
-                                        }
-                                        title="Rename semester"
-                                        className="opacity-70 hover:opacity-100"
-                                      >
-                                        <Edit3 className="h-2.5 w-2.5" />
-                                      </button>
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setError(null);
+                                            setCopiedNode({
+                                              type: "SEMESTER",
+                                              id: sem.id,
+                                              label: `${dept.code} · ${sem.label}`,
+                                              detail: `${sem._count?.subjects ?? 0} subjects`,
+                                            });
+                                          }}
+                                          title="Copy semester subjects"
+                                          className={`transition ${
+                                            copiedNode?.type === "SEMESTER" &&
+                                            copiedNode.id === sem.id
+                                              ? "text-accent opacity-100"
+                                              : "opacity-70 hover:opacity-100"
+                                          }`}
+                                        >
+                                          <Copy className="h-2.5 w-2.5" />
+                                        </button>
+                                        {copiedNode?.type === "SEMESTER" &&
+                                          copiedNode.id !== sem.id && (
+                                            <button
+                                              type="button"
+                                              disabled={busy}
+                                              onClick={() =>
+                                                void executePaste({
+                                                  sourceType: "SEMESTER",
+                                                  sourceId: copiedNode.id,
+                                                  targetType: "SEMESTER",
+                                                  targetId: sem.id,
+                                                })
+                                              }
+                                              title="Paste subjects from copied semester"
+                                              className="inline-flex items-center gap-0.5 rounded bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-accent hover:bg-accent/30 disabled:opacity-60"
+                                            >
+                                              <ClipboardPaste className="h-2.5 w-2.5" />{" "}
+                                              Paste
+                                            </button>
+                                          )}
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            void renameNode("semester", sem.id, sem.label)
+                                          }
+                                          title="Rename semester"
+                                          className="opacity-70 hover:opacity-100"
+                                        >
+                                          <Edit3 className="h-2.5 w-2.5" />
+                                        </button>
+                                      </>
                                     )}
                                   </span>
                                 ))}
@@ -741,6 +1202,56 @@ export function StructureBrowser({
                                         <span>Students</span>
                                       </button>
                                     )}
+                                    {canManageStructure && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setError(null);
+                                          setCopiedNode({
+                                            type: "SECTION",
+                                            id: sec.id,
+                                            label: sec.name,
+                                            name: sec.name,
+                                            deptCode: dept.code,
+                                            detail: `${sec._count.subjects} subjects`,
+                                          });
+                                        }}
+                                        title="Copy section"
+                                        className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition ${
+                                          copiedNode?.type === "SECTION" &&
+                                          copiedNode.id === sec.id
+                                            ? "border-accent/50 bg-accent/15 text-accent"
+                                            : "border-line bg-bg-elev text-ink-muted hover:text-ink"
+                                        }`}
+                                      >
+                                        <Copy className="h-3 w-3" />
+                                        {copiedNode?.type === "SECTION" &&
+                                        copiedNode.id === sec.id
+                                          ? "Copied"
+                                          : "Copy"}
+                                      </button>
+                                    )}
+                                    {canManageStructure &&
+                                      copiedNode?.type === "SECTION" &&
+                                      copiedNode.id !== sec.id && (
+                                        <button
+                                          type="button"
+                                          disabled={busy}
+                                          onClick={() =>
+                                            void executePaste({
+                                              sourceType: "SECTION",
+                                              sourceId: copiedNode.id,
+                                              targetType: "SECTION",
+                                              targetId: sec.id,
+                                            })
+                                          }
+                                          title="Paste subjects from copied section"
+                                          className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent hover:bg-accent/25 disabled:opacity-60"
+                                        >
+                                          <ClipboardPaste className="h-3 w-3" />{" "}
+                                          Paste
+                                        </button>
+                                      )}
                                     {canManageStructure && (
                                       <button
                                         type="button"
