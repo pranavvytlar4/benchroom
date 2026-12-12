@@ -4,6 +4,7 @@ import { getEnvStatus } from "@/lib/env";
 import { getPrisma } from "@/lib/prisma";
 import {
   isEmailAllowedForOrg,
+  normalizeDisplayName,
   normalizeRollNumber,
   normalizeUsername,
   onboardingPayloadSchema,
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
         const updatedUser = await tx.user.update({
           where: { id: session.user.id },
           data: {
-            name: data.name,
+            name: normalizeDisplayName(data.name) || data.name,
             username: normalizedUsername,
             bio: data.bio || null,
             githubUrl: data.githubUrl || null,
@@ -301,7 +302,7 @@ export async function POST(request: Request) {
       await tx.user.update({
         where: { id: session.user.id },
         data: {
-          name: data.name,
+          name: normalizeDisplayName(data.name) || data.name,
           username: normalizedUsername,
           bio: data.bio || null,
           githubUrl: data.githubUrl || null,

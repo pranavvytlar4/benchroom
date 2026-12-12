@@ -5,6 +5,7 @@ import { getPrisma } from "@/lib/prisma";
 import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
 import {
   isEmailAllowedForOrg,
+  normalizeDisplayName,
   normalizeRollNumber,
   normalizeUsername,
   USERNAME_REGEX,
@@ -336,7 +337,9 @@ export async function POST(
       await tx.user.update({
         where: { id: dbUser.id },
         data: {
-          ...(body.name ? { name: body.name } : {}),
+          ...(body.name
+            ? { name: normalizeDisplayName(body.name) || body.name }
+            : {}),
           username: resolvedUsername,
           onboardingCompleted: true,
         },
