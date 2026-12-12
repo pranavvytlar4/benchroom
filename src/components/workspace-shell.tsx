@@ -28,7 +28,6 @@ export async function WorkspaceShell({
       organizations={ctx.user.memberships.map((m) => ({
         id: m.organization.id,
         name: m.organization.name,
-        roleName: m.role.name,
       }))}
       unreadNotifications={ctx.unreadNotifications}
       permissions={ctx.permissions}

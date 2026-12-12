@@ -31,7 +31,6 @@ import { playUiTick } from "@/lib/ui-sound";
 interface OrgOption {
   id: string;
   name: string;
-  roleName: string;
 }
 
 interface AppShellProps {
@@ -299,7 +298,7 @@ export function AppShell({
             >
               {organizations.map((org) => (
                 <option key={org.id} value={org.id}>
-                  {org.name} ({org.roleName})
+                  {org.name}
                 </option>
               ))}
             </StudioSelect>

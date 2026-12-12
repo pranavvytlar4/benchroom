@@ -35,7 +35,6 @@ async function PublicProfileContent({
         where: { status: "ACTIVE" },
         include: {
           organization: { select: { name: true } },
-          role: { select: { name: true } },
           section: {
             include: {
               year: {
@@ -184,7 +183,6 @@ async function PublicProfileContent({
                 <span className="font-semibold text-ink">
                   {m.organization.name}
                 </span>
-                <span className="text-ink-muted">· {m.role.name}</span>
                 {m.rollNumber && (
                   <span className="font-mono text-ink">({m.rollNumber})</span>
                 )}

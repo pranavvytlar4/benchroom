@@ -18,7 +18,6 @@ export async function GET(
           where: { status: "ACTIVE" },
           include: {
             organization: { select: { id: true, name: true, slug: true } },
-            role: { select: { name: true } },
             section: {
               include: {
                 year: {
@@ -79,7 +78,6 @@ export async function GET(
         phone: privacy.showPhone ? user.phone : null,
         organizations: user.memberships.map((m) => ({
           organizationName: m.organization.name,
-          roleName: m.role.name,
           rollNumber: m.rollNumber,
           section: m.section
             ? `${m.section.year.batch.department.regulation.name} → ${m.section.year.batch.department.code} → ${m.section.year.batch.name} → ${m.section.year.label} → ${m.section.name}`
