@@ -9,6 +9,7 @@ import {
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { formatSemesterLabel } from "@/server/semesters";
 
 async function SubjectDetailView({
   params,
@@ -28,6 +29,7 @@ async function SubjectDetailView({
             archivedAt: null,
           },
           include: {
+            semester: { select: { label: true } },
             section: {
               include: {
                 year: {
@@ -92,6 +94,11 @@ async function SubjectDetailView({
             <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-bold">{subject.name}</h1>
+                <span className="rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                  {subject.semester?.label ??
+                    formatSemesterLabel(subject.semesterNumber) ??
+                    "Semester 1"}
+                </span>
                 {subject.code && (
                   <span className="rounded-md bg-indigo-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                     {subject.code}
@@ -102,7 +109,11 @@ async function SubjectDetailView({
                 {subject.section.year.batch.department.regulation.name} →{" "}
                 {subject.section.year.batch.department.code} →{" "}
                 {subject.section.year.batch.name} →{" "}
-                {subject.section.year.label} → {subject.section.name}
+                {subject.section.year.label} →{" "}
+                {subject.semester?.label ??
+                  formatSemesterLabel(subject.semesterNumber) ??
+                  "Semester 1"}{" "}
+                → {subject.section.name}
               </p>
               {subject.description && (
                 <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">

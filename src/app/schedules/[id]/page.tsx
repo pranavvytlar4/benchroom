@@ -12,6 +12,7 @@ import {
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { formatSemesterLabel } from "@/server/semesters";
 
 async function ScheduleDetailView({
   params,
@@ -33,6 +34,7 @@ async function ScheduleDetailView({
           include: {
             createdBy: { select: { name: true, username: true } },
             subject: { select: { id: true, name: true } },
+            semester: { select: { label: true } },
           },
         });
         if (!schedule) notFound();
@@ -64,9 +66,18 @@ async function ScheduleDetailView({
 
             <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
               <div>
-                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  {schedule.type}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {schedule.type}
+                  </span>
+                  {(schedule.semester?.label ??
+                    formatSemesterLabel(schedule.semesterNumber)) && (
+                    <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                      {schedule.semester?.label ??
+                        formatSemesterLabel(schedule.semesterNumber)}
+                    </span>
+                  )}
+                </div>
                 <h1 className="mt-2 text-2xl font-bold">{schedule.title}</h1>
                 {schedule.description && (
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">

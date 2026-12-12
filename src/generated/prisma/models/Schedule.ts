@@ -9,8 +9,8 @@
  * 🟢 You can import this file directly.
  */
 import type * as runtime from "@prisma/client/runtime/client"
-import type * as $Enums from "../enums.ts"
-import type * as Prisma from "../internal/prismaNamespace.ts"
+import type * as $Enums from "../enums"
+import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model Schedule
@@ -20,8 +20,18 @@ export type ScheduleModel = runtime.Types.Result.DefaultSelection<Prisma.$Schedu
 
 export type AggregateSchedule = {
   _count: ScheduleCountAggregateOutputType | null
+  _avg: ScheduleAvgAggregateOutputType | null
+  _sum: ScheduleSumAggregateOutputType | null
   _min: ScheduleMinAggregateOutputType | null
   _max: ScheduleMaxAggregateOutputType | null
+}
+
+export type ScheduleAvgAggregateOutputType = {
+  semesterNumber: number | null
+}
+
+export type ScheduleSumAggregateOutputType = {
+  semesterNumber: number | null
 }
 
 export type ScheduleMinAggregateOutputType = {
@@ -35,6 +45,8 @@ export type ScheduleMinAggregateOutputType = {
   departmentId: string | null
   batchId: string | null
   yearId: string | null
+  semesterId: string | null
+  semesterNumber: number | null
   sectionId: string | null
   subjectId: string | null
   visibility: $Enums.ContentVisibility | null
@@ -55,6 +67,8 @@ export type ScheduleMaxAggregateOutputType = {
   departmentId: string | null
   batchId: string | null
   yearId: string | null
+  semesterId: string | null
+  semesterNumber: number | null
   sectionId: string | null
   subjectId: string | null
   visibility: $Enums.ContentVisibility | null
@@ -75,6 +89,8 @@ export type ScheduleCountAggregateOutputType = {
   departmentId: number
   batchId: number
   yearId: number
+  semesterId: number
+  semesterNumber: number
   sectionId: number
   subjectId: number
   visibility: number
@@ -87,6 +103,14 @@ export type ScheduleCountAggregateOutputType = {
 }
 
 
+export type ScheduleAvgAggregateInputType = {
+  semesterNumber?: true
+}
+
+export type ScheduleSumAggregateInputType = {
+  semesterNumber?: true
+}
+
 export type ScheduleMinAggregateInputType = {
   id?: true
   organizationId?: true
@@ -98,6 +122,8 @@ export type ScheduleMinAggregateInputType = {
   departmentId?: true
   batchId?: true
   yearId?: true
+  semesterId?: true
+  semesterNumber?: true
   sectionId?: true
   subjectId?: true
   visibility?: true
@@ -118,6 +144,8 @@ export type ScheduleMaxAggregateInputType = {
   departmentId?: true
   batchId?: true
   yearId?: true
+  semesterId?: true
+  semesterNumber?: true
   sectionId?: true
   subjectId?: true
   visibility?: true
@@ -138,6 +166,8 @@ export type ScheduleCountAggregateInputType = {
   departmentId?: true
   batchId?: true
   yearId?: true
+  semesterId?: true
+  semesterNumber?: true
   sectionId?: true
   subjectId?: true
   visibility?: true
@@ -187,6 +217,18 @@ export type ScheduleAggregateArgs<ExtArgs extends runtime.Types.Extensions.Inter
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: ScheduleAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: ScheduleSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: ScheduleMinAggregateInputType
@@ -217,6 +259,8 @@ export type ScheduleGroupByArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   _count?: ScheduleCountAggregateInputType | true
+  _avg?: ScheduleAvgAggregateInputType
+  _sum?: ScheduleSumAggregateInputType
   _min?: ScheduleMinAggregateInputType
   _max?: ScheduleMaxAggregateInputType
 }
@@ -232,6 +276,8 @@ export type ScheduleGroupByOutputType = {
   departmentId: string | null
   batchId: string | null
   yearId: string | null
+  semesterId: string | null
+  semesterNumber: number | null
   sectionId: string | null
   subjectId: string | null
   visibility: $Enums.ContentVisibility
@@ -241,6 +287,8 @@ export type ScheduleGroupByOutputType = {
   createdAt: Date
   updatedAt: Date
   _count: ScheduleCountAggregateOutputType | null
+  _avg: ScheduleAvgAggregateOutputType | null
+  _sum: ScheduleSumAggregateOutputType | null
   _min: ScheduleMinAggregateOutputType | null
   _max: ScheduleMaxAggregateOutputType | null
 }
@@ -274,6 +322,8 @@ export type ScheduleWhereInput = {
   departmentId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   batchId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   yearId?: Prisma.StringNullableFilter<"Schedule"> | string | null
+  semesterId?: Prisma.StringNullableFilter<"Schedule"> | string | null
+  semesterNumber?: Prisma.IntNullableFilter<"Schedule"> | number | null
   sectionId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   subjectId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   visibility?: Prisma.EnumContentVisibilityFilter<"Schedule"> | $Enums.ContentVisibility
@@ -287,6 +337,7 @@ export type ScheduleWhereInput = {
   department?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
   batch?: Prisma.XOR<Prisma.BatchNullableScalarRelationFilter, Prisma.BatchWhereInput> | null
   year?: Prisma.XOR<Prisma.YearNullableScalarRelationFilter, Prisma.YearWhereInput> | null
+  semester?: Prisma.XOR<Prisma.SemesterNullableScalarRelationFilter, Prisma.SemesterWhereInput> | null
   section?: Prisma.XOR<Prisma.SectionNullableScalarRelationFilter, Prisma.SectionWhereInput> | null
   subject?: Prisma.XOR<Prisma.SubjectNullableScalarRelationFilter, Prisma.SubjectWhereInput> | null
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -305,6 +356,8 @@ export type ScheduleOrderByWithRelationInput = {
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   batchId?: Prisma.SortOrderInput | Prisma.SortOrder
   yearId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   sectionId?: Prisma.SortOrderInput | Prisma.SortOrder
   subjectId?: Prisma.SortOrderInput | Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -318,6 +371,7 @@ export type ScheduleOrderByWithRelationInput = {
   department?: Prisma.DepartmentOrderByWithRelationInput
   batch?: Prisma.BatchOrderByWithRelationInput
   year?: Prisma.YearOrderByWithRelationInput
+  semester?: Prisma.SemesterOrderByWithRelationInput
   section?: Prisma.SectionOrderByWithRelationInput
   subject?: Prisma.SubjectOrderByWithRelationInput
   createdBy?: Prisma.UserOrderByWithRelationInput
@@ -339,6 +393,8 @@ export type ScheduleWhereUniqueInput = Prisma.AtLeast<{
   departmentId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   batchId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   yearId?: Prisma.StringNullableFilter<"Schedule"> | string | null
+  semesterId?: Prisma.StringNullableFilter<"Schedule"> | string | null
+  semesterNumber?: Prisma.IntNullableFilter<"Schedule"> | number | null
   sectionId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   subjectId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   visibility?: Prisma.EnumContentVisibilityFilter<"Schedule"> | $Enums.ContentVisibility
@@ -352,6 +408,7 @@ export type ScheduleWhereUniqueInput = Prisma.AtLeast<{
   department?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
   batch?: Prisma.XOR<Prisma.BatchNullableScalarRelationFilter, Prisma.BatchWhereInput> | null
   year?: Prisma.XOR<Prisma.YearNullableScalarRelationFilter, Prisma.YearWhereInput> | null
+  semester?: Prisma.XOR<Prisma.SemesterNullableScalarRelationFilter, Prisma.SemesterWhereInput> | null
   section?: Prisma.XOR<Prisma.SectionNullableScalarRelationFilter, Prisma.SectionWhereInput> | null
   subject?: Prisma.XOR<Prisma.SubjectNullableScalarRelationFilter, Prisma.SubjectWhereInput> | null
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -370,6 +427,8 @@ export type ScheduleOrderByWithAggregationInput = {
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   batchId?: Prisma.SortOrderInput | Prisma.SortOrder
   yearId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   sectionId?: Prisma.SortOrderInput | Prisma.SortOrder
   subjectId?: Prisma.SortOrderInput | Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -379,8 +438,10 @@ export type ScheduleOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ScheduleCountOrderByAggregateInput
+  _avg?: Prisma.ScheduleAvgOrderByAggregateInput
   _max?: Prisma.ScheduleMaxOrderByAggregateInput
   _min?: Prisma.ScheduleMinOrderByAggregateInput
+  _sum?: Prisma.ScheduleSumOrderByAggregateInput
 }
 
 export type ScheduleScalarWhereWithAggregatesInput = {
@@ -397,6 +458,8 @@ export type ScheduleScalarWhereWithAggregatesInput = {
   departmentId?: Prisma.StringNullableWithAggregatesFilter<"Schedule"> | string | null
   batchId?: Prisma.StringNullableWithAggregatesFilter<"Schedule"> | string | null
   yearId?: Prisma.StringNullableWithAggregatesFilter<"Schedule"> | string | null
+  semesterId?: Prisma.StringNullableWithAggregatesFilter<"Schedule"> | string | null
+  semesterNumber?: Prisma.IntNullableWithAggregatesFilter<"Schedule"> | number | null
   sectionId?: Prisma.StringNullableWithAggregatesFilter<"Schedule"> | string | null
   subjectId?: Prisma.StringNullableWithAggregatesFilter<"Schedule"> | string | null
   visibility?: Prisma.EnumContentVisibilityWithAggregatesFilter<"Schedule"> | $Enums.ContentVisibility
@@ -413,6 +476,7 @@ export type ScheduleCreateInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -423,6 +487,7 @@ export type ScheduleCreateInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
@@ -441,6 +506,8 @@ export type ScheduleUncheckedCreateInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -459,6 +526,7 @@ export type ScheduleUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -469,6 +537,7 @@ export type ScheduleUpdateInput = {
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
@@ -487,6 +556,8 @@ export type ScheduleUncheckedUpdateInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -510,6 +581,8 @@ export type ScheduleCreateManyInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -526,6 +599,7 @@ export type ScheduleUpdateManyMutationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -544,6 +618,8 @@ export type ScheduleUncheckedUpdateManyInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -575,6 +651,8 @@ export type ScheduleCountOrderByAggregateInput = {
   departmentId?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
   yearId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
   subjectId?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -583,6 +661,10 @@ export type ScheduleCountOrderByAggregateInput = {
   archivedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type ScheduleAvgOrderByAggregateInput = {
+  semesterNumber?: Prisma.SortOrder
 }
 
 export type ScheduleMaxOrderByAggregateInput = {
@@ -596,6 +678,8 @@ export type ScheduleMaxOrderByAggregateInput = {
   departmentId?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
   yearId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
   subjectId?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -616,6 +700,8 @@ export type ScheduleMinOrderByAggregateInput = {
   departmentId?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
   yearId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
   subjectId?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -623,6 +709,10 @@ export type ScheduleMinOrderByAggregateInput = {
   archivedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type ScheduleSumOrderByAggregateInput = {
+  semesterNumber?: Prisma.SortOrder
 }
 
 export type ScheduleNullableScalarRelationFilter = {
@@ -882,6 +972,48 @@ export type ScheduleUncheckedUpdateManyWithoutYearNestedInput = {
   deleteMany?: Prisma.ScheduleScalarWhereInput | Prisma.ScheduleScalarWhereInput[]
 }
 
+export type ScheduleCreateNestedManyWithoutSemesterInput = {
+  create?: Prisma.XOR<Prisma.ScheduleCreateWithoutSemesterInput, Prisma.ScheduleUncheckedCreateWithoutSemesterInput> | Prisma.ScheduleCreateWithoutSemesterInput[] | Prisma.ScheduleUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.ScheduleCreateOrConnectWithoutSemesterInput | Prisma.ScheduleCreateOrConnectWithoutSemesterInput[]
+  createMany?: Prisma.ScheduleCreateManySemesterInputEnvelope
+  connect?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+}
+
+export type ScheduleUncheckedCreateNestedManyWithoutSemesterInput = {
+  create?: Prisma.XOR<Prisma.ScheduleCreateWithoutSemesterInput, Prisma.ScheduleUncheckedCreateWithoutSemesterInput> | Prisma.ScheduleCreateWithoutSemesterInput[] | Prisma.ScheduleUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.ScheduleCreateOrConnectWithoutSemesterInput | Prisma.ScheduleCreateOrConnectWithoutSemesterInput[]
+  createMany?: Prisma.ScheduleCreateManySemesterInputEnvelope
+  connect?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+}
+
+export type ScheduleUpdateManyWithoutSemesterNestedInput = {
+  create?: Prisma.XOR<Prisma.ScheduleCreateWithoutSemesterInput, Prisma.ScheduleUncheckedCreateWithoutSemesterInput> | Prisma.ScheduleCreateWithoutSemesterInput[] | Prisma.ScheduleUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.ScheduleCreateOrConnectWithoutSemesterInput | Prisma.ScheduleCreateOrConnectWithoutSemesterInput[]
+  upsert?: Prisma.ScheduleUpsertWithWhereUniqueWithoutSemesterInput | Prisma.ScheduleUpsertWithWhereUniqueWithoutSemesterInput[]
+  createMany?: Prisma.ScheduleCreateManySemesterInputEnvelope
+  set?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+  disconnect?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+  delete?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+  connect?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+  update?: Prisma.ScheduleUpdateWithWhereUniqueWithoutSemesterInput | Prisma.ScheduleUpdateWithWhereUniqueWithoutSemesterInput[]
+  updateMany?: Prisma.ScheduleUpdateManyWithWhereWithoutSemesterInput | Prisma.ScheduleUpdateManyWithWhereWithoutSemesterInput[]
+  deleteMany?: Prisma.ScheduleScalarWhereInput | Prisma.ScheduleScalarWhereInput[]
+}
+
+export type ScheduleUncheckedUpdateManyWithoutSemesterNestedInput = {
+  create?: Prisma.XOR<Prisma.ScheduleCreateWithoutSemesterInput, Prisma.ScheduleUncheckedCreateWithoutSemesterInput> | Prisma.ScheduleCreateWithoutSemesterInput[] | Prisma.ScheduleUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.ScheduleCreateOrConnectWithoutSemesterInput | Prisma.ScheduleCreateOrConnectWithoutSemesterInput[]
+  upsert?: Prisma.ScheduleUpsertWithWhereUniqueWithoutSemesterInput | Prisma.ScheduleUpsertWithWhereUniqueWithoutSemesterInput[]
+  createMany?: Prisma.ScheduleCreateManySemesterInputEnvelope
+  set?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+  disconnect?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+  delete?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+  connect?: Prisma.ScheduleWhereUniqueInput | Prisma.ScheduleWhereUniqueInput[]
+  update?: Prisma.ScheduleUpdateWithWhereUniqueWithoutSemesterInput | Prisma.ScheduleUpdateWithWhereUniqueWithoutSemesterInput[]
+  updateMany?: Prisma.ScheduleUpdateManyWithWhereWithoutSemesterInput | Prisma.ScheduleUpdateManyWithWhereWithoutSemesterInput[]
+  deleteMany?: Prisma.ScheduleScalarWhereInput | Prisma.ScheduleScalarWhereInput[]
+}
+
 export type ScheduleCreateNestedManyWithoutSectionInput = {
   create?: Prisma.XOR<Prisma.ScheduleCreateWithoutSectionInput, Prisma.ScheduleUncheckedCreateWithoutSectionInput> | Prisma.ScheduleCreateWithoutSectionInput[] | Prisma.ScheduleUncheckedCreateWithoutSectionInput[]
   connectOrCreate?: Prisma.ScheduleCreateOrConnectWithoutSectionInput | Prisma.ScheduleCreateOrConnectWithoutSectionInput[]
@@ -1008,6 +1140,7 @@ export type ScheduleCreateWithoutCreatedByInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1018,6 +1151,7 @@ export type ScheduleCreateWithoutCreatedByInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   projects?: Prisma.ProjectCreateNestedManyWithoutScheduleInput
@@ -1035,6 +1169,8 @@ export type ScheduleUncheckedCreateWithoutCreatedByInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1086,6 +1222,8 @@ export type ScheduleScalarWhereInput = {
   departmentId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   batchId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   yearId?: Prisma.StringNullableFilter<"Schedule"> | string | null
+  semesterId?: Prisma.StringNullableFilter<"Schedule"> | string | null
+  semesterNumber?: Prisma.IntNullableFilter<"Schedule"> | number | null
   sectionId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   subjectId?: Prisma.StringNullableFilter<"Schedule"> | string | null
   visibility?: Prisma.EnumContentVisibilityFilter<"Schedule"> | $Enums.ContentVisibility
@@ -1102,6 +1240,7 @@ export type ScheduleCreateWithoutOrganizationInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1111,6 +1250,7 @@ export type ScheduleCreateWithoutOrganizationInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
@@ -1128,6 +1268,8 @@ export type ScheduleUncheckedCreateWithoutOrganizationInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1172,6 +1314,7 @@ export type ScheduleCreateWithoutRegulationInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1181,6 +1324,7 @@ export type ScheduleCreateWithoutRegulationInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
@@ -1198,6 +1342,8 @@ export type ScheduleUncheckedCreateWithoutRegulationInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1242,6 +1388,7 @@ export type ScheduleCreateWithoutDepartmentInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1251,6 +1398,7 @@ export type ScheduleCreateWithoutDepartmentInput = {
   regulation?: Prisma.RegulationCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
@@ -1268,6 +1416,8 @@ export type ScheduleUncheckedCreateWithoutDepartmentInput = {
   regulationId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1312,6 +1462,7 @@ export type ScheduleCreateWithoutBatchInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1321,6 +1472,7 @@ export type ScheduleCreateWithoutBatchInput = {
   regulation?: Prisma.RegulationCreateNestedOneWithoutSchedulesInput
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
@@ -1338,6 +1490,8 @@ export type ScheduleUncheckedCreateWithoutBatchInput = {
   regulationId?: string | null
   departmentId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1382,6 +1536,7 @@ export type ScheduleCreateWithoutYearInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1391,6 +1546,7 @@ export type ScheduleCreateWithoutYearInput = {
   regulation?: Prisma.RegulationCreateNestedOneWithoutSchedulesInput
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
@@ -1408,6 +1564,8 @@ export type ScheduleUncheckedCreateWithoutYearInput = {
   regulationId?: string | null
   departmentId?: string | null
   batchId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1446,12 +1604,13 @@ export type ScheduleUpdateManyWithWhereWithoutYearInput = {
   data: Prisma.XOR<Prisma.ScheduleUpdateManyMutationInput, Prisma.ScheduleUncheckedUpdateManyWithoutYearInput>
 }
 
-export type ScheduleCreateWithoutSectionInput = {
+export type ScheduleCreateWithoutSemesterInput = {
   id?: string
   type: $Enums.ScheduleType
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1462,6 +1621,81 @@ export type ScheduleCreateWithoutSectionInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
+  subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutScheduleInput
+  shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutScheduleInput
+}
+
+export type ScheduleUncheckedCreateWithoutSemesterInput = {
+  id?: string
+  organizationId: string
+  type: $Enums.ScheduleType
+  title: string
+  description?: string | null
+  nodeLevel?: $Enums.ScopeType
+  regulationId?: string | null
+  departmentId?: string | null
+  batchId?: string | null
+  yearId?: string | null
+  semesterNumber?: number | null
+  sectionId?: string | null
+  subjectId?: string | null
+  visibility?: $Enums.ContentVisibility
+  data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdById: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutScheduleInput
+  shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutScheduleInput
+}
+
+export type ScheduleCreateOrConnectWithoutSemesterInput = {
+  where: Prisma.ScheduleWhereUniqueInput
+  create: Prisma.XOR<Prisma.ScheduleCreateWithoutSemesterInput, Prisma.ScheduleUncheckedCreateWithoutSemesterInput>
+}
+
+export type ScheduleCreateManySemesterInputEnvelope = {
+  data: Prisma.ScheduleCreateManySemesterInput | Prisma.ScheduleCreateManySemesterInput[]
+  skipDuplicates?: boolean
+}
+
+export type ScheduleUpsertWithWhereUniqueWithoutSemesterInput = {
+  where: Prisma.ScheduleWhereUniqueInput
+  update: Prisma.XOR<Prisma.ScheduleUpdateWithoutSemesterInput, Prisma.ScheduleUncheckedUpdateWithoutSemesterInput>
+  create: Prisma.XOR<Prisma.ScheduleCreateWithoutSemesterInput, Prisma.ScheduleUncheckedCreateWithoutSemesterInput>
+}
+
+export type ScheduleUpdateWithWhereUniqueWithoutSemesterInput = {
+  where: Prisma.ScheduleWhereUniqueInput
+  data: Prisma.XOR<Prisma.ScheduleUpdateWithoutSemesterInput, Prisma.ScheduleUncheckedUpdateWithoutSemesterInput>
+}
+
+export type ScheduleUpdateManyWithWhereWithoutSemesterInput = {
+  where: Prisma.ScheduleScalarWhereInput
+  data: Prisma.XOR<Prisma.ScheduleUpdateManyMutationInput, Prisma.ScheduleUncheckedUpdateManyWithoutSemesterInput>
+}
+
+export type ScheduleCreateWithoutSectionInput = {
+  id?: string
+  type: $Enums.ScheduleType
+  title: string
+  description?: string | null
+  nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
+  visibility?: $Enums.ContentVisibility
+  data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutSchedulesInput
+  regulation?: Prisma.RegulationCreateNestedOneWithoutSchedulesInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
+  batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
+  year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
   projects?: Prisma.ProjectCreateNestedManyWithoutScheduleInput
@@ -1479,6 +1713,8 @@ export type ScheduleUncheckedCreateWithoutSectionInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1522,6 +1758,7 @@ export type ScheduleCreateWithoutSubjectInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1532,6 +1769,7 @@ export type ScheduleCreateWithoutSubjectInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
   projects?: Prisma.ProjectCreateNestedManyWithoutScheduleInput
@@ -1549,6 +1787,8 @@ export type ScheduleUncheckedCreateWithoutSubjectInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1592,6 +1832,7 @@ export type ScheduleCreateWithoutProjectsInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1602,6 +1843,7 @@ export type ScheduleCreateWithoutProjectsInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
@@ -1619,6 +1861,8 @@ export type ScheduleUncheckedCreateWithoutProjectsInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1652,6 +1896,7 @@ export type ScheduleUpdateWithoutProjectsInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1662,6 +1907,7 @@ export type ScheduleUpdateWithoutProjectsInput = {
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
@@ -1679,6 +1925,8 @@ export type ScheduleUncheckedUpdateWithoutProjectsInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -1696,6 +1944,7 @@ export type ScheduleCreateWithoutShareLinksInput = {
   title: string
   description?: string | null
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Date | string | null
@@ -1706,6 +1955,7 @@ export type ScheduleCreateWithoutShareLinksInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutSchedulesInput
   batch?: Prisma.BatchCreateNestedOneWithoutSchedulesInput
   year?: Prisma.YearCreateNestedOneWithoutSchedulesInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSchedulesInput
   section?: Prisma.SectionCreateNestedOneWithoutSchedulesInput
   subject?: Prisma.SubjectCreateNestedOneWithoutSchedulesInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSchedulesInput
@@ -1723,6 +1973,8 @@ export type ScheduleUncheckedCreateWithoutShareLinksInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1756,6 +2008,7 @@ export type ScheduleUpdateWithoutShareLinksInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1766,6 +2019,7 @@ export type ScheduleUpdateWithoutShareLinksInput = {
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
@@ -1783,6 +2037,8 @@ export type ScheduleUncheckedUpdateWithoutShareLinksInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -1805,6 +2061,8 @@ export type ScheduleCreateManyCreatedByInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1820,6 +2078,7 @@ export type ScheduleUpdateWithoutCreatedByInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1830,6 +2089,7 @@ export type ScheduleUpdateWithoutCreatedByInput = {
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutScheduleNestedInput
@@ -1847,6 +2107,8 @@ export type ScheduleUncheckedUpdateWithoutCreatedByInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -1869,6 +2131,8 @@ export type ScheduleUncheckedUpdateManyWithoutCreatedByInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -1888,6 +2152,8 @@ export type ScheduleCreateManyOrganizationInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1904,6 +2170,7 @@ export type ScheduleUpdateWithoutOrganizationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1913,6 +2180,7 @@ export type ScheduleUpdateWithoutOrganizationInput = {
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
@@ -1930,6 +2198,8 @@ export type ScheduleUncheckedUpdateWithoutOrganizationInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -1952,6 +2222,8 @@ export type ScheduleUncheckedUpdateManyWithoutOrganizationInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -1972,6 +2244,8 @@ export type ScheduleCreateManyRegulationInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -1988,6 +2262,7 @@ export type ScheduleUpdateWithoutRegulationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1997,6 +2272,7 @@ export type ScheduleUpdateWithoutRegulationInput = {
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
@@ -2014,6 +2290,8 @@ export type ScheduleUncheckedUpdateWithoutRegulationInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -2036,6 +2314,8 @@ export type ScheduleUncheckedUpdateManyWithoutRegulationInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -2056,6 +2336,8 @@ export type ScheduleCreateManyDepartmentInput = {
   regulationId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -2072,6 +2354,7 @@ export type ScheduleUpdateWithoutDepartmentInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2081,6 +2364,7 @@ export type ScheduleUpdateWithoutDepartmentInput = {
   regulation?: Prisma.RegulationUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
@@ -2098,6 +2382,8 @@ export type ScheduleUncheckedUpdateWithoutDepartmentInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -2120,6 +2406,8 @@ export type ScheduleUncheckedUpdateManyWithoutDepartmentInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -2140,6 +2428,8 @@ export type ScheduleCreateManyBatchInput = {
   regulationId?: string | null
   departmentId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -2156,6 +2446,7 @@ export type ScheduleUpdateWithoutBatchInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2165,6 +2456,7 @@ export type ScheduleUpdateWithoutBatchInput = {
   regulation?: Prisma.RegulationUpdateOneWithoutSchedulesNestedInput
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
@@ -2182,6 +2474,8 @@ export type ScheduleUncheckedUpdateWithoutBatchInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -2204,6 +2498,8 @@ export type ScheduleUncheckedUpdateManyWithoutBatchInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -2224,6 +2520,8 @@ export type ScheduleCreateManyYearInput = {
   regulationId?: string | null
   departmentId?: string | null
   batchId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
@@ -2240,6 +2538,7 @@ export type ScheduleUpdateWithoutYearInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2249,6 +2548,7 @@ export type ScheduleUpdateWithoutYearInput = {
   regulation?: Prisma.RegulationUpdateOneWithoutSchedulesNestedInput
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
@@ -2266,6 +2566,8 @@ export type ScheduleUncheckedUpdateWithoutYearInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -2288,6 +2590,100 @@ export type ScheduleUncheckedUpdateManyWithoutYearInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
+  data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ScheduleCreateManySemesterInput = {
+  id?: string
+  organizationId: string
+  type: $Enums.ScheduleType
+  title: string
+  description?: string | null
+  nodeLevel?: $Enums.ScopeType
+  regulationId?: string | null
+  departmentId?: string | null
+  batchId?: string | null
+  yearId?: string | null
+  semesterNumber?: number | null
+  sectionId?: string | null
+  subjectId?: string | null
+  visibility?: $Enums.ContentVisibility
+  data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdById: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ScheduleUpdateWithoutSemesterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumScheduleTypeFieldUpdateOperationsInput | $Enums.ScheduleType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
+  data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutSchedulesNestedInput
+  regulation?: Prisma.RegulationUpdateOneWithoutSchedulesNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
+  batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
+  year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
+  subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutScheduleNestedInput
+  shareLinks?: Prisma.ShareLinkUpdateManyWithoutScheduleNestedInput
+}
+
+export type ScheduleUncheckedUpdateWithoutSemesterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumScheduleTypeFieldUpdateOperationsInput | $Enums.ScheduleType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
+  data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutScheduleNestedInput
+  shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutScheduleNestedInput
+}
+
+export type ScheduleUncheckedUpdateManyWithoutSemesterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumScheduleTypeFieldUpdateOperationsInput | $Enums.ScheduleType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
@@ -2309,6 +2705,8 @@ export type ScheduleCreateManySectionInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   subjectId?: string | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -2324,6 +2722,7 @@ export type ScheduleUpdateWithoutSectionInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2334,6 +2733,7 @@ export type ScheduleUpdateWithoutSectionInput = {
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutScheduleNestedInput
@@ -2351,6 +2751,8 @@ export type ScheduleUncheckedUpdateWithoutSectionInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -2373,6 +2775,8 @@ export type ScheduleUncheckedUpdateManyWithoutSectionInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -2393,6 +2797,8 @@ export type ScheduleCreateManySubjectInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   visibility?: $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -2408,6 +2814,7 @@ export type ScheduleUpdateWithoutSubjectInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2418,6 +2825,7 @@ export type ScheduleUpdateWithoutSubjectInput = {
   department?: Prisma.DepartmentUpdateOneWithoutSchedulesNestedInput
   batch?: Prisma.BatchUpdateOneWithoutSchedulesNestedInput
   year?: Prisma.YearUpdateOneWithoutSchedulesNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSchedulesNestedInput
   section?: Prisma.SectionUpdateOneWithoutSchedulesNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSchedulesNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutScheduleNestedInput
@@ -2435,6 +2843,8 @@ export type ScheduleUncheckedUpdateWithoutSubjectInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -2457,6 +2867,8 @@ export type ScheduleUncheckedUpdateManyWithoutSubjectInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
   data?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -2517,6 +2929,8 @@ export type ScheduleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   departmentId?: boolean
   batchId?: boolean
   yearId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   sectionId?: boolean
   subjectId?: boolean
   visibility?: boolean
@@ -2530,6 +2944,7 @@ export type ScheduleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   department?: boolean | Prisma.Schedule$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.Schedule$batchArgs<ExtArgs>
   year?: boolean | Prisma.Schedule$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.Schedule$semesterArgs<ExtArgs>
   section?: boolean | Prisma.Schedule$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.Schedule$subjectArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2549,6 +2964,8 @@ export type ScheduleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   departmentId?: boolean
   batchId?: boolean
   yearId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   sectionId?: boolean
   subjectId?: boolean
   visibility?: boolean
@@ -2562,6 +2979,7 @@ export type ScheduleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   department?: boolean | Prisma.Schedule$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.Schedule$batchArgs<ExtArgs>
   year?: boolean | Prisma.Schedule$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.Schedule$semesterArgs<ExtArgs>
   section?: boolean | Prisma.Schedule$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.Schedule$subjectArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2578,6 +2996,8 @@ export type ScheduleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   departmentId?: boolean
   batchId?: boolean
   yearId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   sectionId?: boolean
   subjectId?: boolean
   visibility?: boolean
@@ -2591,6 +3011,7 @@ export type ScheduleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   department?: boolean | Prisma.Schedule$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.Schedule$batchArgs<ExtArgs>
   year?: boolean | Prisma.Schedule$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.Schedule$semesterArgs<ExtArgs>
   section?: boolean | Prisma.Schedule$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.Schedule$subjectArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2607,6 +3028,8 @@ export type ScheduleSelectScalar = {
   departmentId?: boolean
   batchId?: boolean
   yearId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   sectionId?: boolean
   subjectId?: boolean
   visibility?: boolean
@@ -2617,13 +3040,14 @@ export type ScheduleSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ScheduleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "type" | "title" | "description" | "nodeLevel" | "regulationId" | "departmentId" | "batchId" | "yearId" | "sectionId" | "subjectId" | "visibility" | "data" | "createdById" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["schedule"]>
+export type ScheduleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "type" | "title" | "description" | "nodeLevel" | "regulationId" | "departmentId" | "batchId" | "yearId" | "semesterId" | "semesterNumber" | "sectionId" | "subjectId" | "visibility" | "data" | "createdById" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["schedule"]>
 export type ScheduleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   regulation?: boolean | Prisma.Schedule$regulationArgs<ExtArgs>
   department?: boolean | Prisma.Schedule$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.Schedule$batchArgs<ExtArgs>
   year?: boolean | Prisma.Schedule$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.Schedule$semesterArgs<ExtArgs>
   section?: boolean | Prisma.Schedule$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.Schedule$subjectArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2637,6 +3061,7 @@ export type ScheduleIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   department?: boolean | Prisma.Schedule$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.Schedule$batchArgs<ExtArgs>
   year?: boolean | Prisma.Schedule$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.Schedule$semesterArgs<ExtArgs>
   section?: boolean | Prisma.Schedule$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.Schedule$subjectArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2647,6 +3072,7 @@ export type ScheduleIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   department?: boolean | Prisma.Schedule$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.Schedule$batchArgs<ExtArgs>
   year?: boolean | Prisma.Schedule$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.Schedule$semesterArgs<ExtArgs>
   section?: boolean | Prisma.Schedule$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.Schedule$subjectArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2660,6 +3086,7 @@ export type $SchedulePayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     department: Prisma.$DepartmentPayload<ExtArgs> | null
     batch: Prisma.$BatchPayload<ExtArgs> | null
     year: Prisma.$YearPayload<ExtArgs> | null
+    semester: Prisma.$SemesterPayload<ExtArgs> | null
     section: Prisma.$SectionPayload<ExtArgs> | null
     subject: Prisma.$SubjectPayload<ExtArgs> | null
     createdBy: Prisma.$UserPayload<ExtArgs>
@@ -2677,6 +3104,8 @@ export type $SchedulePayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     departmentId: string | null
     batchId: string | null
     yearId: string | null
+    semesterId: string | null
+    semesterNumber: number | null
     sectionId: string | null
     subjectId: string | null
     visibility: $Enums.ContentVisibility
@@ -3084,6 +3513,7 @@ export interface Prisma__ScheduleClient<T, Null = never, ExtArgs extends runtime
   department<T extends Prisma.Schedule$departmentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Schedule$departmentArgs<ExtArgs>>): Prisma.Prisma__DepartmentClient<runtime.Types.Result.GetResult<Prisma.$DepartmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   batch<T extends Prisma.Schedule$batchArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Schedule$batchArgs<ExtArgs>>): Prisma.Prisma__BatchClient<runtime.Types.Result.GetResult<Prisma.$BatchPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   year<T extends Prisma.Schedule$yearArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Schedule$yearArgs<ExtArgs>>): Prisma.Prisma__YearClient<runtime.Types.Result.GetResult<Prisma.$YearPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  semester<T extends Prisma.Schedule$semesterArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Schedule$semesterArgs<ExtArgs>>): Prisma.Prisma__SemesterClient<runtime.Types.Result.GetResult<Prisma.$SemesterPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   section<T extends Prisma.Schedule$sectionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Schedule$sectionArgs<ExtArgs>>): Prisma.Prisma__SectionClient<runtime.Types.Result.GetResult<Prisma.$SectionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   subject<T extends Prisma.Schedule$subjectArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Schedule$subjectArgs<ExtArgs>>): Prisma.Prisma__SubjectClient<runtime.Types.Result.GetResult<Prisma.$SubjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   createdBy<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
@@ -3128,6 +3558,8 @@ export interface ScheduleFieldRefs {
   readonly departmentId: Prisma.FieldRef<"Schedule", 'String'>
   readonly batchId: Prisma.FieldRef<"Schedule", 'String'>
   readonly yearId: Prisma.FieldRef<"Schedule", 'String'>
+  readonly semesterId: Prisma.FieldRef<"Schedule", 'String'>
+  readonly semesterNumber: Prisma.FieldRef<"Schedule", 'Int'>
   readonly sectionId: Prisma.FieldRef<"Schedule", 'String'>
   readonly subjectId: Prisma.FieldRef<"Schedule", 'String'>
   readonly visibility: Prisma.FieldRef<"Schedule", 'ContentVisibility'>
@@ -3610,6 +4042,25 @@ export type Schedule$yearArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    */
   include?: Prisma.YearInclude<ExtArgs> | null
   where?: Prisma.YearWhereInput
+}
+
+/**
+ * Schedule.semester
+ */
+export type Schedule$semesterArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Semester
+   */
+  select?: Prisma.SemesterSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Semester
+   */
+  omit?: Prisma.SemesterOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SemesterInclude<ExtArgs> | null
+  where?: Prisma.SemesterWhereInput
 }
 
 /**

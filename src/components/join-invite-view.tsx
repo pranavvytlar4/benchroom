@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { ShieldAlert, Sparkles } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { signInWithGoogleAction } from "@/app/actions/auth";
 import { getSafeSession } from "@/auth";
 import { JoinInviteClient } from "@/components/join-invite-client";
@@ -78,9 +78,6 @@ export async function JoinInviteView({
         className="mx-auto max-w-md p-7 text-center"
         contentClassName="space-y-5"
       >
-        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-accent/15 text-accent ring-1 ring-accent/30">
-          <Sparkles className="h-5 w-5" />
-        </span>
         <div className="space-y-1.5">
           <h1 className="text-xl font-semibold tracking-tight text-ink">
             You&apos;re invited to {invite.organization.name}

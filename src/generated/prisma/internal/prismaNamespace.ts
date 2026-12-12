@@ -16,10 +16,10 @@
  */
 
 import * as runtime from "@prisma/client/runtime/client"
-import type * as Prisma from "../models.ts"
-import { type PrismaClient } from "./class.ts"
+import type * as Prisma from "../models"
+import { type PrismaClient } from "./class"
 
-export type * from '../models.ts'
+export type * from '../models'
 
 export type DMMF = typeof runtime.DMMF
 
@@ -403,6 +403,7 @@ export const ModelName = {
   Department: 'Department',
   Batch: 'Batch',
   Year: 'Year',
+  Semester: 'Semester',
   Section: 'Section',
   Role: 'Role',
   RolePermission: 'RolePermission',
@@ -436,7 +437,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "shareLink" | "notification" | "auditLog"
+    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "semester" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "shareLink" | "notification" | "auditLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -881,6 +882,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.YearCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.YearCountAggregateOutputType> | number
+        }
+      }
+    }
+    Semester: {
+      payload: Prisma.$SemesterPayload<ExtArgs>
+      fields: Prisma.SemesterFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SemesterFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SemesterFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload>
+        }
+        findFirst: {
+          args: Prisma.SemesterFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SemesterFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload>
+        }
+        findMany: {
+          args: Prisma.SemesterFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload>[]
+        }
+        create: {
+          args: Prisma.SemesterCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload>
+        }
+        createMany: {
+          args: Prisma.SemesterCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SemesterCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload>[]
+        }
+        delete: {
+          args: Prisma.SemesterDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload>
+        }
+        update: {
+          args: Prisma.SemesterUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload>
+        }
+        deleteMany: {
+          args: Prisma.SemesterDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SemesterUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SemesterUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload>[]
+        }
+        upsert: {
+          args: Prisma.SemesterUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SemesterPayload>
+        }
+        aggregate: {
+          args: Prisma.SemesterAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSemester>
+        }
+        groupBy: {
+          args: Prisma.SemesterGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SemesterGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SemesterCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SemesterCountAggregateOutputType> | number
         }
       }
     }
@@ -2340,6 +2415,18 @@ export const YearScalarFieldEnum = {
 export type YearScalarFieldEnum = (typeof YearScalarFieldEnum)[keyof typeof YearScalarFieldEnum]
 
 
+export const SemesterScalarFieldEnum = {
+  id: 'id',
+  yearId: 'yearId',
+  semesterNumber: 'semesterNumber',
+  label: 'label',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type SemesterScalarFieldEnum = (typeof SemesterScalarFieldEnum)[keyof typeof SemesterScalarFieldEnum]
+
+
 export const SectionScalarFieldEnum = {
   id: 'id',
   yearId: 'yearId',
@@ -2404,6 +2491,8 @@ export const SubjectScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
   sectionId: 'sectionId',
+  semesterId: 'semesterId',
+  semesterNumber: 'semesterNumber',
   name: 'name',
   code: 'code',
   description: 'description',
@@ -2479,6 +2568,8 @@ export const ContentItemScalarFieldEnum = {
   departmentId: 'departmentId',
   batchId: 'batchId',
   yearId: 'yearId',
+  semesterId: 'semesterId',
+  semesterNumber: 'semesterNumber',
   sectionId: 'sectionId',
   subjectId: 'subjectId',
   unitTag: 'unitTag',
@@ -2525,6 +2616,8 @@ export const ScheduleScalarFieldEnum = {
   departmentId: 'departmentId',
   batchId: 'batchId',
   yearId: 'yearId',
+  semesterId: 'semesterId',
+  semesterNumber: 'semesterNumber',
   sectionId: 'sectionId',
   subjectId: 'subjectId',
   visibility: 'visibility',
@@ -3160,6 +3253,7 @@ export type GlobalOmitConfig = {
   department?: Prisma.DepartmentOmit
   batch?: Prisma.BatchOmit
   year?: Prisma.YearOmit
+  semester?: Prisma.SemesterOmit
   section?: Prisma.SectionOmit
   role?: Prisma.RoleOmit
   rolePermission?: Prisma.RolePermissionOmit

@@ -22,6 +22,8 @@ export interface ContentCardItem {
   allowDownload: boolean;
   subjectId: string | null;
   subjectName: string | null;
+  semesterNumber: number | null;
+  semesterLabel: string | null;
   sectionId: string | null;
   sectionLabel: string | null;
   uploaderName: string;
@@ -37,6 +39,7 @@ interface SubjectOption {
   id: string;
   name: string;
   sectionId: string;
+  semesterNumber: number;
 }
 
 interface ContentLibraryProps {
@@ -61,6 +64,7 @@ export function ContentLibrary({
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [typeTab, setTypeTab] = useState<"ALL" | "NOTE" | "DOCUMENT" | "PPT">("ALL");
+  const [semesterFilter, setSemesterFilter] = useState<"" | "1" | "2">("");
   const [search, setSearch] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("");
   const [sectionFilter, setSectionFilter] = useState("");
@@ -71,6 +75,9 @@ export function ContentLibrary({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? "");
+  const [uploadSemester, setUploadSemester] = useState<"" | "1" | "2">(
+    sections[0]?.id ? "1" : ""
+  );
   const [subjectId, setSubjectId] = useState("");
   const [unitTag, setUnitTag] = useState("");
   const [category, setCategory] = useState("GENERAL");
@@ -85,6 +92,9 @@ export function ContentLibrary({
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
       if (typeTab !== "ALL" && item.type !== typeTab) return false;
+      if (semesterFilter && String(item.semesterNumber ?? "") !== semesterFilter) {
+        return false;
+      }
       if (subjectFilter && item.subjectId !== subjectFilter) return false;
       if (sectionFilter && item.sectionId !== sectionFilter) return false;
       if (!q) return true;
@@ -96,7 +106,7 @@ export function ContentLibrary({
         item.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [items, typeTab, subjectFilter, sectionFilter, search]);
+  }, [items, typeTab, semesterFilter, subjectFilter, sectionFilter, search]);
 
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault();
@@ -155,6 +165,7 @@ export function ContentLibrary({
           fileSizeBytes: file.size,
           nodeLevel: sectionId ? "SECTION" : "ORG",
           nodeId: sectionId || organizationId,
+          semesterNumber: uploadSemester ? Number(uploadSemester) : null,
           subjectId: subjectId || null,
           unitTag,
           category,
@@ -190,6 +201,13 @@ export function ContentLibrary({
           subjectId: created.subjectId,
           subjectName:
             subjects.find((s) => s.id === created.subjectId)?.name ?? null,
+          semesterNumber: created.semesterNumber ?? null,
+          semesterLabel:
+            created.semesterNumber === 1
+              ? "Semester 1"
+              : created.semesterNumber === 2
+                ? "Semester 2"
+                : null,
           sectionId: created.sectionId,
           sectionLabel:
             sections.find((s) => s.id === created.sectionId)?.label ?? null,
@@ -272,7 +290,7 @@ export function ContentLibrary({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="block text-xs font-medium">Section</label>
               <StudioSelect
@@ -289,18 +307,46 @@ export function ContentLibrary({
               </StudioSelect>
             </div>
             <div>
+              <label className="block text-xs font-medium">Semester</label>
+              <StudioSelect
+                value={uploadSemester}
+                onChange={(e) =>
+                  setUploadSemester(e.target.value as "" | "1" | "2")
+                }
+                className="mt-1 w-full text-xs"
+              >
+                <option value="">All / General</option>
+                <option value="1">Semester 1</option>
+                <option value="2">Semester 2</option>
+              </StudioSelect>
+            </div>
+            <div>
               <label className="block text-xs font-medium">Subject</label>
               <StudioSelect
                 value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setSubjectId(nextId);
+                  const found = subjects.find((s) => s.id === nextId);
+                  if (found) {
+                    setUploadSemester(
+                      found.semesterNumber === 2 ? "2" : "1"
+                    );
+                  }
+                }}
                 className="mt-1 w-full text-xs"
               >
                 <option value="">None</option>
                 {subjects
-                  .filter((s) => !sectionId || s.sectionId === sectionId)
+                  .filter(
+                    (s) =>
+                      (!sectionId || s.sectionId === sectionId) &&
+                      (!uploadSemester ||
+                        String(s.semesterNumber) === uploadSemester)
+                  )
                   .map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name}
+                      {s.name} (Sem {s.semesterNumber})
                     </option>
                   ))}
               </StudioSelect>
@@ -413,6 +459,29 @@ export function ContentLibrary({
           ))}
         </div>
 
+        <div className="flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+          {(
+            [
+              { value: "", label: "All Sems" },
+              { value: "1", label: "Sem 1" },
+              { value: "2", label: "Sem 2" },
+            ] as const
+          ).map((sem) => (
+            <button
+              key={sem.label}
+              type="button"
+              onClick={() => setSemesterFilter(sem.value)}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                semesterFilter === sem.value
+                  ? "bg-indigo-600 text-white"
+                  : "text-slate-600 dark:text-slate-300"
+              }`}
+            >
+              {sem.label}
+            </button>
+          ))}
+        </div>
+
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
@@ -498,6 +567,11 @@ export function ContentLibrary({
                     </p>
                   )}
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {item.semesterLabel && (
+                      <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-medium text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                        {item.semesterLabel}
+                      </span>
+                    )}
                     {item.subjectName && (
                       <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                         {item.subjectName}

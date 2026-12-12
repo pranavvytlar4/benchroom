@@ -4,8 +4,13 @@ import {
   normalizeRollNumber,
   normalizeUsername,
   onboardingPayloadSchema,
+  semesterNumberSchema,
   slugifyOrgName,
 } from "@/lib/validators";
+import {
+  DEFAULT_YEAR_SEMESTERS,
+  formatSemesterLabel,
+} from "@/server/semesters";
 
 describe("Validators and onboarding schemas", () => {
   it("normalizes usernames and roll numbers", () => {
@@ -58,5 +63,21 @@ describe("Validators and onboarding schemas", () => {
       organizationName: "Horizon Institute",
     });
     expect(res.success).toBe(false);
+  });
+
+  it("validates and formats two semesters per academic year", () => {
+    expect(semesterNumberSchema.parse("1")).toBe(1);
+    expect(semesterNumberSchema.parse(2)).toBe(2);
+    expect(semesterNumberSchema.safeParse(0).success).toBe(false);
+    expect(semesterNumberSchema.safeParse(3).success).toBe(false);
+    expect(semesterNumberSchema.safeParse(1.5).success).toBe(false);
+
+    expect(DEFAULT_YEAR_SEMESTERS).toEqual([
+      { semesterNumber: 1, label: "Semester 1" },
+      { semesterNumber: 2, label: "Semester 2" },
+    ]);
+    expect(formatSemesterLabel(1)).toBe("Semester 1");
+    expect(formatSemesterLabel(2)).toBe("Semester 2");
+    expect(formatSemesterLabel(null)).toBeNull();
   });
 });

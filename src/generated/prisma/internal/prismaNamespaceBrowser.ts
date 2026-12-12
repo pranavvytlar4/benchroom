@@ -17,8 +17,8 @@
 
 import * as runtime from "@prisma/client/runtime/index-browser"
 
-export type * from '../models.ts'
-export type * from './prismaNamespace.ts'
+export type * from '../models'
+export type * from './prismaNamespace'
 
 export const Decimal = runtime.Decimal
 
@@ -57,6 +57,7 @@ export const ModelName = {
   Department: 'Department',
   Batch: 'Batch',
   Year: 'Year',
+  Semester: 'Semester',
   Section: 'Section',
   Role: 'Role',
   RolePermission: 'RolePermission',
@@ -178,6 +179,18 @@ export const YearScalarFieldEnum = {
 export type YearScalarFieldEnum = (typeof YearScalarFieldEnum)[keyof typeof YearScalarFieldEnum]
 
 
+export const SemesterScalarFieldEnum = {
+  id: 'id',
+  yearId: 'yearId',
+  semesterNumber: 'semesterNumber',
+  label: 'label',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type SemesterScalarFieldEnum = (typeof SemesterScalarFieldEnum)[keyof typeof SemesterScalarFieldEnum]
+
+
 export const SectionScalarFieldEnum = {
   id: 'id',
   yearId: 'yearId',
@@ -242,6 +255,8 @@ export const SubjectScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
   sectionId: 'sectionId',
+  semesterId: 'semesterId',
+  semesterNumber: 'semesterNumber',
   name: 'name',
   code: 'code',
   description: 'description',
@@ -317,6 +332,8 @@ export const ContentItemScalarFieldEnum = {
   departmentId: 'departmentId',
   batchId: 'batchId',
   yearId: 'yearId',
+  semesterId: 'semesterId',
+  semesterNumber: 'semesterNumber',
   sectionId: 'sectionId',
   subjectId: 'subjectId',
   unitTag: 'unitTag',
@@ -363,6 +380,8 @@ export const ScheduleScalarFieldEnum = {
   departmentId: 'departmentId',
   batchId: 'batchId',
   yearId: 'yearId',
+  semesterId: 'semesterId',
+  semesterNumber: 'semesterNumber',
   sectionId: 'sectionId',
   subjectId: 'subjectId',
   visibility: 'visibility',

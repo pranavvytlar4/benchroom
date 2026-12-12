@@ -10,6 +10,7 @@ import {
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { formatSemesterLabel } from "@/server/semesters";
 
 async function CalendarView() {
   return (
@@ -25,15 +26,21 @@ async function CalendarView() {
             ],
           },
           orderBy: { createdAt: "desc" },
+          include: {
+            semester: { select: { label: true } },
+          },
         });
 
         const events = schedules.flatMap((sch) => {
           const data = (sch.data ?? {}) as { entries?: ScheduleEntry[] };
           const entries = Array.isArray(data.entries) ? data.entries : [];
+          const semesterLabel =
+            sch.semester?.label ?? formatSemesterLabel(sch.semesterNumber);
           return entries.map((entry, idx) => ({
             scheduleId: sch.id,
             scheduleTitle: sch.title,
             scheduleType: sch.type,
+            semesterLabel,
             entry,
             sortTime: entry.startIso
               ? new Date(entry.startIso).getTime()
@@ -81,7 +88,8 @@ async function CalendarView() {
                       <div>
                         <p className="text-sm font-semibold">{ev.entry.title}</p>
                         <p className="text-xs text-slate-500">
-                          {ev.scheduleType} ·{" "}
+                          {ev.scheduleType}
+                          {ev.semesterLabel ? ` · ${ev.semesterLabel}` : ""} ·{" "}
                           <Link
                             href={`/schedules/${ev.scheduleId}`}
                             className="hover:underline"

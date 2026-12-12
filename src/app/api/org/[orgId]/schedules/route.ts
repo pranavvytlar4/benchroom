@@ -5,6 +5,7 @@ import {
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { semesterNumberSchema } from "@/lib/validators";
 import { handleApiError } from "@/server/errors";
 import { notifyScopeMembers } from "@/server/notifications";
 import {
@@ -14,6 +15,7 @@ import {
   resolveNodeHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
+import { resolveResourceSemester } from "@/server/semesters";
 
 const scheduleEntrySchema = z.object({
   id: z.string().optional(),
@@ -36,6 +38,7 @@ const createScheduleSchema = z.object({
     .enum(["ORG", "REGULATION", "DEPARTMENT", "BATCH", "YEAR", "SECTION"])
     .default("SECTION"),
   nodeId: z.string().nullable().optional(),
+  semesterNumber: z.union([semesterNumberSchema, z.null()]).optional(),
   subjectId: z.string().nullable().optional(),
   visibility: z
     .enum(["SECTION", "DEPARTMENT", "ORGANIZATION"])
@@ -56,6 +59,9 @@ export async function GET(
     const url = new URL(request.url);
     const type = url.searchParams.get("type")?.trim() || undefined;
     const sectionId = url.searchParams.get("sectionId")?.trim() || undefined;
+    const semesterParam = url.searchParams.get("semester");
+    const semesterNumber =
+      semesterParam === "1" ? 1 : semesterParam === "2" ? 2 : undefined;
 
     const prisma = getPrisma();
     const schedules = await prisma.schedule.findMany({
@@ -66,6 +72,7 @@ export async function GET(
             archivedAt: null,
             ...(type ? { type: type as "CLASS" | "EXAM" | "PROJECT" } : {}),
             ...(sectionId ? { sectionId } : {}),
+            ...(semesterNumber ? { semesterNumber } : {}),
           },
         ],
       },
@@ -116,6 +123,14 @@ export async function POST(
     await requireScopedPermission(user.id, orgId, "MANAGE_SCHEDULES", hierarchy);
 
     const prisma = getPrisma();
+    const { semesterNumber, semesterId } = await resolveResourceSemester(prisma, {
+      organizationId: orgId,
+      subjectId: body.subjectId,
+      semesterNumber: body.semesterNumber,
+      yearId: hierarchy.yearId,
+      sectionId: hierarchy.sectionId,
+    });
+
     const schedule = await prisma.schedule.create({
       data: {
         organizationId: orgId,
@@ -127,6 +142,8 @@ export async function POST(
         departmentId: hierarchy.departmentId ?? null,
         batchId: hierarchy.batchId ?? null,
         yearId: hierarchy.yearId ?? null,
+        semesterId,
+        semesterNumber,
         sectionId: hierarchy.sectionId ?? null,
         subjectId: body.subjectId || null,
         visibility: body.visibility,

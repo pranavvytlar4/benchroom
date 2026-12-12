@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  pruneStructureTreeForScope,
-  scopeProfileFromMemberCtx,
-} from "@/lib/scope-filters";
+import { scopeProfileFromMemberCtx } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
+import { getScopedStructureTree } from "@/server/org-queries";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
@@ -13,6 +11,7 @@ import {
   resolveNodeHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
+import { ensureSemestersForYear } from "@/server/semesters";
 
 const createNodeSchema = z.discriminatedUnion("nodeType", [
   z.object({
@@ -57,51 +56,9 @@ export async function GET(
 
     const url = new URL(request.url);
     const includeArchived = url.searchParams.get("includeArchived") === "true";
-    const archiveFilter = includeArchived ? {} : { archivedAt: null };
 
-    const prisma = getPrisma();
-    const regulations = await prisma.regulation.findMany({
-      where: { organizationId: orgId, ...archiveFilter },
-      orderBy: { name: "asc" },
-      include: {
-        departments: {
-          where: archiveFilter,
-          orderBy: { code: "asc" },
-          include: {
-            batches: {
-              where: archiveFilter,
-              orderBy: [{ startYear: "desc" }, { name: "asc" }],
-              include: {
-                years: {
-                  where: archiveFilter,
-                  orderBy: { yearNumber: "asc" },
-                  include: {
-                    sections: {
-                      where: archiveFilter,
-                      orderBy: { name: "asc" },
-                      include: {
-                        _count: {
-                          select: {
-                            memberships: true,
-                            subjects: true,
-                            contentItems: true,
-                            projects: true,
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
-
-    return NextResponse.json({
-      regulations: pruneStructureTreeForScope(regulations, scope),
-    });
+    const regulations = await getScopedStructureTree(orgId, scope, includeArchived);
+    return NextResponse.json({ regulations });
   } catch (err) {
     return handleApiError(err);
   }
@@ -248,12 +205,16 @@ export async function POST(
         throw new AppError(409, `${label} already exists in this batch.`);
       }
 
-      const year = await prisma.year.create({
-        data: {
-          batchId: data.batchId,
-          yearNumber: data.yearNumber,
-          label,
-        },
+      const year = await prisma.$transaction(async (tx) => {
+        const createdYear = await tx.year.create({
+          data: {
+            batchId: data.batchId,
+            yearNumber: data.yearNumber,
+            label,
+          },
+        });
+        await ensureSemestersForYear(tx, createdYear.id);
+        return createdYear;
       });
       await writeAuditLog({
         organizationId: orgId,

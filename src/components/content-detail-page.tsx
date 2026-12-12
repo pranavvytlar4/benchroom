@@ -6,6 +6,7 @@ import {
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { formatSemesterLabel } from "@/server/semesters";
 import { resolveDownloadUrl } from "@/server/storage";
 
 export async function ContentDetailPageShell({
@@ -35,6 +36,7 @@ export async function ContentDetailPageShell({
           include: {
             uploader: { select: { id: true, name: true, username: true } },
             subject: { select: { id: true, name: true } },
+            semester: { select: { label: true } },
             versions: {
               orderBy: { versionNumber: "desc" },
               include: {
@@ -86,6 +88,8 @@ export async function ContentDetailPageShell({
               uploaderUsername: item.uploader.username,
               subjectId: item.subjectId,
               subjectName: item.subject?.name ?? null,
+              semesterLabel:
+                item.semester?.label ?? formatSemesterLabel(item.semesterNumber),
               previewUrl: resolveDownloadUrl(item.fileUrl),
               versions: item.versions.map((v) => ({
                 id: v.id,

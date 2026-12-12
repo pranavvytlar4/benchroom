@@ -5,6 +5,7 @@ import {
   buildSectionResourceWhere,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
+import { semesterNumberSchema } from "@/lib/validators";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
 import {
@@ -13,9 +14,11 @@ import {
   resolveNodeHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
+import { resolveSectionSemesterId } from "@/server/semesters";
 
 const createSubjectSchema = z.object({
   sectionId: z.string().min(1),
+  semesterNumber: semesterNumberSchema.default(1),
   name: z.string().trim().min(2).max(120),
   code: z.string().trim().max(32).optional().default(""),
   description: z.string().trim().max(500).optional().default(""),
@@ -35,6 +38,9 @@ export async function GET(
 
     const url = new URL(request.url);
     const sectionId = url.searchParams.get("sectionId");
+    const semesterParam = url.searchParams.get("semester");
+    const semesterNumber =
+      semesterParam === "1" ? 1 : semesterParam === "2" ? 2 : undefined;
     const includeArchived = url.searchParams.get("includeArchived") === "true";
 
     const prisma = getPrisma();
@@ -44,12 +50,14 @@ export async function GET(
           buildSectionResourceWhere(scope),
           {
             ...(sectionId ? { sectionId } : {}),
+            ...(semesterNumber ? { semesterNumber } : {}),
             ...(includeArchived ? {} : { archivedAt: null }),
           },
         ],
       },
-      orderBy: [{ name: "asc" }],
+      orderBy: [{ semesterNumber: "asc" }, { name: "asc" }],
       include: {
+        semester: { select: { id: true, semesterNumber: true, label: true } },
         section: {
           include: {
             year: {
@@ -131,10 +139,18 @@ export async function POST(
       ),
     ];
 
+    const semesterId = await resolveSectionSemesterId(
+      prisma,
+      body.sectionId,
+      body.semesterNumber
+    );
+
     const created = await prisma.subject.create({
       data: {
         organizationId: orgId,
         sectionId: body.sectionId,
+        semesterId,
+        semesterNumber: body.semesterNumber,
         name: body.name,
         code: body.code ? body.code.toUpperCase() : null,
         description: body.description || null,

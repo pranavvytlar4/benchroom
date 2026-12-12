@@ -49,7 +49,8 @@ export default function NotFoundPage() {
       </main>
 
       <footer className="mx-auto w-full max-w-5xl px-4 pb-6 text-center text-xs text-ink-muted">
-        Benchroom
+        Benchroom · Developed by{" "}
+        <span className="font-medium text-ink">Pranav Vytla</span>
       </footer>
     </AuroraBackground>
   );

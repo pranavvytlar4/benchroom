@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { getPrisma } from "../src/lib/prisma";
 import { seedDefaultRolesForOrganization } from "../src/server/organizations";
+import { ensureSemestersForYear } from "../src/server/semesters";
 
 async function main() {
   const prisma = getPrisma();
@@ -129,6 +130,8 @@ async function main() {
           label: "1 year",
         },
       });
+
+      await ensureSemestersForYear(tx, yearRow.id);
 
       for (const secName of [`${dept.code}-A`, `${dept.code}-B`]) {
         await tx.section.upsert({

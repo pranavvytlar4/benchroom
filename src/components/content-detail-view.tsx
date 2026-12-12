@@ -45,6 +45,7 @@ interface ContentDetailViewProps {
     uploaderUsername: string | null;
     subjectId: string | null;
     subjectName: string | null;
+    semesterLabel?: string | null;
     previewUrl: string;
     versions: VersionRow[];
   };
@@ -203,6 +204,11 @@ export function ContentDetailView({
             <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs dark:bg-slate-800">
               v{item.version}
             </span>
+            {item.semesterLabel && (
+              <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                {item.semesterLabel}
+              </span>
+            )}
             {approved && (
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" /> Approved

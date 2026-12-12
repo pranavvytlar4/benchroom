@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { DEFAULT_ROLES } from "@/lib/rbac";
 import { slugifyOrgName } from "@/lib/validators";
+import { ensureSemestersForYear } from "@/server/semesters";
 
 type TxClient = Prisma.TransactionClient;
 
@@ -142,6 +143,8 @@ export async function createOrganizationWithInitialTree(
         label: input.yearLabel?.trim() || `${yearNumber} year`,
       },
     });
+
+    await ensureSemestersForYear(tx, year.id);
 
     section = await tx.section.create({
       data: {

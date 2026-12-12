@@ -89,7 +89,11 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
               </span>
             </div>
 
-            <div className="flex items-center gap-5">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+              <span>
+                Developed by{" "}
+                <span className="font-medium text-ink">Pranav Vytla</span>
+              </span>
               <span>© 2026 Benchroom</span>
               <a
                 href="#top"

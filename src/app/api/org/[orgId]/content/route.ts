@@ -5,6 +5,7 @@ import {
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { semesterNumberSchema } from "@/lib/validators";
 import { validateContentUpload } from "@/lib/upload-rules";
 import { parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
@@ -16,6 +17,7 @@ import {
   resolveNodeHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
+import { resolveResourceSemester } from "@/server/semesters";
 
 const createContentSchema = z.object({
   type: z.enum(["NOTE", "DOCUMENT", "PPT"]),
@@ -29,6 +31,7 @@ const createContentSchema = z.object({
     .enum(["ORG", "REGULATION", "DEPARTMENT", "BATCH", "YEAR", "SECTION"])
     .default("SECTION"),
   nodeId: z.string().nullable().optional(),
+  semesterNumber: z.union([semesterNumberSchema, z.null()]).optional(),
   subjectId: z.string().nullable().optional(),
   unitTag: z.string().trim().max(64).optional().default(""),
   category: z
@@ -59,6 +62,9 @@ export async function GET(
     const uploaderId = url.searchParams.get("uploaderId")?.trim() || undefined;
     const category = url.searchParams.get("category")?.trim() || undefined;
     const tag = url.searchParams.get("tag")?.trim() || undefined;
+    const semesterParam = url.searchParams.get("semester");
+    const semesterNumber =
+      semesterParam === "1" ? 1 : semesterParam === "2" ? 2 : undefined;
 
     const prisma = getPrisma();
     const items = await prisma.contentItem.findMany({
@@ -70,6 +76,7 @@ export async function GET(
             ...(type ? { type: type as "NOTE" | "DOCUMENT" | "PPT" } : {}),
             ...(subjectId ? { subjectId } : {}),
             ...(sectionId ? { sectionId } : {}),
+            ...(semesterNumber ? { semesterNumber } : {}),
             ...(uploaderId ? { uploaderId } : {}),
             ...(category
               ? {
@@ -161,6 +168,14 @@ export async function POST(
       throw new AppError(400, validation.error);
     }
 
+    const { semesterNumber, semesterId } = await resolveResourceSemester(prisma, {
+      organizationId: orgId,
+      subjectId: body.subjectId,
+      semesterNumber: body.semesterNumber,
+      yearId: hierarchy.yearId,
+      sectionId: hierarchy.sectionId,
+    });
+
     const item = await prisma.$transaction(async (tx) => {
       const created = await tx.contentItem.create({
         data: {
@@ -177,6 +192,8 @@ export async function POST(
           departmentId: hierarchy.departmentId ?? null,
           batchId: hierarchy.batchId ?? null,
           yearId: hierarchy.yearId ?? null,
+          semesterId,
+          semesterNumber,
           sectionId: hierarchy.sectionId ?? null,
           subjectId: body.subjectId || null,
           unitTag: body.unitTag || null,

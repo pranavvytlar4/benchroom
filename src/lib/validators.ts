@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+export const SEMESTER_NUMBERS = [1, 2] as const;
+
+export const semesterNumberSchema = z.coerce
+  .number()
+  .int()
+  .min(1, "Semester must be 1 or 2")
+  .max(2, "Semester must be 1 or 2");
+
 export const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 
 export function normalizeUsername(raw: string): string {

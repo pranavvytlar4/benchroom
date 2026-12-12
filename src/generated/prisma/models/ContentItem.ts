@@ -9,8 +9,8 @@
  * 🟢 You can import this file directly.
  */
 import type * as runtime from "@prisma/client/runtime/client"
-import type * as $Enums from "../enums.ts"
-import type * as Prisma from "../internal/prismaNamespace.ts"
+import type * as $Enums from "../enums"
+import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model ContentItem
@@ -28,12 +28,14 @@ export type AggregateContentItem = {
 
 export type ContentItemAvgAggregateOutputType = {
   fileSizeBytes: number | null
+  semesterNumber: number | null
   downloadCount: number | null
   version: number | null
 }
 
 export type ContentItemSumAggregateOutputType = {
   fileSizeBytes: number | null
+  semesterNumber: number | null
   downloadCount: number | null
   version: number | null
 }
@@ -53,6 +55,8 @@ export type ContentItemMinAggregateOutputType = {
   departmentId: string | null
   batchId: string | null
   yearId: string | null
+  semesterId: string | null
+  semesterNumber: number | null
   sectionId: string | null
   subjectId: string | null
   unitTag: string | null
@@ -84,6 +88,8 @@ export type ContentItemMaxAggregateOutputType = {
   departmentId: string | null
   batchId: string | null
   yearId: string | null
+  semesterId: string | null
+  semesterNumber: number | null
   sectionId: string | null
   subjectId: string | null
   unitTag: string | null
@@ -115,6 +121,8 @@ export type ContentItemCountAggregateOutputType = {
   departmentId: number
   batchId: number
   yearId: number
+  semesterId: number
+  semesterNumber: number
   sectionId: number
   subjectId: number
   unitTag: number
@@ -136,12 +144,14 @@ export type ContentItemCountAggregateOutputType = {
 
 export type ContentItemAvgAggregateInputType = {
   fileSizeBytes?: true
+  semesterNumber?: true
   downloadCount?: true
   version?: true
 }
 
 export type ContentItemSumAggregateInputType = {
   fileSizeBytes?: true
+  semesterNumber?: true
   downloadCount?: true
   version?: true
 }
@@ -161,6 +171,8 @@ export type ContentItemMinAggregateInputType = {
   departmentId?: true
   batchId?: true
   yearId?: true
+  semesterId?: true
+  semesterNumber?: true
   sectionId?: true
   subjectId?: true
   unitTag?: true
@@ -192,6 +204,8 @@ export type ContentItemMaxAggregateInputType = {
   departmentId?: true
   batchId?: true
   yearId?: true
+  semesterId?: true
+  semesterNumber?: true
   sectionId?: true
   subjectId?: true
   unitTag?: true
@@ -223,6 +237,8 @@ export type ContentItemCountAggregateInputType = {
   departmentId?: true
   batchId?: true
   yearId?: true
+  semesterId?: true
+  semesterNumber?: true
   sectionId?: true
   subjectId?: true
   unitTag?: true
@@ -342,6 +358,8 @@ export type ContentItemGroupByOutputType = {
   departmentId: string | null
   batchId: string | null
   yearId: string | null
+  semesterId: string | null
+  semesterNumber: number | null
   sectionId: string | null
   subjectId: string | null
   unitTag: string | null
@@ -397,6 +415,8 @@ export type ContentItemWhereInput = {
   departmentId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   batchId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   yearId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
+  semesterId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
+  semesterNumber?: Prisma.IntNullableFilter<"ContentItem"> | number | null
   sectionId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   subjectId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   unitTag?: Prisma.StringNullableFilter<"ContentItem"> | string | null
@@ -417,6 +437,7 @@ export type ContentItemWhereInput = {
   department?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
   batch?: Prisma.XOR<Prisma.BatchNullableScalarRelationFilter, Prisma.BatchWhereInput> | null
   year?: Prisma.XOR<Prisma.YearNullableScalarRelationFilter, Prisma.YearWhereInput> | null
+  semester?: Prisma.XOR<Prisma.SemesterNullableScalarRelationFilter, Prisma.SemesterWhereInput> | null
   section?: Prisma.XOR<Prisma.SectionNullableScalarRelationFilter, Prisma.SectionWhereInput> | null
   subject?: Prisma.XOR<Prisma.SubjectNullableScalarRelationFilter, Prisma.SubjectWhereInput> | null
   uploader?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -440,6 +461,8 @@ export type ContentItemOrderByWithRelationInput = {
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   batchId?: Prisma.SortOrderInput | Prisma.SortOrder
   yearId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   sectionId?: Prisma.SortOrderInput | Prisma.SortOrder
   subjectId?: Prisma.SortOrderInput | Prisma.SortOrder
   unitTag?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -460,6 +483,7 @@ export type ContentItemOrderByWithRelationInput = {
   department?: Prisma.DepartmentOrderByWithRelationInput
   batch?: Prisma.BatchOrderByWithRelationInput
   year?: Prisma.YearOrderByWithRelationInput
+  semester?: Prisma.SemesterOrderByWithRelationInput
   section?: Prisma.SectionOrderByWithRelationInput
   subject?: Prisma.SubjectOrderByWithRelationInput
   uploader?: Prisma.UserOrderByWithRelationInput
@@ -486,6 +510,8 @@ export type ContentItemWhereUniqueInput = Prisma.AtLeast<{
   departmentId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   batchId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   yearId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
+  semesterId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
+  semesterNumber?: Prisma.IntNullableFilter<"ContentItem"> | number | null
   sectionId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   subjectId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   unitTag?: Prisma.StringNullableFilter<"ContentItem"> | string | null
@@ -506,6 +532,7 @@ export type ContentItemWhereUniqueInput = Prisma.AtLeast<{
   department?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
   batch?: Prisma.XOR<Prisma.BatchNullableScalarRelationFilter, Prisma.BatchWhereInput> | null
   year?: Prisma.XOR<Prisma.YearNullableScalarRelationFilter, Prisma.YearWhereInput> | null
+  semester?: Prisma.XOR<Prisma.SemesterNullableScalarRelationFilter, Prisma.SemesterWhereInput> | null
   section?: Prisma.XOR<Prisma.SectionNullableScalarRelationFilter, Prisma.SectionWhereInput> | null
   subject?: Prisma.XOR<Prisma.SubjectNullableScalarRelationFilter, Prisma.SubjectWhereInput> | null
   uploader?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -529,6 +556,8 @@ export type ContentItemOrderByWithAggregationInput = {
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   batchId?: Prisma.SortOrderInput | Prisma.SortOrder
   yearId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   sectionId?: Prisma.SortOrderInput | Prisma.SortOrder
   subjectId?: Prisma.SortOrderInput | Prisma.SortOrder
   unitTag?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -569,6 +598,8 @@ export type ContentItemScalarWhereWithAggregatesInput = {
   departmentId?: Prisma.StringNullableWithAggregatesFilter<"ContentItem"> | string | null
   batchId?: Prisma.StringNullableWithAggregatesFilter<"ContentItem"> | string | null
   yearId?: Prisma.StringNullableWithAggregatesFilter<"ContentItem"> | string | null
+  semesterId?: Prisma.StringNullableWithAggregatesFilter<"ContentItem"> | string | null
+  semesterNumber?: Prisma.IntNullableWithAggregatesFilter<"ContentItem"> | number | null
   sectionId?: Prisma.StringNullableWithAggregatesFilter<"ContentItem"> | string | null
   subjectId?: Prisma.StringNullableWithAggregatesFilter<"ContentItem"> | string | null
   unitTag?: Prisma.StringNullableWithAggregatesFilter<"ContentItem"> | string | null
@@ -596,6 +627,7 @@ export type ContentItemCreateInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -612,6 +644,7 @@ export type ContentItemCreateInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
@@ -635,6 +668,8 @@ export type ContentItemUncheckedCreateInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -664,6 +699,7 @@ export type ContentItemUpdateInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -680,6 +716,7 @@ export type ContentItemUpdateInput = {
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
@@ -703,6 +740,8 @@ export type ContentItemUncheckedUpdateInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -737,6 +776,8 @@ export type ContentItemCreateManyInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -764,6 +805,7 @@ export type ContentItemUpdateManyMutationInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -792,6 +834,8 @@ export type ContentItemUncheckedUpdateManyInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -834,6 +878,8 @@ export type ContentItemCountOrderByAggregateInput = {
   departmentId?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
   yearId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
   subjectId?: Prisma.SortOrder
   unitTag?: Prisma.SortOrder
@@ -853,6 +899,7 @@ export type ContentItemCountOrderByAggregateInput = {
 
 export type ContentItemAvgOrderByAggregateInput = {
   fileSizeBytes?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   downloadCount?: Prisma.SortOrder
   version?: Prisma.SortOrder
 }
@@ -872,6 +919,8 @@ export type ContentItemMaxOrderByAggregateInput = {
   departmentId?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
   yearId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
   subjectId?: Prisma.SortOrder
   unitTag?: Prisma.SortOrder
@@ -903,6 +952,8 @@ export type ContentItemMinOrderByAggregateInput = {
   departmentId?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
   yearId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
   subjectId?: Prisma.SortOrder
   unitTag?: Prisma.SortOrder
@@ -921,6 +972,7 @@ export type ContentItemMinOrderByAggregateInput = {
 
 export type ContentItemSumOrderByAggregateInput = {
   fileSizeBytes?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   downloadCount?: Prisma.SortOrder
   version?: Prisma.SortOrder
 }
@@ -1229,6 +1281,48 @@ export type ContentItemUncheckedUpdateManyWithoutYearNestedInput = {
   deleteMany?: Prisma.ContentItemScalarWhereInput | Prisma.ContentItemScalarWhereInput[]
 }
 
+export type ContentItemCreateNestedManyWithoutSemesterInput = {
+  create?: Prisma.XOR<Prisma.ContentItemCreateWithoutSemesterInput, Prisma.ContentItemUncheckedCreateWithoutSemesterInput> | Prisma.ContentItemCreateWithoutSemesterInput[] | Prisma.ContentItemUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutSemesterInput | Prisma.ContentItemCreateOrConnectWithoutSemesterInput[]
+  createMany?: Prisma.ContentItemCreateManySemesterInputEnvelope
+  connect?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+}
+
+export type ContentItemUncheckedCreateNestedManyWithoutSemesterInput = {
+  create?: Prisma.XOR<Prisma.ContentItemCreateWithoutSemesterInput, Prisma.ContentItemUncheckedCreateWithoutSemesterInput> | Prisma.ContentItemCreateWithoutSemesterInput[] | Prisma.ContentItemUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutSemesterInput | Prisma.ContentItemCreateOrConnectWithoutSemesterInput[]
+  createMany?: Prisma.ContentItemCreateManySemesterInputEnvelope
+  connect?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+}
+
+export type ContentItemUpdateManyWithoutSemesterNestedInput = {
+  create?: Prisma.XOR<Prisma.ContentItemCreateWithoutSemesterInput, Prisma.ContentItemUncheckedCreateWithoutSemesterInput> | Prisma.ContentItemCreateWithoutSemesterInput[] | Prisma.ContentItemUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutSemesterInput | Prisma.ContentItemCreateOrConnectWithoutSemesterInput[]
+  upsert?: Prisma.ContentItemUpsertWithWhereUniqueWithoutSemesterInput | Prisma.ContentItemUpsertWithWhereUniqueWithoutSemesterInput[]
+  createMany?: Prisma.ContentItemCreateManySemesterInputEnvelope
+  set?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+  disconnect?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+  delete?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+  connect?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+  update?: Prisma.ContentItemUpdateWithWhereUniqueWithoutSemesterInput | Prisma.ContentItemUpdateWithWhereUniqueWithoutSemesterInput[]
+  updateMany?: Prisma.ContentItemUpdateManyWithWhereWithoutSemesterInput | Prisma.ContentItemUpdateManyWithWhereWithoutSemesterInput[]
+  deleteMany?: Prisma.ContentItemScalarWhereInput | Prisma.ContentItemScalarWhereInput[]
+}
+
+export type ContentItemUncheckedUpdateManyWithoutSemesterNestedInput = {
+  create?: Prisma.XOR<Prisma.ContentItemCreateWithoutSemesterInput, Prisma.ContentItemUncheckedCreateWithoutSemesterInput> | Prisma.ContentItemCreateWithoutSemesterInput[] | Prisma.ContentItemUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutSemesterInput | Prisma.ContentItemCreateOrConnectWithoutSemesterInput[]
+  upsert?: Prisma.ContentItemUpsertWithWhereUniqueWithoutSemesterInput | Prisma.ContentItemUpsertWithWhereUniqueWithoutSemesterInput[]
+  createMany?: Prisma.ContentItemCreateManySemesterInputEnvelope
+  set?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+  disconnect?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+  delete?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+  connect?: Prisma.ContentItemWhereUniqueInput | Prisma.ContentItemWhereUniqueInput[]
+  update?: Prisma.ContentItemUpdateWithWhereUniqueWithoutSemesterInput | Prisma.ContentItemUpdateWithWhereUniqueWithoutSemesterInput[]
+  updateMany?: Prisma.ContentItemUpdateManyWithWhereWithoutSemesterInput | Prisma.ContentItemUpdateManyWithWhereWithoutSemesterInput[]
+  deleteMany?: Prisma.ContentItemScalarWhereInput | Prisma.ContentItemScalarWhereInput[]
+}
+
 export type ContentItemCreateNestedManyWithoutSectionInput = {
   create?: Prisma.XOR<Prisma.ContentItemCreateWithoutSectionInput, Prisma.ContentItemUncheckedCreateWithoutSectionInput> | Prisma.ContentItemCreateWithoutSectionInput[] | Prisma.ContentItemUncheckedCreateWithoutSectionInput[]
   connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutSectionInput | Prisma.ContentItemCreateOrConnectWithoutSectionInput[]
@@ -1374,6 +1468,7 @@ export type ContentItemCreateWithoutUploaderInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -1390,6 +1485,7 @@ export type ContentItemCreateWithoutUploaderInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
@@ -1412,6 +1508,8 @@ export type ContentItemUncheckedCreateWithoutUploaderInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -1450,6 +1548,7 @@ export type ContentItemCreateWithoutApprovedByInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -1466,6 +1565,7 @@ export type ContentItemCreateWithoutApprovedByInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
@@ -1488,6 +1588,8 @@ export type ContentItemUncheckedCreateWithoutApprovedByInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -1550,6 +1652,8 @@ export type ContentItemScalarWhereInput = {
   departmentId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   batchId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   yearId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
+  semesterId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
+  semesterNumber?: Prisma.IntNullableFilter<"ContentItem"> | number | null
   sectionId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   subjectId?: Prisma.StringNullableFilter<"ContentItem"> | string | null
   unitTag?: Prisma.StringNullableFilter<"ContentItem"> | string | null
@@ -1593,6 +1697,7 @@ export type ContentItemCreateWithoutOrganizationInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -1608,6 +1713,7 @@ export type ContentItemCreateWithoutOrganizationInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
@@ -1630,6 +1736,8 @@ export type ContentItemUncheckedCreateWithoutOrganizationInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -1685,6 +1793,7 @@ export type ContentItemCreateWithoutRegulationInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -1700,6 +1809,7 @@ export type ContentItemCreateWithoutRegulationInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
@@ -1722,6 +1832,8 @@ export type ContentItemUncheckedCreateWithoutRegulationInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -1777,6 +1889,7 @@ export type ContentItemCreateWithoutDepartmentInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -1792,6 +1905,7 @@ export type ContentItemCreateWithoutDepartmentInput = {
   regulation?: Prisma.RegulationCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
@@ -1814,6 +1928,8 @@ export type ContentItemUncheckedCreateWithoutDepartmentInput = {
   regulationId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -1869,6 +1985,7 @@ export type ContentItemCreateWithoutBatchInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -1884,6 +2001,7 @@ export type ContentItemCreateWithoutBatchInput = {
   regulation?: Prisma.RegulationCreateNestedOneWithoutContentItemsInput
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
@@ -1906,6 +2024,8 @@ export type ContentItemUncheckedCreateWithoutBatchInput = {
   regulationId?: string | null
   departmentId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -1961,6 +2081,7 @@ export type ContentItemCreateWithoutYearInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -1976,6 +2097,7 @@ export type ContentItemCreateWithoutYearInput = {
   regulation?: Prisma.RegulationCreateNestedOneWithoutContentItemsInput
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
@@ -1998,6 +2120,8 @@ export type ContentItemUncheckedCreateWithoutYearInput = {
   regulationId?: string | null
   departmentId?: string | null
   batchId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -2043,7 +2167,7 @@ export type ContentItemUpdateManyWithWhereWithoutYearInput = {
   data: Prisma.XOR<Prisma.ContentItemUpdateManyMutationInput, Prisma.ContentItemUncheckedUpdateManyWithoutYearInput>
 }
 
-export type ContentItemCreateWithoutSectionInput = {
+export type ContentItemCreateWithoutSemesterInput = {
   id?: string
   type: $Enums.ContentType
   title: string
@@ -2053,6 +2177,7 @@ export type ContentItemCreateWithoutSectionInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -2069,6 +2194,103 @@ export type ContentItemCreateWithoutSectionInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
+  subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
+  uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
+  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
+  versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
+}
+
+export type ContentItemUncheckedCreateWithoutSemesterInput = {
+  id?: string
+  organizationId: string
+  type: $Enums.ContentType
+  title: string
+  description?: string | null
+  fileUrl: string
+  fileName: string
+  mimeType: string
+  fileSizeBytes: number
+  nodeLevel?: $Enums.ScopeType
+  regulationId?: string | null
+  departmentId?: string | null
+  batchId?: string | null
+  yearId?: string | null
+  semesterNumber?: number | null
+  sectionId?: string | null
+  subjectId?: string | null
+  unitTag?: string | null
+  category?: $Enums.DocumentCategory
+  tags?: Prisma.ContentItemCreatetagsInput | string[]
+  visibility?: $Enums.ContentVisibility
+  allowDownload?: boolean
+  downloadCount?: number
+  version?: number
+  approved?: boolean
+  approvedById?: string | null
+  uploaderId: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
+}
+
+export type ContentItemCreateOrConnectWithoutSemesterInput = {
+  where: Prisma.ContentItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.ContentItemCreateWithoutSemesterInput, Prisma.ContentItemUncheckedCreateWithoutSemesterInput>
+}
+
+export type ContentItemCreateManySemesterInputEnvelope = {
+  data: Prisma.ContentItemCreateManySemesterInput | Prisma.ContentItemCreateManySemesterInput[]
+  skipDuplicates?: boolean
+}
+
+export type ContentItemUpsertWithWhereUniqueWithoutSemesterInput = {
+  where: Prisma.ContentItemWhereUniqueInput
+  update: Prisma.XOR<Prisma.ContentItemUpdateWithoutSemesterInput, Prisma.ContentItemUncheckedUpdateWithoutSemesterInput>
+  create: Prisma.XOR<Prisma.ContentItemCreateWithoutSemesterInput, Prisma.ContentItemUncheckedCreateWithoutSemesterInput>
+}
+
+export type ContentItemUpdateWithWhereUniqueWithoutSemesterInput = {
+  where: Prisma.ContentItemWhereUniqueInput
+  data: Prisma.XOR<Prisma.ContentItemUpdateWithoutSemesterInput, Prisma.ContentItemUncheckedUpdateWithoutSemesterInput>
+}
+
+export type ContentItemUpdateManyWithWhereWithoutSemesterInput = {
+  where: Prisma.ContentItemScalarWhereInput
+  data: Prisma.XOR<Prisma.ContentItemUpdateManyMutationInput, Prisma.ContentItemUncheckedUpdateManyWithoutSemesterInput>
+}
+
+export type ContentItemCreateWithoutSectionInput = {
+  id?: string
+  type: $Enums.ContentType
+  title: string
+  description?: string | null
+  fileUrl: string
+  fileName: string
+  mimeType: string
+  fileSizeBytes: number
+  nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
+  unitTag?: string | null
+  category?: $Enums.DocumentCategory
+  tags?: Prisma.ContentItemCreatetagsInput | string[]
+  visibility?: $Enums.ContentVisibility
+  allowDownload?: boolean
+  downloadCount?: number
+  version?: number
+  approved?: boolean
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutContentItemsInput
+  regulation?: Prisma.RegulationCreateNestedOneWithoutContentItemsInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
+  batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
+  year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
@@ -2091,6 +2313,8 @@ export type ContentItemUncheckedCreateWithoutSectionInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   subjectId?: string | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
@@ -2145,6 +2369,7 @@ export type ContentItemCreateWithoutSubjectInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -2161,6 +2386,7 @@ export type ContentItemCreateWithoutSubjectInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
@@ -2183,6 +2409,8 @@ export type ContentItemUncheckedCreateWithoutSubjectInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
@@ -2237,6 +2465,7 @@ export type ContentItemCreateWithoutVersionsInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -2253,6 +2482,7 @@ export type ContentItemCreateWithoutVersionsInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
@@ -2275,6 +2505,8 @@ export type ContentItemUncheckedCreateWithoutVersionsInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -2319,6 +2551,7 @@ export type ContentItemUpdateWithoutVersionsInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -2335,6 +2568,7 @@ export type ContentItemUpdateWithoutVersionsInput = {
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
@@ -2357,6 +2591,8 @@ export type ContentItemUncheckedUpdateWithoutVersionsInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2385,6 +2621,7 @@ export type ContentItemCreateWithoutShareLinksInput = {
   mimeType: string
   fileSizeBytes: number
   nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
   tags?: Prisma.ContentItemCreatetagsInput | string[]
@@ -2401,6 +2638,7 @@ export type ContentItemCreateWithoutShareLinksInput = {
   department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
   batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
   year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
   section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
@@ -2423,6 +2661,8 @@ export type ContentItemUncheckedCreateWithoutShareLinksInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -2467,6 +2707,7 @@ export type ContentItemUpdateWithoutShareLinksInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -2483,6 +2724,7 @@ export type ContentItemUpdateWithoutShareLinksInput = {
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
@@ -2505,6 +2747,8 @@ export type ContentItemUncheckedUpdateWithoutShareLinksInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2538,6 +2782,8 @@ export type ContentItemCreateManyUploaderInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -2569,6 +2815,8 @@ export type ContentItemCreateManyApprovedByInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -2595,6 +2843,7 @@ export type ContentItemUpdateWithoutUploaderInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -2611,6 +2860,7 @@ export type ContentItemUpdateWithoutUploaderInput = {
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
@@ -2633,6 +2883,8 @@ export type ContentItemUncheckedUpdateWithoutUploaderInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2666,6 +2918,8 @@ export type ContentItemUncheckedUpdateManyWithoutUploaderInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2692,6 +2946,7 @@ export type ContentItemUpdateWithoutApprovedByInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -2708,6 +2963,7 @@ export type ContentItemUpdateWithoutApprovedByInput = {
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
@@ -2730,6 +2986,8 @@ export type ContentItemUncheckedUpdateWithoutApprovedByInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2763,6 +3021,8 @@ export type ContentItemUncheckedUpdateManyWithoutApprovedByInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2793,6 +3053,8 @@ export type ContentItemCreateManyOrganizationInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -2820,6 +3082,7 @@ export type ContentItemUpdateWithoutOrganizationInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -2835,6 +3098,7 @@ export type ContentItemUpdateWithoutOrganizationInput = {
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
@@ -2857,6 +3121,8 @@ export type ContentItemUncheckedUpdateWithoutOrganizationInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2890,6 +3156,8 @@ export type ContentItemUncheckedUpdateManyWithoutOrganizationInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2921,6 +3189,8 @@ export type ContentItemCreateManyRegulationInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -2948,6 +3218,7 @@ export type ContentItemUpdateWithoutRegulationInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -2963,6 +3234,7 @@ export type ContentItemUpdateWithoutRegulationInput = {
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
@@ -2985,6 +3257,8 @@ export type ContentItemUncheckedUpdateWithoutRegulationInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3018,6 +3292,8 @@ export type ContentItemUncheckedUpdateManyWithoutRegulationInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3049,6 +3325,8 @@ export type ContentItemCreateManyDepartmentInput = {
   regulationId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -3076,6 +3354,7 @@ export type ContentItemUpdateWithoutDepartmentInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -3091,6 +3370,7 @@ export type ContentItemUpdateWithoutDepartmentInput = {
   regulation?: Prisma.RegulationUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
@@ -3113,6 +3393,8 @@ export type ContentItemUncheckedUpdateWithoutDepartmentInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3146,6 +3428,8 @@ export type ContentItemUncheckedUpdateManyWithoutDepartmentInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3177,6 +3461,8 @@ export type ContentItemCreateManyBatchInput = {
   regulationId?: string | null
   departmentId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -3204,6 +3490,7 @@ export type ContentItemUpdateWithoutBatchInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -3219,6 +3506,7 @@ export type ContentItemUpdateWithoutBatchInput = {
   regulation?: Prisma.RegulationUpdateOneWithoutContentItemsNestedInput
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
@@ -3241,6 +3529,8 @@ export type ContentItemUncheckedUpdateWithoutBatchInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3274,6 +3564,8 @@ export type ContentItemUncheckedUpdateManyWithoutBatchInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3305,6 +3597,8 @@ export type ContentItemCreateManyYearInput = {
   regulationId?: string | null
   departmentId?: string | null
   batchId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   subjectId?: string | null
   unitTag?: string | null
@@ -3332,6 +3626,7 @@ export type ContentItemUpdateWithoutYearInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -3347,6 +3642,7 @@ export type ContentItemUpdateWithoutYearInput = {
   regulation?: Prisma.RegulationUpdateOneWithoutContentItemsNestedInput
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
@@ -3369,6 +3665,8 @@ export type ContentItemUncheckedUpdateWithoutYearInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3402,6 +3700,144 @@ export type ContentItemUncheckedUpdateManyWithoutYearInput = {
   regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
+  tags?: Prisma.ContentItemUpdatetagsInput | string[]
+  visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
+  allowDownload?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  approved?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploaderId?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ContentItemCreateManySemesterInput = {
+  id?: string
+  organizationId: string
+  type: $Enums.ContentType
+  title: string
+  description?: string | null
+  fileUrl: string
+  fileName: string
+  mimeType: string
+  fileSizeBytes: number
+  nodeLevel?: $Enums.ScopeType
+  regulationId?: string | null
+  departmentId?: string | null
+  batchId?: string | null
+  yearId?: string | null
+  semesterNumber?: number | null
+  sectionId?: string | null
+  subjectId?: string | null
+  unitTag?: string | null
+  category?: $Enums.DocumentCategory
+  tags?: Prisma.ContentItemCreatetagsInput | string[]
+  visibility?: $Enums.ContentVisibility
+  allowDownload?: boolean
+  downloadCount?: number
+  version?: number
+  approved?: boolean
+  approvedById?: string | null
+  uploaderId: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ContentItemUpdateWithoutSemesterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumContentTypeFieldUpdateOperationsInput | $Enums.ContentType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
+  tags?: Prisma.ContentItemUpdatetagsInput | string[]
+  visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
+  allowDownload?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  approved?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutContentItemsNestedInput
+  regulation?: Prisma.RegulationUpdateOneWithoutContentItemsNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
+  batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
+  year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
+  subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
+  uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
+  approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
+  versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
+}
+
+export type ContentItemUncheckedUpdateWithoutSemesterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumContentTypeFieldUpdateOperationsInput | $Enums.ContentType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
+  tags?: Prisma.ContentItemUpdatetagsInput | string[]
+  visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
+  allowDownload?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  approved?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploaderId?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
+}
+
+export type ContentItemUncheckedUpdateManyWithoutSemesterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumContentTypeFieldUpdateOperationsInput | $Enums.ContentType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3434,6 +3870,8 @@ export type ContentItemCreateManySectionInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   subjectId?: string | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
@@ -3460,6 +3898,7 @@ export type ContentItemUpdateWithoutSectionInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -3476,6 +3915,7 @@ export type ContentItemUpdateWithoutSectionInput = {
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
@@ -3498,6 +3938,8 @@ export type ContentItemUncheckedUpdateWithoutSectionInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
@@ -3531,6 +3973,8 @@ export type ContentItemUncheckedUpdateManyWithoutSectionInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
@@ -3562,6 +4006,8 @@ export type ContentItemCreateManySubjectInput = {
   departmentId?: string | null
   batchId?: string | null
   yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
   sectionId?: string | null
   unitTag?: string | null
   category?: $Enums.DocumentCategory
@@ -3588,6 +4034,7 @@ export type ContentItemUpdateWithoutSubjectInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
   tags?: Prisma.ContentItemUpdatetagsInput | string[]
@@ -3604,6 +4051,7 @@ export type ContentItemUpdateWithoutSubjectInput = {
   department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
   batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
   year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
   section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
@@ -3626,6 +4074,8 @@ export type ContentItemUncheckedUpdateWithoutSubjectInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
@@ -3659,6 +4109,8 @@ export type ContentItemUncheckedUpdateManyWithoutSubjectInput = {
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
@@ -3730,6 +4182,8 @@ export type ContentItemSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   departmentId?: boolean
   batchId?: boolean
   yearId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   sectionId?: boolean
   subjectId?: boolean
   unitTag?: boolean
@@ -3750,6 +4204,7 @@ export type ContentItemSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   department?: boolean | Prisma.ContentItem$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.ContentItem$batchArgs<ExtArgs>
   year?: boolean | Prisma.ContentItem$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.ContentItem$semesterArgs<ExtArgs>
   section?: boolean | Prisma.ContentItem$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.ContentItem$subjectArgs<ExtArgs>
   uploader?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -3774,6 +4229,8 @@ export type ContentItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   departmentId?: boolean
   batchId?: boolean
   yearId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   sectionId?: boolean
   subjectId?: boolean
   unitTag?: boolean
@@ -3794,6 +4251,7 @@ export type ContentItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   department?: boolean | Prisma.ContentItem$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.ContentItem$batchArgs<ExtArgs>
   year?: boolean | Prisma.ContentItem$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.ContentItem$semesterArgs<ExtArgs>
   section?: boolean | Prisma.ContentItem$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.ContentItem$subjectArgs<ExtArgs>
   uploader?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -3815,6 +4273,8 @@ export type ContentItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   departmentId?: boolean
   batchId?: boolean
   yearId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   sectionId?: boolean
   subjectId?: boolean
   unitTag?: boolean
@@ -3835,6 +4295,7 @@ export type ContentItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   department?: boolean | Prisma.ContentItem$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.ContentItem$batchArgs<ExtArgs>
   year?: boolean | Prisma.ContentItem$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.ContentItem$semesterArgs<ExtArgs>
   section?: boolean | Prisma.ContentItem$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.ContentItem$subjectArgs<ExtArgs>
   uploader?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -3856,6 +4317,8 @@ export type ContentItemSelectScalar = {
   departmentId?: boolean
   batchId?: boolean
   yearId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   sectionId?: boolean
   subjectId?: boolean
   unitTag?: boolean
@@ -3873,13 +4336,14 @@ export type ContentItemSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ContentItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "type" | "title" | "description" | "fileUrl" | "fileName" | "mimeType" | "fileSizeBytes" | "nodeLevel" | "regulationId" | "departmentId" | "batchId" | "yearId" | "sectionId" | "subjectId" | "unitTag" | "category" | "tags" | "visibility" | "allowDownload" | "downloadCount" | "version" | "approved" | "approvedById" | "uploaderId" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["contentItem"]>
+export type ContentItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "type" | "title" | "description" | "fileUrl" | "fileName" | "mimeType" | "fileSizeBytes" | "nodeLevel" | "regulationId" | "departmentId" | "batchId" | "yearId" | "semesterId" | "semesterNumber" | "sectionId" | "subjectId" | "unitTag" | "category" | "tags" | "visibility" | "allowDownload" | "downloadCount" | "version" | "approved" | "approvedById" | "uploaderId" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["contentItem"]>
 export type ContentItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   regulation?: boolean | Prisma.ContentItem$regulationArgs<ExtArgs>
   department?: boolean | Prisma.ContentItem$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.ContentItem$batchArgs<ExtArgs>
   year?: boolean | Prisma.ContentItem$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.ContentItem$semesterArgs<ExtArgs>
   section?: boolean | Prisma.ContentItem$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.ContentItem$subjectArgs<ExtArgs>
   uploader?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -3894,6 +4358,7 @@ export type ContentItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.
   department?: boolean | Prisma.ContentItem$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.ContentItem$batchArgs<ExtArgs>
   year?: boolean | Prisma.ContentItem$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.ContentItem$semesterArgs<ExtArgs>
   section?: boolean | Prisma.ContentItem$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.ContentItem$subjectArgs<ExtArgs>
   uploader?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -3905,6 +4370,7 @@ export type ContentItemIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.
   department?: boolean | Prisma.ContentItem$departmentArgs<ExtArgs>
   batch?: boolean | Prisma.ContentItem$batchArgs<ExtArgs>
   year?: boolean | Prisma.ContentItem$yearArgs<ExtArgs>
+  semester?: boolean | Prisma.ContentItem$semesterArgs<ExtArgs>
   section?: boolean | Prisma.ContentItem$sectionArgs<ExtArgs>
   subject?: boolean | Prisma.ContentItem$subjectArgs<ExtArgs>
   uploader?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -3919,6 +4385,7 @@ export type $ContentItemPayload<ExtArgs extends runtime.Types.Extensions.Interna
     department: Prisma.$DepartmentPayload<ExtArgs> | null
     batch: Prisma.$BatchPayload<ExtArgs> | null
     year: Prisma.$YearPayload<ExtArgs> | null
+    semester: Prisma.$SemesterPayload<ExtArgs> | null
     section: Prisma.$SectionPayload<ExtArgs> | null
     subject: Prisma.$SubjectPayload<ExtArgs> | null
     uploader: Prisma.$UserPayload<ExtArgs>
@@ -3941,6 +4408,8 @@ export type $ContentItemPayload<ExtArgs extends runtime.Types.Extensions.Interna
     departmentId: string | null
     batchId: string | null
     yearId: string | null
+    semesterId: string | null
+    semesterNumber: number | null
     sectionId: string | null
     subjectId: string | null
     unitTag: string | null
@@ -4355,6 +4824,7 @@ export interface Prisma__ContentItemClient<T, Null = never, ExtArgs extends runt
   department<T extends Prisma.ContentItem$departmentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$departmentArgs<ExtArgs>>): Prisma.Prisma__DepartmentClient<runtime.Types.Result.GetResult<Prisma.$DepartmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   batch<T extends Prisma.ContentItem$batchArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$batchArgs<ExtArgs>>): Prisma.Prisma__BatchClient<runtime.Types.Result.GetResult<Prisma.$BatchPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   year<T extends Prisma.ContentItem$yearArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$yearArgs<ExtArgs>>): Prisma.Prisma__YearClient<runtime.Types.Result.GetResult<Prisma.$YearPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  semester<T extends Prisma.ContentItem$semesterArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$semesterArgs<ExtArgs>>): Prisma.Prisma__SemesterClient<runtime.Types.Result.GetResult<Prisma.$SemesterPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   section<T extends Prisma.ContentItem$sectionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$sectionArgs<ExtArgs>>): Prisma.Prisma__SectionClient<runtime.Types.Result.GetResult<Prisma.$SectionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   subject<T extends Prisma.ContentItem$subjectArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$subjectArgs<ExtArgs>>): Prisma.Prisma__SubjectClient<runtime.Types.Result.GetResult<Prisma.$SubjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   uploader<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
@@ -4404,6 +4874,8 @@ export interface ContentItemFieldRefs {
   readonly departmentId: Prisma.FieldRef<"ContentItem", 'String'>
   readonly batchId: Prisma.FieldRef<"ContentItem", 'String'>
   readonly yearId: Prisma.FieldRef<"ContentItem", 'String'>
+  readonly semesterId: Prisma.FieldRef<"ContentItem", 'String'>
+  readonly semesterNumber: Prisma.FieldRef<"ContentItem", 'Int'>
   readonly sectionId: Prisma.FieldRef<"ContentItem", 'String'>
   readonly subjectId: Prisma.FieldRef<"ContentItem", 'String'>
   readonly unitTag: Prisma.FieldRef<"ContentItem", 'String'>
@@ -4893,6 +5365,25 @@ export type ContentItem$yearArgs<ExtArgs extends runtime.Types.Extensions.Intern
    */
   include?: Prisma.YearInclude<ExtArgs> | null
   where?: Prisma.YearWhereInput
+}
+
+/**
+ * ContentItem.semester
+ */
+export type ContentItem$semesterArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Semester
+   */
+  select?: Prisma.SemesterSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Semester
+   */
+  omit?: Prisma.SemesterOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SemesterInclude<ExtArgs> | null
+  where?: Prisma.SemesterWhereInput
 }
 
 /**

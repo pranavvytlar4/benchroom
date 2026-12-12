@@ -7,6 +7,7 @@ import {
   requireScopedPermission,
   writeAuditLog,
 } from "@/server/rbac";
+import { DEFAULT_YEAR_SEMESTERS } from "@/server/semesters";
 
 const copyRegulationSchema = z.object({
   targetName: z.string().trim().min(2).max(64),
@@ -39,6 +40,9 @@ export async function POST(
                 years: {
                   where: { archivedAt: null },
                   include: {
+                    semesters: {
+                      where: { archivedAt: null },
+                    },
                     sections: {
                       where: { archivedAt: null },
                     },
@@ -96,6 +100,24 @@ export async function POST(
                 yearNumber: yr.yearNumber,
                 label: yr.label,
               },
+            });
+
+            const semestersToCreate =
+              yr.semesters.length > 0
+                ? yr.semesters.map((sem) => ({
+                    yearId: newYear.id,
+                    semesterNumber: sem.semesterNumber,
+                    label: sem.label,
+                  }))
+                : DEFAULT_YEAR_SEMESTERS.map((sem) => ({
+                    yearId: newYear.id,
+                    semesterNumber: sem.semesterNumber,
+                    label: sem.label,
+                  }));
+
+            await tx.semester.createMany({
+              data: semestersToCreate,
+              skipDuplicates: true,
             });
 
             if (yr.sections.length > 0) {

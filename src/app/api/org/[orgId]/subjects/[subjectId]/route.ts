@@ -5,6 +5,7 @@ import {
   canAccessScopedResource,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
+import { semesterNumberSchema } from "@/lib/validators";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
 import {
@@ -13,11 +14,13 @@ import {
   resolveNodeHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
+import { resolveSectionSemesterId } from "@/server/semesters";
 
 const updateSubjectSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   code: z.string().trim().max(32).optional(),
   description: z.string().trim().max(500).optional(),
+  semesterNumber: semesterNumberSchema.optional(),
   maxTeamSize: z.coerce.number().int().min(1).max(20).nullable().optional(),
   facultyUserIds: z.array(z.string().min(1)).optional(),
   archived: z.boolean().optional(),
@@ -136,6 +139,10 @@ export async function PATCH(
     }
 
     const body = updateSubjectSchema.parse(await request.json());
+    const nextSemesterId =
+      body.semesterNumber !== undefined
+        ? await resolveSectionSemesterId(prisma, subject.sectionId, body.semesterNumber)
+        : undefined;
 
     const updated = await prisma.$transaction(async (tx) => {
       await tx.subject.update({
@@ -147,6 +154,9 @@ export async function PATCH(
             : {}),
           ...(body.description !== undefined
             ? { description: body.description || null }
+            : {}),
+          ...(body.semesterNumber !== undefined
+            ? { semesterNumber: body.semesterNumber, semesterId: nextSemesterId }
             : {}),
           ...(body.maxTeamSize !== undefined
             ? { maxTeamSize: body.maxTeamSize }

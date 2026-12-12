@@ -9,7 +9,6 @@ import {
   FolderOpen,
   Layers,
   Plus,
-  Sparkles,
   UserPlus,
 } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -68,6 +67,7 @@ async function DashboardView() {
               type: true,
               title: true,
               unitTag: true,
+              semesterNumber: true,
               createdAt: true,
               subject: { select: { name: true } },
             },
@@ -80,6 +80,7 @@ async function DashboardView() {
               id: true,
               type: true,
               title: true,
+              semesterNumber: true,
               createdAt: true,
             },
           }),
@@ -142,9 +143,8 @@ async function DashboardView() {
             <SpotlightCard beam className="p-6">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-subtle/80 px-3 py-1 font-mono text-[11px] text-ink-muted">
-                    <Sparkles className="h-3 w-3 text-accent" />
-                    <span className="text-ink">{activeMembership.organization.name}</span>
+                  <div className="inline-flex items-center rounded-full border border-line bg-bg-subtle/80 px-3 py-1 font-mono text-[11px] text-ink">
+                    {activeMembership.organization.name}
                   </div>
 
                   <BlurText
@@ -263,6 +263,7 @@ async function DashboardView() {
                             </p>
                             <p className="mt-0.5 truncate text-xs text-ink-muted">
                               {item.subject?.name || "General"}
+                              {item.semesterNumber ? ` · Sem ${item.semesterNumber}` : ""}
                               {item.unitTag ? ` · ${item.unitTag}` : ""}
                             </p>
                           </div>
@@ -311,6 +312,7 @@ async function DashboardView() {
                               {sch.title}
                             </span>
                             <span className="shrink-0 font-mono text-[10px] text-ink-muted">
+                              {sch.semesterNumber ? `Sem ${sch.semesterNumber} · ` : ""}
                               {sch.type}
                             </span>
                           </Link>

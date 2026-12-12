@@ -9,8 +9,8 @@
  * 🟢 You can import this file directly.
  */
 import type * as runtime from "@prisma/client/runtime/client"
-import type * as $Enums from "../enums.ts"
-import type * as Prisma from "../internal/prismaNamespace.ts"
+import type * as $Enums from "../enums"
+import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model Subject
@@ -27,10 +27,12 @@ export type AggregateSubject = {
 }
 
 export type SubjectAvgAggregateOutputType = {
+  semesterNumber: number | null
   maxTeamSize: number | null
 }
 
 export type SubjectSumAggregateOutputType = {
+  semesterNumber: number | null
   maxTeamSize: number | null
 }
 
@@ -38,6 +40,8 @@ export type SubjectMinAggregateOutputType = {
   id: string | null
   organizationId: string | null
   sectionId: string | null
+  semesterId: string | null
+  semesterNumber: number | null
   name: string | null
   code: string | null
   description: string | null
@@ -52,6 +56,8 @@ export type SubjectMaxAggregateOutputType = {
   id: string | null
   organizationId: string | null
   sectionId: string | null
+  semesterId: string | null
+  semesterNumber: number | null
   name: string | null
   code: string | null
   description: string | null
@@ -66,6 +72,8 @@ export type SubjectCountAggregateOutputType = {
   id: number
   organizationId: number
   sectionId: number
+  semesterId: number
+  semesterNumber: number
   name: number
   code: number
   description: number
@@ -79,10 +87,12 @@ export type SubjectCountAggregateOutputType = {
 
 
 export type SubjectAvgAggregateInputType = {
+  semesterNumber?: true
   maxTeamSize?: true
 }
 
 export type SubjectSumAggregateInputType = {
+  semesterNumber?: true
   maxTeamSize?: true
 }
 
@@ -90,6 +100,8 @@ export type SubjectMinAggregateInputType = {
   id?: true
   organizationId?: true
   sectionId?: true
+  semesterId?: true
+  semesterNumber?: true
   name?: true
   code?: true
   description?: true
@@ -104,6 +116,8 @@ export type SubjectMaxAggregateInputType = {
   id?: true
   organizationId?: true
   sectionId?: true
+  semesterId?: true
+  semesterNumber?: true
   name?: true
   code?: true
   description?: true
@@ -118,6 +132,8 @@ export type SubjectCountAggregateInputType = {
   id?: true
   organizationId?: true
   sectionId?: true
+  semesterId?: true
+  semesterNumber?: true
   name?: true
   code?: true
   description?: true
@@ -219,6 +235,8 @@ export type SubjectGroupByOutputType = {
   id: string
   organizationId: string
   sectionId: string
+  semesterId: string | null
+  semesterNumber: number
   name: string
   code: string | null
   description: string | null
@@ -256,6 +274,8 @@ export type SubjectWhereInput = {
   id?: Prisma.StringFilter<"Subject"> | string
   organizationId?: Prisma.StringFilter<"Subject"> | string
   sectionId?: Prisma.StringFilter<"Subject"> | string
+  semesterId?: Prisma.StringNullableFilter<"Subject"> | string | null
+  semesterNumber?: Prisma.IntFilter<"Subject"> | number
   name?: Prisma.StringFilter<"Subject"> | string
   code?: Prisma.StringNullableFilter<"Subject"> | string | null
   description?: Prisma.StringNullableFilter<"Subject"> | string | null
@@ -266,6 +286,7 @@ export type SubjectWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   section?: Prisma.XOR<Prisma.SectionScalarRelationFilter, Prisma.SectionWhereInput>
+  semester?: Prisma.XOR<Prisma.SemesterNullableScalarRelationFilter, Prisma.SemesterWhereInput> | null
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   faculty?: Prisma.SubjectFacultyListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
@@ -277,6 +298,8 @@ export type SubjectOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -287,6 +310,7 @@ export type SubjectOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   organization?: Prisma.OrganizationOrderByWithRelationInput
   section?: Prisma.SectionOrderByWithRelationInput
+  semester?: Prisma.SemesterOrderByWithRelationInput
   createdBy?: Prisma.UserOrderByWithRelationInput
   faculty?: Prisma.SubjectFacultyOrderByRelationAggregateInput
   contentItems?: Prisma.ContentItemOrderByRelationAggregateInput
@@ -302,6 +326,8 @@ export type SubjectWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.SubjectWhereInput | Prisma.SubjectWhereInput[]
   organizationId?: Prisma.StringFilter<"Subject"> | string
   sectionId?: Prisma.StringFilter<"Subject"> | string
+  semesterId?: Prisma.StringNullableFilter<"Subject"> | string | null
+  semesterNumber?: Prisma.IntFilter<"Subject"> | number
   name?: Prisma.StringFilter<"Subject"> | string
   code?: Prisma.StringNullableFilter<"Subject"> | string | null
   description?: Prisma.StringNullableFilter<"Subject"> | string | null
@@ -312,6 +338,7 @@ export type SubjectWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   section?: Prisma.XOR<Prisma.SectionScalarRelationFilter, Prisma.SectionWhereInput>
+  semester?: Prisma.XOR<Prisma.SemesterNullableScalarRelationFilter, Prisma.SemesterWhereInput> | null
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   faculty?: Prisma.SubjectFacultyListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
@@ -323,6 +350,8 @@ export type SubjectOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrderInput | Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -345,6 +374,8 @@ export type SubjectScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Subject"> | string
   organizationId?: Prisma.StringWithAggregatesFilter<"Subject"> | string
   sectionId?: Prisma.StringWithAggregatesFilter<"Subject"> | string
+  semesterId?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
+  semesterNumber?: Prisma.IntWithAggregatesFilter<"Subject"> | number
   name?: Prisma.StringWithAggregatesFilter<"Subject"> | string
   code?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
   description?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
@@ -357,6 +388,7 @@ export type SubjectScalarWhereWithAggregatesInput = {
 
 export type SubjectCreateInput = {
   id?: string
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -366,6 +398,7 @@ export type SubjectCreateInput = {
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutSubjectsInput
   section: Prisma.SectionCreateNestedOneWithoutSubjectsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSubjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSubjectsInput
   faculty?: Prisma.SubjectFacultyCreateNestedManyWithoutSubjectInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSubjectInput
@@ -377,6 +410,8 @@ export type SubjectUncheckedCreateInput = {
   id?: string
   organizationId: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -393,6 +428,7 @@ export type SubjectUncheckedCreateInput = {
 
 export type SubjectUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -402,6 +438,7 @@ export type SubjectUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSubjectsNestedInput
   section?: Prisma.SectionUpdateOneRequiredWithoutSubjectsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSubjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSubjectsNestedInput
   faculty?: Prisma.SubjectFacultyUpdateManyWithoutSubjectNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSubjectNestedInput
@@ -413,6 +450,8 @@ export type SubjectUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -431,6 +470,8 @@ export type SubjectCreateManyInput = {
   id?: string
   organizationId: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -443,6 +484,7 @@ export type SubjectCreateManyInput = {
 
 export type SubjectUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -456,6 +498,8 @@ export type SubjectUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -485,6 +529,8 @@ export type SubjectCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
   description?: Prisma.SortOrder
@@ -496,6 +542,7 @@ export type SubjectCountOrderByAggregateInput = {
 }
 
 export type SubjectAvgOrderByAggregateInput = {
+  semesterNumber?: Prisma.SortOrder
   maxTeamSize?: Prisma.SortOrder
 }
 
@@ -503,6 +550,8 @@ export type SubjectMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
   description?: Prisma.SortOrder
@@ -517,6 +566,8 @@ export type SubjectMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   sectionId?: Prisma.SortOrder
+  semesterId?: Prisma.SortOrder
+  semesterNumber?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
   description?: Prisma.SortOrder
@@ -528,6 +579,7 @@ export type SubjectMinOrderByAggregateInput = {
 }
 
 export type SubjectSumOrderByAggregateInput = {
+  semesterNumber?: Prisma.SortOrder
   maxTeamSize?: Prisma.SortOrder
 }
 
@@ -622,6 +674,48 @@ export type SubjectUncheckedUpdateManyWithoutOrganizationNestedInput = {
   connect?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
   update?: Prisma.SubjectUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.SubjectUpdateWithWhereUniqueWithoutOrganizationInput[]
   updateMany?: Prisma.SubjectUpdateManyWithWhereWithoutOrganizationInput | Prisma.SubjectUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.SubjectScalarWhereInput | Prisma.SubjectScalarWhereInput[]
+}
+
+export type SubjectCreateNestedManyWithoutSemesterInput = {
+  create?: Prisma.XOR<Prisma.SubjectCreateWithoutSemesterInput, Prisma.SubjectUncheckedCreateWithoutSemesterInput> | Prisma.SubjectCreateWithoutSemesterInput[] | Prisma.SubjectUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.SubjectCreateOrConnectWithoutSemesterInput | Prisma.SubjectCreateOrConnectWithoutSemesterInput[]
+  createMany?: Prisma.SubjectCreateManySemesterInputEnvelope
+  connect?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+}
+
+export type SubjectUncheckedCreateNestedManyWithoutSemesterInput = {
+  create?: Prisma.XOR<Prisma.SubjectCreateWithoutSemesterInput, Prisma.SubjectUncheckedCreateWithoutSemesterInput> | Prisma.SubjectCreateWithoutSemesterInput[] | Prisma.SubjectUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.SubjectCreateOrConnectWithoutSemesterInput | Prisma.SubjectCreateOrConnectWithoutSemesterInput[]
+  createMany?: Prisma.SubjectCreateManySemesterInputEnvelope
+  connect?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+}
+
+export type SubjectUpdateManyWithoutSemesterNestedInput = {
+  create?: Prisma.XOR<Prisma.SubjectCreateWithoutSemesterInput, Prisma.SubjectUncheckedCreateWithoutSemesterInput> | Prisma.SubjectCreateWithoutSemesterInput[] | Prisma.SubjectUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.SubjectCreateOrConnectWithoutSemesterInput | Prisma.SubjectCreateOrConnectWithoutSemesterInput[]
+  upsert?: Prisma.SubjectUpsertWithWhereUniqueWithoutSemesterInput | Prisma.SubjectUpsertWithWhereUniqueWithoutSemesterInput[]
+  createMany?: Prisma.SubjectCreateManySemesterInputEnvelope
+  set?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+  disconnect?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+  delete?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+  connect?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+  update?: Prisma.SubjectUpdateWithWhereUniqueWithoutSemesterInput | Prisma.SubjectUpdateWithWhereUniqueWithoutSemesterInput[]
+  updateMany?: Prisma.SubjectUpdateManyWithWhereWithoutSemesterInput | Prisma.SubjectUpdateManyWithWhereWithoutSemesterInput[]
+  deleteMany?: Prisma.SubjectScalarWhereInput | Prisma.SubjectScalarWhereInput[]
+}
+
+export type SubjectUncheckedUpdateManyWithoutSemesterNestedInput = {
+  create?: Prisma.XOR<Prisma.SubjectCreateWithoutSemesterInput, Prisma.SubjectUncheckedCreateWithoutSemesterInput> | Prisma.SubjectCreateWithoutSemesterInput[] | Prisma.SubjectUncheckedCreateWithoutSemesterInput[]
+  connectOrCreate?: Prisma.SubjectCreateOrConnectWithoutSemesterInput | Prisma.SubjectCreateOrConnectWithoutSemesterInput[]
+  upsert?: Prisma.SubjectUpsertWithWhereUniqueWithoutSemesterInput | Prisma.SubjectUpsertWithWhereUniqueWithoutSemesterInput[]
+  createMany?: Prisma.SubjectCreateManySemesterInputEnvelope
+  set?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+  disconnect?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+  delete?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+  connect?: Prisma.SubjectWhereUniqueInput | Prisma.SubjectWhereUniqueInput[]
+  update?: Prisma.SubjectUpdateWithWhereUniqueWithoutSemesterInput | Prisma.SubjectUpdateWithWhereUniqueWithoutSemesterInput[]
+  updateMany?: Prisma.SubjectUpdateManyWithWhereWithoutSemesterInput | Prisma.SubjectUpdateManyWithWhereWithoutSemesterInput[]
   deleteMany?: Prisma.SubjectScalarWhereInput | Prisma.SubjectScalarWhereInput[]
 }
 
@@ -731,6 +825,7 @@ export type SubjectUpdateOneWithoutProjectsNestedInput = {
 
 export type SubjectCreateWithoutCreatedByInput = {
   id?: string
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -740,6 +835,7 @@ export type SubjectCreateWithoutCreatedByInput = {
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutSubjectsInput
   section: Prisma.SectionCreateNestedOneWithoutSubjectsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSubjectsInput
   faculty?: Prisma.SubjectFacultyCreateNestedManyWithoutSubjectInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSubjectInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSubjectInput
@@ -750,6 +846,8 @@ export type SubjectUncheckedCreateWithoutCreatedByInput = {
   id?: string
   organizationId: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -796,6 +894,8 @@ export type SubjectScalarWhereInput = {
   id?: Prisma.StringFilter<"Subject"> | string
   organizationId?: Prisma.StringFilter<"Subject"> | string
   sectionId?: Prisma.StringFilter<"Subject"> | string
+  semesterId?: Prisma.StringNullableFilter<"Subject"> | string | null
+  semesterNumber?: Prisma.IntFilter<"Subject"> | number
   name?: Prisma.StringFilter<"Subject"> | string
   code?: Prisma.StringNullableFilter<"Subject"> | string | null
   description?: Prisma.StringNullableFilter<"Subject"> | string | null
@@ -808,6 +908,7 @@ export type SubjectScalarWhereInput = {
 
 export type SubjectCreateWithoutOrganizationInput = {
   id?: string
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -816,6 +917,7 @@ export type SubjectCreateWithoutOrganizationInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   section: Prisma.SectionCreateNestedOneWithoutSubjectsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSubjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSubjectsInput
   faculty?: Prisma.SubjectFacultyCreateNestedManyWithoutSubjectInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSubjectInput
@@ -826,6 +928,8 @@ export type SubjectCreateWithoutOrganizationInput = {
 export type SubjectUncheckedCreateWithoutOrganizationInput = {
   id?: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -866,8 +970,9 @@ export type SubjectUpdateManyWithWhereWithoutOrganizationInput = {
   data: Prisma.XOR<Prisma.SubjectUpdateManyMutationInput, Prisma.SubjectUncheckedUpdateManyWithoutOrganizationInput>
 }
 
-export type SubjectCreateWithoutSectionInput = {
+export type SubjectCreateWithoutSemesterInput = {
   id?: string
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -876,6 +981,71 @@ export type SubjectCreateWithoutSectionInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutSubjectsInput
+  section: Prisma.SectionCreateNestedOneWithoutSubjectsInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedSubjectsInput
+  faculty?: Prisma.SubjectFacultyCreateNestedManyWithoutSubjectInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutSubjectInput
+  schedules?: Prisma.ScheduleCreateNestedManyWithoutSubjectInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutSubjectInput
+}
+
+export type SubjectUncheckedCreateWithoutSemesterInput = {
+  id?: string
+  organizationId: string
+  sectionId: string
+  semesterNumber?: number
+  name: string
+  code?: string | null
+  description?: string | null
+  maxTeamSize?: number | null
+  createdById: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  faculty?: Prisma.SubjectFacultyUncheckedCreateNestedManyWithoutSubjectInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutSubjectInput
+  schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutSubjectInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type SubjectCreateOrConnectWithoutSemesterInput = {
+  where: Prisma.SubjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.SubjectCreateWithoutSemesterInput, Prisma.SubjectUncheckedCreateWithoutSemesterInput>
+}
+
+export type SubjectCreateManySemesterInputEnvelope = {
+  data: Prisma.SubjectCreateManySemesterInput | Prisma.SubjectCreateManySemesterInput[]
+  skipDuplicates?: boolean
+}
+
+export type SubjectUpsertWithWhereUniqueWithoutSemesterInput = {
+  where: Prisma.SubjectWhereUniqueInput
+  update: Prisma.XOR<Prisma.SubjectUpdateWithoutSemesterInput, Prisma.SubjectUncheckedUpdateWithoutSemesterInput>
+  create: Prisma.XOR<Prisma.SubjectCreateWithoutSemesterInput, Prisma.SubjectUncheckedCreateWithoutSemesterInput>
+}
+
+export type SubjectUpdateWithWhereUniqueWithoutSemesterInput = {
+  where: Prisma.SubjectWhereUniqueInput
+  data: Prisma.XOR<Prisma.SubjectUpdateWithoutSemesterInput, Prisma.SubjectUncheckedUpdateWithoutSemesterInput>
+}
+
+export type SubjectUpdateManyWithWhereWithoutSemesterInput = {
+  where: Prisma.SubjectScalarWhereInput
+  data: Prisma.XOR<Prisma.SubjectUpdateManyMutationInput, Prisma.SubjectUncheckedUpdateManyWithoutSemesterInput>
+}
+
+export type SubjectCreateWithoutSectionInput = {
+  id?: string
+  semesterNumber?: number
+  name: string
+  code?: string | null
+  description?: string | null
+  maxTeamSize?: number | null
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutSubjectsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSubjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSubjectsInput
   faculty?: Prisma.SubjectFacultyCreateNestedManyWithoutSubjectInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSubjectInput
@@ -886,6 +1056,8 @@ export type SubjectCreateWithoutSectionInput = {
 export type SubjectUncheckedCreateWithoutSectionInput = {
   id?: string
   organizationId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -928,6 +1100,7 @@ export type SubjectUpdateManyWithWhereWithoutSectionInput = {
 
 export type SubjectCreateWithoutFacultyInput = {
   id?: string
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -937,6 +1110,7 @@ export type SubjectCreateWithoutFacultyInput = {
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutSubjectsInput
   section: Prisma.SectionCreateNestedOneWithoutSubjectsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSubjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSubjectsInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSubjectInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSubjectInput
@@ -947,6 +1121,8 @@ export type SubjectUncheckedCreateWithoutFacultyInput = {
   id?: string
   organizationId: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -978,6 +1154,7 @@ export type SubjectUpdateToOneWithWhereWithoutFacultyInput = {
 
 export type SubjectUpdateWithoutFacultyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -987,6 +1164,7 @@ export type SubjectUpdateWithoutFacultyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSubjectsNestedInput
   section?: Prisma.SectionUpdateOneRequiredWithoutSubjectsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSubjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSubjectsNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSubjectNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSubjectNestedInput
@@ -997,6 +1175,8 @@ export type SubjectUncheckedUpdateWithoutFacultyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1012,6 +1192,7 @@ export type SubjectUncheckedUpdateWithoutFacultyInput = {
 
 export type SubjectCreateWithoutContentItemsInput = {
   id?: string
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -1021,6 +1202,7 @@ export type SubjectCreateWithoutContentItemsInput = {
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutSubjectsInput
   section: Prisma.SectionCreateNestedOneWithoutSubjectsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSubjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSubjectsInput
   faculty?: Prisma.SubjectFacultyCreateNestedManyWithoutSubjectInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSubjectInput
@@ -1031,6 +1213,8 @@ export type SubjectUncheckedCreateWithoutContentItemsInput = {
   id?: string
   organizationId: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -1062,6 +1246,7 @@ export type SubjectUpdateToOneWithWhereWithoutContentItemsInput = {
 
 export type SubjectUpdateWithoutContentItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1071,6 +1256,7 @@ export type SubjectUpdateWithoutContentItemsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSubjectsNestedInput
   section?: Prisma.SectionUpdateOneRequiredWithoutSubjectsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSubjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSubjectsNestedInput
   faculty?: Prisma.SubjectFacultyUpdateManyWithoutSubjectNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSubjectNestedInput
@@ -1081,6 +1267,8 @@ export type SubjectUncheckedUpdateWithoutContentItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1096,6 +1284,7 @@ export type SubjectUncheckedUpdateWithoutContentItemsInput = {
 
 export type SubjectCreateWithoutSchedulesInput = {
   id?: string
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -1105,6 +1294,7 @@ export type SubjectCreateWithoutSchedulesInput = {
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutSubjectsInput
   section: Prisma.SectionCreateNestedOneWithoutSubjectsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSubjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSubjectsInput
   faculty?: Prisma.SubjectFacultyCreateNestedManyWithoutSubjectInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSubjectInput
@@ -1115,6 +1305,8 @@ export type SubjectUncheckedCreateWithoutSchedulesInput = {
   id?: string
   organizationId: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -1146,6 +1338,7 @@ export type SubjectUpdateToOneWithWhereWithoutSchedulesInput = {
 
 export type SubjectUpdateWithoutSchedulesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1155,6 +1348,7 @@ export type SubjectUpdateWithoutSchedulesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSubjectsNestedInput
   section?: Prisma.SectionUpdateOneRequiredWithoutSubjectsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSubjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSubjectsNestedInput
   faculty?: Prisma.SubjectFacultyUpdateManyWithoutSubjectNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSubjectNestedInput
@@ -1165,6 +1359,8 @@ export type SubjectUncheckedUpdateWithoutSchedulesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1180,6 +1376,7 @@ export type SubjectUncheckedUpdateWithoutSchedulesInput = {
 
 export type SubjectCreateWithoutProjectsInput = {
   id?: string
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -1189,6 +1386,7 @@ export type SubjectCreateWithoutProjectsInput = {
   updatedAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutSubjectsInput
   section: Prisma.SectionCreateNestedOneWithoutSubjectsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutSubjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedSubjectsInput
   faculty?: Prisma.SubjectFacultyCreateNestedManyWithoutSubjectInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSubjectInput
@@ -1199,6 +1397,8 @@ export type SubjectUncheckedCreateWithoutProjectsInput = {
   id?: string
   organizationId: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -1230,6 +1430,7 @@ export type SubjectUpdateToOneWithWhereWithoutProjectsInput = {
 
 export type SubjectUpdateWithoutProjectsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1239,6 +1440,7 @@ export type SubjectUpdateWithoutProjectsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSubjectsNestedInput
   section?: Prisma.SectionUpdateOneRequiredWithoutSubjectsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSubjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSubjectsNestedInput
   faculty?: Prisma.SubjectFacultyUpdateManyWithoutSubjectNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSubjectNestedInput
@@ -1249,6 +1451,8 @@ export type SubjectUncheckedUpdateWithoutProjectsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1266,6 +1470,8 @@ export type SubjectCreateManyCreatedByInput = {
   id?: string
   organizationId: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -1277,6 +1483,7 @@ export type SubjectCreateManyCreatedByInput = {
 
 export type SubjectUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1286,6 +1493,7 @@ export type SubjectUpdateWithoutCreatedByInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSubjectsNestedInput
   section?: Prisma.SectionUpdateOneRequiredWithoutSubjectsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSubjectsNestedInput
   faculty?: Prisma.SubjectFacultyUpdateManyWithoutSubjectNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSubjectNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSubjectNestedInput
@@ -1296,6 +1504,8 @@ export type SubjectUncheckedUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1313,6 +1523,8 @@ export type SubjectUncheckedUpdateManyWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1325,6 +1537,8 @@ export type SubjectUncheckedUpdateManyWithoutCreatedByInput = {
 export type SubjectCreateManyOrganizationInput = {
   id?: string
   sectionId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -1337,6 +1551,7 @@ export type SubjectCreateManyOrganizationInput = {
 
 export type SubjectUpdateWithoutOrganizationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1345,6 +1560,7 @@ export type SubjectUpdateWithoutOrganizationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   section?: Prisma.SectionUpdateOneRequiredWithoutSubjectsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSubjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSubjectsNestedInput
   faculty?: Prisma.SubjectFacultyUpdateManyWithoutSubjectNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSubjectNestedInput
@@ -1355,6 +1571,8 @@ export type SubjectUpdateWithoutOrganizationInput = {
 export type SubjectUncheckedUpdateWithoutOrganizationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1372,6 +1590,76 @@ export type SubjectUncheckedUpdateWithoutOrganizationInput = {
 export type SubjectUncheckedUpdateManyWithoutOrganizationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  maxTeamSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type SubjectCreateManySemesterInput = {
+  id?: string
+  organizationId: string
+  sectionId: string
+  semesterNumber?: number
+  name: string
+  code?: string | null
+  description?: string | null
+  maxTeamSize?: number | null
+  createdById: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type SubjectUpdateWithoutSemesterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  maxTeamSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutSubjectsNestedInput
+  section?: Prisma.SectionUpdateOneRequiredWithoutSubjectsNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSubjectsNestedInput
+  faculty?: Prisma.SubjectFacultyUpdateManyWithoutSubjectNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutSubjectNestedInput
+  schedules?: Prisma.ScheduleUpdateManyWithoutSubjectNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutSubjectNestedInput
+}
+
+export type SubjectUncheckedUpdateWithoutSemesterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  maxTeamSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  faculty?: Prisma.SubjectFacultyUncheckedUpdateManyWithoutSubjectNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutSubjectNestedInput
+  schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutSubjectNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type SubjectUncheckedUpdateManyWithoutSemesterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1385,6 +1673,8 @@ export type SubjectUncheckedUpdateManyWithoutOrganizationInput = {
 export type SubjectCreateManySectionInput = {
   id?: string
   organizationId: string
+  semesterId?: string | null
+  semesterNumber?: number
   name: string
   code?: string | null
   description?: string | null
@@ -1397,6 +1687,7 @@ export type SubjectCreateManySectionInput = {
 
 export type SubjectUpdateWithoutSectionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1405,6 +1696,7 @@ export type SubjectUpdateWithoutSectionInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutSubjectsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutSubjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedSubjectsNestedInput
   faculty?: Prisma.SubjectFacultyUpdateManyWithoutSubjectNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSubjectNestedInput
@@ -1415,6 +1707,8 @@ export type SubjectUpdateWithoutSectionInput = {
 export type SubjectUncheckedUpdateWithoutSectionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1432,6 +1726,8 @@ export type SubjectUncheckedUpdateWithoutSectionInput = {
 export type SubjectUncheckedUpdateManyWithoutSectionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1504,6 +1800,8 @@ export type SubjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   id?: boolean
   organizationId?: boolean
   sectionId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   name?: boolean
   code?: boolean
   description?: boolean
@@ -1514,6 +1812,7 @@ export type SubjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   updatedAt?: boolean
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  semester?: boolean | Prisma.Subject$semesterArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   faculty?: boolean | Prisma.Subject$facultyArgs<ExtArgs>
   contentItems?: boolean | Prisma.Subject$contentItemsArgs<ExtArgs>
@@ -1526,6 +1825,8 @@ export type SubjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   organizationId?: boolean
   sectionId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   name?: boolean
   code?: boolean
   description?: boolean
@@ -1536,6 +1837,7 @@ export type SubjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   updatedAt?: boolean
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  semester?: boolean | Prisma.Subject$semesterArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["subject"]>
 
@@ -1543,6 +1845,8 @@ export type SubjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   organizationId?: boolean
   sectionId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   name?: boolean
   code?: boolean
   description?: boolean
@@ -1553,6 +1857,7 @@ export type SubjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   updatedAt?: boolean
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  semester?: boolean | Prisma.Subject$semesterArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["subject"]>
 
@@ -1560,6 +1865,8 @@ export type SubjectSelectScalar = {
   id?: boolean
   organizationId?: boolean
   sectionId?: boolean
+  semesterId?: boolean
+  semesterNumber?: boolean
   name?: boolean
   code?: boolean
   description?: boolean
@@ -1570,10 +1877,11 @@ export type SubjectSelectScalar = {
   updatedAt?: boolean
 }
 
-export type SubjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "sectionId" | "name" | "code" | "description" | "maxTeamSize" | "createdById" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["subject"]>
+export type SubjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "sectionId" | "semesterId" | "semesterNumber" | "name" | "code" | "description" | "maxTeamSize" | "createdById" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["subject"]>
 export type SubjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  semester?: boolean | Prisma.Subject$semesterArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   faculty?: boolean | Prisma.Subject$facultyArgs<ExtArgs>
   contentItems?: boolean | Prisma.Subject$contentItemsArgs<ExtArgs>
@@ -1584,11 +1892,13 @@ export type SubjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
 export type SubjectIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  semester?: boolean | Prisma.Subject$semesterArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 export type SubjectIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  semester?: boolean | Prisma.Subject$semesterArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 
@@ -1597,6 +1907,7 @@ export type $SubjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   objects: {
     organization: Prisma.$OrganizationPayload<ExtArgs>
     section: Prisma.$SectionPayload<ExtArgs>
+    semester: Prisma.$SemesterPayload<ExtArgs> | null
     createdBy: Prisma.$UserPayload<ExtArgs>
     faculty: Prisma.$SubjectFacultyPayload<ExtArgs>[]
     contentItems: Prisma.$ContentItemPayload<ExtArgs>[]
@@ -1607,6 +1918,8 @@ export type $SubjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     id: string
     organizationId: string
     sectionId: string
+    semesterId: string | null
+    semesterNumber: number
     name: string
     code: string | null
     description: string | null
@@ -2011,6 +2324,7 @@ export interface Prisma__SubjectClient<T, Null = never, ExtArgs extends runtime.
   readonly [Symbol.toStringTag]: "PrismaPromise"
   organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   section<T extends Prisma.SectionDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SectionDefaultArgs<ExtArgs>>): Prisma.Prisma__SectionClient<runtime.Types.Result.GetResult<Prisma.$SectionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  semester<T extends Prisma.Subject$semesterArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subject$semesterArgs<ExtArgs>>): Prisma.Prisma__SemesterClient<runtime.Types.Result.GetResult<Prisma.$SemesterPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   createdBy<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   faculty<T extends Prisma.Subject$facultyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subject$facultyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubjectFacultyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   contentItems<T extends Prisma.Subject$contentItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subject$contentItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContentItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2048,6 +2362,8 @@ export interface SubjectFieldRefs {
   readonly id: Prisma.FieldRef<"Subject", 'String'>
   readonly organizationId: Prisma.FieldRef<"Subject", 'String'>
   readonly sectionId: Prisma.FieldRef<"Subject", 'String'>
+  readonly semesterId: Prisma.FieldRef<"Subject", 'String'>
+  readonly semesterNumber: Prisma.FieldRef<"Subject", 'Int'>
   readonly name: Prisma.FieldRef<"Subject", 'String'>
   readonly code: Prisma.FieldRef<"Subject", 'String'>
   readonly description: Prisma.FieldRef<"Subject", 'String'>
@@ -2454,6 +2770,25 @@ export type SubjectDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Limit how many Subjects to delete.
    */
   limit?: number
+}
+
+/**
+ * Subject.semester
+ */
+export type Subject$semesterArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Semester
+   */
+  select?: Prisma.SemesterSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Semester
+   */
+  omit?: Prisma.SemesterOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SemesterInclude<ExtArgs> | null
+  where?: Prisma.SemesterWhereInput
 }
 
 /**

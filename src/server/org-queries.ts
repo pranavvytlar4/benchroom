@@ -1,5 +1,6 @@
 import {
   buildSectionNodeWhere,
+  pruneStructureTreeForScope,
   type MemberScopeProfile,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -63,6 +64,112 @@ export async function getOrganizationSections(
     regulationId: sec.year.batch.department.regulation.id,
     regulationName: sec.year.batch.department.regulation.name,
     label: `${sec.year.batch.department.regulation.name} → ${sec.year.batch.department.code} → ${sec.year.batch.name} → ${sec.year.label} → ${sec.name}`,
+  }));
+}
+
+export async function getScopedStructureTree(
+  organizationId: string,
+  scope: MemberScopeProfile,
+  includeArchived = false
+) {
+  const prisma = getPrisma();
+  const archiveFilter = includeArchived ? {} : { archivedAt: null };
+
+  const regulations = await prisma.regulation.findMany({
+    where: { organizationId, ...archiveFilter },
+    orderBy: { name: "asc" },
+    include: {
+      departments: {
+        where: archiveFilter,
+        orderBy: { code: "asc" },
+        include: {
+          batches: {
+            where: archiveFilter,
+            orderBy: [{ startYear: "desc" }, { name: "asc" }],
+            include: {
+              years: {
+                where: archiveFilter,
+                orderBy: { yearNumber: "asc" },
+                include: {
+                  semesters: {
+                    where: archiveFilter,
+                    orderBy: { semesterNumber: "asc" },
+                    include: {
+                      _count: {
+                        select: {
+                          subjects: true,
+                          contentItems: true,
+                          schedules: true,
+                        },
+                      },
+                    },
+                  },
+                  sections: {
+                    where: archiveFilter,
+                    orderBy: { name: "asc" },
+                    include: {
+                      subjects: {
+                        where: { archivedAt: null },
+                        select: { semesterNumber: true },
+                      },
+                      _count: {
+                        select: {
+                          memberships: true,
+                          subjects: true,
+                          contentItems: true,
+                          projects: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const pruned = pruneStructureTreeForScope(regulations, scope);
+  return pruned.map((r) => ({
+    id: r.id,
+    name: r.name,
+    archivedAt: r.archivedAt ? r.archivedAt.toISOString() : null,
+    departments: r.departments.map((d) => ({
+      id: d.id,
+      name: d.name,
+      code: d.code,
+      archivedAt: d.archivedAt ? d.archivedAt.toISOString() : null,
+      batches: d.batches.map((b) => ({
+        id: b.id,
+        name: b.name,
+        startYear: b.startYear,
+        endYear: b.endYear,
+        archivedAt: b.archivedAt ? b.archivedAt.toISOString() : null,
+        years: b.years.map((y) => ({
+          id: y.id,
+          yearNumber: y.yearNumber,
+          label: y.label,
+          archivedAt: y.archivedAt ? y.archivedAt.toISOString() : null,
+          semesters: y.semesters.map((sem) => ({
+            id: sem.id,
+            semesterNumber: sem.semesterNumber,
+            label: sem.label,
+            archivedAt: sem.archivedAt ? sem.archivedAt.toISOString() : null,
+            _count: sem._count,
+          })),
+          sections: y.sections.map((s) => ({
+            id: s.id,
+            name: s.name,
+            archivedAt: s.archivedAt ? s.archivedAt.toISOString() : null,
+            sem1Subjects: s.subjects.filter((sub) => sub.semesterNumber === 1).length,
+            sem2Subjects: s.subjects.filter((sub) => sub.semesterNumber === 2).length,
+            _count: s._count,
+          })),
+        })),
+      })),
+    })),
   }));
 }
 

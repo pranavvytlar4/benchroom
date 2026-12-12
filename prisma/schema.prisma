@@ -249,6 +249,7 @@ model Year {
   createdAt  DateTime  @default(now()) @map("created_at")
 
   batch        Batch         @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  semesters    Semester[]
   sections     Section[]
   contentItems ContentItem[]
   schedules    Schedule[]
@@ -256,6 +257,24 @@ model Year {
   @@unique([batchId, yearNumber])
   @@index([batchId])
   @@map("years")
+}
+
+model Semester {
+  id             String    @id @default(cuid())
+  yearId         String    @map("year_id")
+  semesterNumber Int       @map("semester_number")
+  label          String
+  archivedAt     DateTime? @map("archived_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  year         Year          @relation(fields: [yearId], references: [id], onDelete: Cascade)
+  subjects     Subject[]
+  contentItems ContentItem[]
+  schedules    Schedule[]
+
+  @@unique([yearId, semesterNumber])
+  @@index([yearId])
+  @@map("semesters")
 }
 
 model Section {
@@ -350,6 +369,8 @@ model Subject {
   id             String    @id @default(cuid())
   organizationId String    @map("organization_id")
   sectionId      String    @map("section_id")
+  semesterId     String?   @map("semester_id")
+  semesterNumber Int       @default(1) @map("semester_number")
   name           String
   code           String?
   description    String?
@@ -361,6 +382,7 @@ model Subject {
 
   organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   section      Section          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  semester     Semester?        @relation(fields: [semesterId], references: [id], onDelete: SetNull)
   createdBy    User             @relation("SubjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
   faculty      SubjectFaculty[]
   contentItems ContentItem[]
@@ -368,7 +390,8 @@ model Subject {
   projects     Project[]
 
   @@unique([sectionId, name])
-  @@index([organizationId, sectionId])
+  @@index([organizationId, sectionId, semesterNumber])
+  @@index([semesterId])
   @@map("subjects")
 }
 
@@ -445,6 +468,8 @@ model ContentItem {
   departmentId   String?           @map("department_id")
   batchId        String?           @map("batch_id")
   yearId         String?           @map("year_id")
+  semesterId     String?           @map("semester_id")
+  semesterNumber Int?              @map("semester_number")
   sectionId      String?           @map("section_id")
   subjectId      String?           @map("subject_id")
   unitTag        String?           @map("unit_tag")
@@ -466,6 +491,7 @@ model ContentItem {
   department   Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   batch        Batch?           @relation(fields: [batchId], references: [id], onDelete: SetNull)
   year         Year?            @relation(fields: [yearId], references: [id], onDelete: SetNull)
+  semester     Semester?        @relation(fields: [semesterId], references: [id], onDelete: SetNull)
   section      Section?         @relation(fields: [sectionId], references: [id], onDelete: SetNull)
   subject      Subject?         @relation(fields: [subjectId], references: [id], onDelete: SetNull)
   uploader     User             @relation("ContentUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
@@ -475,6 +501,8 @@ model ContentItem {
 
   @@index([organizationId, type, archivedAt])
   @@index([sectionId, subjectId])
+  @@index([sectionId, semesterNumber])
+  @@index([semesterId])
   @@index([batchId])
   @@map("content_items")
 }
@@ -508,6 +536,8 @@ model Schedule {
   departmentId   String?           @map("department_id")
   batchId        String?           @map("batch_id")
   yearId         String?           @map("year_id")
+  semesterId     String?           @map("semester_id")
+  semesterNumber Int?              @map("semester_number")
   sectionId      String?           @map("section_id")
   subjectId      String?           @map("subject_id")
   visibility     ContentVisibility @default(SECTION)
@@ -522,6 +552,7 @@ model Schedule {
   department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   batch        Batch?       @relation(fields: [batchId], references: [id], onDelete: SetNull)
   year         Year?        @relation(fields: [yearId], references: [id], onDelete: SetNull)
+  semester     Semester?    @relation(fields: [semesterId], references: [id], onDelete: SetNull)
   section      Section?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
   subject      Subject?     @relation(fields: [subjectId], references: [id], onDelete: SetNull)
   createdBy    User         @relation("ScheduleCreator", fields: [createdById], references: [id], onDelete: Restrict)
@@ -529,6 +560,8 @@ model Schedule {
   shareLinks   ShareLink[]
 
   @@index([organizationId, type, archivedAt])
+  @@index([sectionId, semesterNumber])
+  @@index([semesterId])
   @@index([batchId])
   @@map("schedules")
 }

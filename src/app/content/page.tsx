@@ -9,6 +9,7 @@ import {
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { getOrganizationSections } from "@/server/org-queries";
+import { formatSemesterLabel } from "@/server/semesters";
 
 async function ContentView() {
   return (
@@ -27,6 +28,7 @@ async function ContentView() {
             include: {
               uploader: { select: { name: true } },
               subject: { select: { name: true } },
+              semester: { select: { label: true } },
               section: {
                 include: {
                   year: {
@@ -48,7 +50,7 @@ async function ContentView() {
               AND: [buildSectionResourceWhere(scope), { archivedAt: null }],
             },
             orderBy: { name: "asc" },
-            select: { id: true, name: true, sectionId: true },
+            select: { id: true, name: true, sectionId: true, semesterNumber: true },
           }),
         ]);
 
@@ -70,6 +72,9 @@ async function ContentView() {
               allowDownload: i.allowDownload,
               subjectId: i.subjectId,
               subjectName: i.subject?.name ?? null,
+              semesterNumber: i.semesterNumber,
+              semesterLabel:
+                i.semester?.label ?? formatSemesterLabel(i.semesterNumber),
               sectionId: i.sectionId,
               sectionLabel: i.section
                 ? `${i.section.year.batch.department.regulation.name} → ${i.section.year.batch.department.code} → ${i.section.year.batch.name} → ${i.section.year.label} → ${i.section.name}`

@@ -33,17 +33,63 @@ export async function PATCH(
 ) {
   try {
     const { orgId, nodeType, nodeId } = await context.params;
-    const mappedLevel = NODE_TYPE_MAP[nodeType.toLowerCase()];
+    const normalizedType = nodeType.toLowerCase();
+    const user = await requireAuthenticatedUser();
+    const prisma = getPrisma();
+
+    if (normalizedType === "semester") {
+      const sem = await prisma.semester.findFirst({
+        where: {
+          id: nodeId,
+          year: { batch: { department: { regulation: { organizationId: orgId } } } },
+        },
+        select: { id: true, yearId: true },
+      });
+      if (!sem) {
+        throw new AppError(404, "Semester not found.");
+      }
+
+      const hierarchy = await resolveNodeHierarchy(orgId, "YEAR", sem.yearId);
+      await requireScopedPermission(user.id, orgId, "MANAGE_STRUCTURE", hierarchy);
+
+      const body = updateNodeSchema.parse(await request.json());
+      const archivedValue =
+        body.archived === undefined ? undefined : body.archived ? new Date() : null;
+
+      const updated = await prisma.semester.update({
+        where: { id: nodeId },
+        data: {
+          ...(body.label || body.name ? { label: (body.label || body.name)!.trim() } : {}),
+          ...(archivedValue !== undefined ? { archivedAt: archivedValue } : {}),
+        },
+      });
+
+      await writeAuditLog({
+        organizationId: orgId,
+        actorUserId: user.id,
+        action:
+          body.archived === true
+            ? "NODE_ARCHIVED"
+            : body.archived === false
+              ? "NODE_RESTORED"
+              : "NODE_UPDATED",
+        targetType: "SEMESTER",
+        targetId: nodeId,
+        metadata: body,
+      });
+
+      return NextResponse.json({ node: updated });
+    }
+
+    const mappedLevel = NODE_TYPE_MAP[normalizedType];
     if (!mappedLevel) {
       throw new AppError(400, "Invalid structure node type.");
     }
 
-    const user = await requireAuthenticatedUser();
     const hierarchy = await resolveNodeHierarchy(orgId, mappedLevel, nodeId);
     await requireScopedPermission(user.id, orgId, "MANAGE_STRUCTURE", hierarchy);
 
     const body = updateNodeSchema.parse(await request.json());
-    const prisma = getPrisma();
     const archivedValue =
       body.archived === undefined ? undefined : body.archived ? new Date() : null;
 

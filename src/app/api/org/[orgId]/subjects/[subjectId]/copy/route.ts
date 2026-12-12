@@ -9,6 +9,7 @@ import {
   resolveNodeHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
+import { resolveSectionSemesterId } from "@/server/semesters";
 
 const copySubjectSchema = z.object({
   targetSectionIds: z.array(z.string().min(1)).min(1),
@@ -51,10 +52,18 @@ export async function POST(
       });
       if (existing) continue;
 
+      const targetSemesterId = await resolveSectionSemesterId(
+        prisma,
+        secId,
+        source.semesterNumber
+      );
+
       const copy = await prisma.subject.create({
         data: {
           organizationId: orgId,
           sectionId: secId,
+          semesterId: targetSemesterId,
+          semesterNumber: source.semesterNumber,
           name: source.name,
           code: source.code,
           description: source.description,

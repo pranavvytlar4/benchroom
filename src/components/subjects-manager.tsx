@@ -12,6 +12,8 @@ export interface SubjectListItem {
   code: string | null;
   description: string | null;
   sectionId: string;
+  semesterNumber: number;
+  semesterLabel: string;
   sectionLabel: string;
   faculty: { id: string; name: string; username: string | null }[];
   counts: { contentItems: number; schedules: number; projects: number };
@@ -35,6 +37,7 @@ interface SubjectsManagerProps {
   facultyOptions: FacultyOption[];
   canCreateSubject: boolean;
   defaultSectionId?: string;
+  defaultSemester?: "" | "1" | "2";
 }
 
 export function SubjectsManager({
@@ -44,12 +47,17 @@ export function SubjectsManager({
   facultyOptions,
   canCreateSubject,
   defaultSectionId,
+  defaultSemester = "",
 }: SubjectsManagerProps) {
   const router = useRouter();
   const [subjects, setSubjects] = useState(initialSubjects);
   const [filterSection, setFilterSection] = useState(defaultSectionId ?? "");
+  const [filterSemester, setFilterSemester] = useState<"" | "1" | "2">(defaultSemester);
   const [sectionId, setSectionId] = useState(
     defaultSectionId || sections[0]?.id || ""
+  );
+  const [semesterNumber, setSemesterNumber] = useState<"1" | "2">(
+    defaultSemester === "2" ? "2" : "1"
   );
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -61,9 +69,11 @@ export function SubjectsManager({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const visibleSubjects = filterSection
-    ? subjects.filter((s) => s.sectionId === filterSection)
-    : subjects;
+  const visibleSubjects = subjects.filter((s) => {
+    if (filterSection && s.sectionId !== filterSection) return false;
+    if (filterSemester && String(s.semesterNumber) !== filterSemester) return false;
+    return true;
+  });
 
   async function refresh() {
     const res = await fetch(`/api/org/${organizationId}/subjects`);
@@ -77,6 +87,8 @@ export function SubjectsManager({
             code: string | null;
             description: string | null;
             sectionId: string;
+            semesterNumber: number;
+            semester?: { label: string } | null;
             section: {
               name: string;
               year: {
@@ -98,6 +110,8 @@ export function SubjectsManager({
             code: s.code,
             description: s.description,
             sectionId: s.sectionId,
+            semesterNumber: s.semesterNumber ?? 1,
+            semesterLabel: s.semester?.label ?? `Semester ${s.semesterNumber ?? 1}`,
             sectionLabel: `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`,
             faculty: s.faculty.map((f) => f.user),
             counts: s._count,
@@ -117,6 +131,7 @@ export function SubjectsManager({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         sectionId,
+        semesterNumber: Number(semesterNumber),
         name,
         code,
         description,
@@ -179,23 +194,48 @@ export function SubjectsManager({
             Subjects & Faculty Assignment
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Subjects are scoped per section with independent copies and
-            co-teaching faculty links.
+            Subjects are organized per section and semester (Semester 1 &amp; Semester 2)
+            with independent copies and co-teaching faculty links.
           </p>
         </div>
 
-        <StudioSelect
-          value={filterSection}
-          onChange={(e) => setFilterSection(e.target.value)}
-          className="text-xs font-medium"
-        >
-          <option value="">All sections</option>
-          {sections.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label}
-            </option>
-          ))}
-        </StudioSelect>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+            {(
+              [
+                { value: "", label: "All Semesters" },
+                { value: "1", label: "Semester 1" },
+                { value: "2", label: "Semester 2" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => setFilterSemester(opt.value)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  filterSemester === opt.value
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <StudioSelect
+            value={filterSection}
+            onChange={(e) => setFilterSection(e.target.value)}
+            className="text-xs font-medium"
+          >
+            <option value="">All sections</option>
+            {sections.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </StudioSelect>
+        </div>
       </div>
 
       {error && (
@@ -215,7 +255,7 @@ export function SubjectsManager({
           className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
         >
           <h2 className="text-base font-semibold">Add Subject to Section</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium">Section *</label>
               <StudioSelect
@@ -229,6 +269,18 @@ export function SubjectsManager({
                     {s.label}
                   </option>
                 ))}
+              </StudioSelect>
+            </div>
+            <div>
+              <label className="block text-xs font-medium">Semester *</label>
+              <StudioSelect
+                required
+                value={semesterNumber}
+                onChange={(e) => setSemesterNumber(e.target.value as "1" | "2")}
+                className="mt-1 w-full"
+              >
+                <option value="1">Semester 1</option>
+                <option value="2">Semester 2</option>
               </StudioSelect>
             </div>
             <div>
@@ -332,7 +384,7 @@ export function SubjectsManager({
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <BookMarked className="h-4 w-4 text-indigo-600" />
                   <Link
                     href={`/subjects/${sub.id}`}
@@ -340,6 +392,9 @@ export function SubjectsManager({
                   >
                     {sub.name}
                   </Link>
+                  <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                    {sub.semesterLabel}
+                  </span>
                   {sub.code && (
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-slate-800">
                       {sub.code}

@@ -12,6 +12,7 @@ import {
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { getOrganizationSections } from "@/server/org-queries";
+import { formatSemesterLabel } from "@/server/semesters";
 
 async function SchedulesView() {
   return (
@@ -30,6 +31,7 @@ async function SchedulesView() {
             include: {
               createdBy: { select: { name: true } },
               subject: { select: { name: true } },
+              semester: { select: { label: true } },
               section: {
                 include: {
                   year: {
@@ -50,7 +52,7 @@ async function SchedulesView() {
             where: {
               AND: [buildSectionResourceWhere(scope), { archivedAt: null }],
             },
-            select: { id: true, name: true, sectionId: true },
+            select: { id: true, name: true, sectionId: true, semesterNumber: true },
           }),
         ]);
 
@@ -68,6 +70,9 @@ async function SchedulesView() {
                   ? `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`
                   : null,
                 subjectName: s.subject?.name ?? null,
+                semesterNumber: s.semesterNumber,
+                semesterLabel:
+                  s.semester?.label ?? formatSemesterLabel(s.semesterNumber),
                 entries: Array.isArray(data.entries) ? data.entries : [],
                 createdByName: s.createdBy.name,
               };

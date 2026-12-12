@@ -28,6 +28,8 @@ export interface ScheduleCardItem {
   description: string | null;
   sectionLabel: string | null;
   subjectName: string | null;
+  semesterNumber: number | null;
+  semesterLabel: string | null;
   entries: ScheduleEntry[];
   createdByName: string;
 }
@@ -41,6 +43,7 @@ interface SubjectOption {
   id: string;
   name: string;
   sectionId: string;
+  semesterNumber: number;
 }
 
 interface SchedulesManagerProps {
@@ -63,12 +66,16 @@ export function SchedulesManager({
   const router = useRouter();
   const [schedules, setSchedules] = useState(initialSchedules);
   const [typeFilter, setTypeFilter] = useState<"ALL" | "CLASS" | "EXAM" | "PROJECT">("ALL");
+  const [semesterFilter, setSemesterFilter] = useState<"" | "1" | "2">("");
   const [showForm, setShowForm] = useState(false);
 
   const [type, setType] = useState<"CLASS" | "EXAM" | "PROJECT">("CLASS");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? "");
+  const [scheduleSemester, setScheduleSemester] = useState<"" | "1" | "2">(
+    sections[0]?.id ? "1" : ""
+  );
   const [subjectId, setSubjectId] = useState("");
   const [entries, setEntries] = useState<ScheduleEntry[]>([
     {
@@ -83,10 +90,13 @@ export function SchedulesManager({
   ]);
   const [error, setError] = useState<string | null>(null);
 
-  const visible =
-    typeFilter === "ALL"
-      ? schedules
-      : schedules.filter((s) => s.type === typeFilter);
+  const visible = schedules.filter((s) => {
+    if (typeFilter !== "ALL" && s.type !== typeFilter) return false;
+    if (semesterFilter && String(s.semesterNumber ?? "") !== semesterFilter) {
+      return false;
+    }
+    return true;
+  });
 
   function updateEntry(index: number, patch: Partial<ScheduleEntry>) {
     setEntries((prev) =>
@@ -116,6 +126,7 @@ export function SchedulesManager({
         description,
         nodeLevel: sectionId ? "SECTION" : "ORG",
         nodeId: sectionId || organizationId,
+        semesterNumber: scheduleSemester ? Number(scheduleSemester) : null,
         subjectId: subjectId || null,
         entries: cleaned,
       }),
@@ -136,6 +147,13 @@ export function SchedulesManager({
           sections.find((s) => s.id === sectionId)?.label ?? null,
         subjectName:
           subjects.find((s) => s.id === subjectId)?.name ?? null,
+        semesterNumber: json.schedule.semesterNumber ?? null,
+        semesterLabel:
+          json.schedule.semesterNumber === 1
+            ? "Semester 1"
+            : json.schedule.semesterNumber === 2
+              ? "Semester 2"
+              : null,
         entries: cleaned,
         createdByName: "You",
       },
@@ -219,7 +237,7 @@ export function SchedulesManager({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="block text-xs font-medium">Section</label>
               <StudioSelect
@@ -236,20 +254,48 @@ export function SchedulesManager({
               </StudioSelect>
             </div>
             <div>
+              <label className="block text-xs font-medium">Semester</label>
+              <StudioSelect
+                value={scheduleSemester}
+                onChange={(e) =>
+                  setScheduleSemester(e.target.value as "" | "1" | "2")
+                }
+                className="mt-1 w-full text-xs"
+              >
+                <option value="">All / General</option>
+                <option value="1">Semester 1</option>
+                <option value="2">Semester 2</option>
+              </StudioSelect>
+            </div>
+            <div>
               <label className="block text-xs font-medium">
                 Subject (Optional)
               </label>
               <StudioSelect
                 value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setSubjectId(nextId);
+                  const found = subjects.find((s) => s.id === nextId);
+                  if (found) {
+                    setScheduleSemester(
+                      found.semesterNumber === 2 ? "2" : "1"
+                    );
+                  }
+                }}
                 className="mt-1 w-full text-xs"
               >
                 <option value="">None</option>
                 {subjects
-                  .filter((s) => !sectionId || s.sectionId === sectionId)
+                  .filter(
+                    (s) =>
+                      (!sectionId || s.sectionId === sectionId) &&
+                      (!scheduleSemester ||
+                        String(s.semesterNumber) === scheduleSemester)
+                  )
                   .map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name}
+                      {s.name} (Sem {s.semesterNumber})
                     </option>
                   ))}
               </StudioSelect>
@@ -356,21 +402,46 @@ export function SchedulesManager({
         </form>
       )}
 
-      <div className="flex rounded-xl border border-slate-200 bg-white p-1 w-fit dark:border-slate-800 dark:bg-slate-900">
-        {(["ALL", "CLASS", "EXAM", "PROJECT"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTypeFilter(t)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-              typeFilter === t
-                ? "bg-indigo-600 text-white"
-                : "text-slate-600 dark:text-slate-300"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex rounded-xl border border-slate-200 bg-white p-1 w-fit dark:border-slate-800 dark:bg-slate-900">
+          {(["ALL", "CLASS", "EXAM", "PROJECT"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTypeFilter(t)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                typeFilter === t
+                  ? "bg-indigo-600 text-white"
+                  : "text-slate-600 dark:text-slate-300"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex rounded-xl border border-slate-200 bg-white p-1 w-fit dark:border-slate-800 dark:bg-slate-900">
+          {(
+            [
+              { value: "", label: "All Sems" },
+              { value: "1", label: "Sem 1" },
+              { value: "2", label: "Sem 2" },
+            ] as const
+          ).map((sem) => (
+            <button
+              key={sem.label}
+              type="button"
+              onClick={() => setSemesterFilter(sem.value)}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                semesterFilter === sem.value
+                  ? "bg-indigo-600 text-white"
+                  : "text-slate-600 dark:text-slate-300"
+              }`}
+            >
+              {sem.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -392,6 +463,11 @@ export function SchedulesManager({
                   <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                     {sch.type}
                   </span>
+                  {sch.semesterLabel && (
+                    <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-semibold text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                      {sch.semesterLabel}
+                    </span>
+                  )}
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
                   {sch.sectionLabel || "Organization-wide"}

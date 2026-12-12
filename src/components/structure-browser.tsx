@@ -16,10 +16,24 @@ import { AnimatePresence } from "motion/react";
 import { SectionStudentsModal } from "@/components/section-students-modal";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 
+interface SemesterNode {
+  id: string;
+  semesterNumber: number;
+  label: string;
+  archivedAt: string | null;
+  _count?: {
+    subjects: number;
+    contentItems: number;
+    schedules: number;
+  };
+}
+
 interface SectionNode {
   id: string;
   name: string;
   archivedAt: string | null;
+  sem1Subjects?: number;
+  sem2Subjects?: number;
   _count: {
     memberships: number;
     subjects: number;
@@ -33,6 +47,7 @@ interface YearNode {
   yearNumber: number;
   label: string;
   archivedAt: string | null;
+  semesters: SemesterNode[];
   sections: SectionNode[];
 }
 
@@ -130,7 +145,7 @@ export function StructureBrowser({
     if (!next || next.trim() === current) return;
 
     const payload =
-      nodeType === "year"
+      nodeType === "year" || nodeType === "semester"
         ? { label: next.trim() }
         : { name: next.trim() };
 
@@ -175,7 +190,7 @@ export function StructureBrowser({
     const targetName = await dialog.prompt({
       title: `Copy "${sourceName}"`,
       description:
-        "Duplicates all departments, batches, years, and sections into a new regulation.",
+        "Duplicates all departments, batches, years, semesters, and sections into a new regulation.",
       label: "Target regulation name",
       defaultValue: "R26 Regulation",
       placeholder: "e.g. R26 Regulation",
@@ -213,8 +228,8 @@ export function StructureBrowser({
             Organization Structure
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Navigate Regulation → Department → Batch → Year → Section. Deleted nodes are
-            archived first so content is never lost.
+            Navigate Regulation → Department → Batch → Year (Semester 1 &amp; 2) → Section. Deleted
+            nodes are archived first so content is never lost.
           </p>
         </div>
 
@@ -619,12 +634,47 @@ export function StructureBrowser({
                                 )}
                               </div>
 
+                              {/* 2 Semesters inside Year */}
+                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                {(yr.semesters && yr.semesters.length > 0
+                                  ? yr.semesters
+                                  : [
+                                      { id: `${yr.id}-s1`, semesterNumber: 1, label: "Semester 1", archivedAt: null },
+                                      { id: `${yr.id}-s2`, semesterNumber: 2, label: "Semester 2", archivedAt: null },
+                                    ]
+                                ).map((sem) => (
+                                  <span
+                                    key={sem.id}
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200/70 bg-indigo-50/70 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300"
+                                  >
+                                    <span>{sem.label}</span>
+                                    {sem._count && (
+                                      <span className="text-[10px] opacity-75">
+                                        {sem._count.subjects}s · {sem._count.contentItems}c
+                                      </span>
+                                    )}
+                                    {canManageStructure && !sem.id.endsWith("-s1") && !sem.id.endsWith("-s2") && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          void renameNode("semester", sem.id, sem.label)
+                                        }
+                                        title="Rename semester"
+                                        className="opacity-70 hover:opacity-100"
+                                      >
+                                        <Edit3 className="h-2.5 w-2.5" />
+                                      </button>
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+
                               {/* Level 5: Sections */}
                               <div className="mt-2 flex flex-wrap gap-2">
                                 {yr.sections.map((sec) => (
                                   <div
                                     key={sec.id}
-                                    className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+                                    className={`flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
                                       focusNodeId === sec.id
                                         ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60"
                                         : "border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/70"
@@ -641,6 +691,22 @@ export function StructureBrowser({
                                       {sec._count.subjects}s ·{" "}
                                       {sec._count.contentItems}c
                                     </span>
+                                    <div className="inline-flex items-center gap-1">
+                                      <Link
+                                        href={`/subjects?sectionId=${sec.id}&semester=1`}
+                                        title="View Semester 1 subjects"
+                                        className="rounded border border-line bg-bg-elev px-1.5 py-0.5 text-[10px] font-medium text-ink-muted hover:text-ink"
+                                      >
+                                        Sem 1 ({sec.sem1Subjects ?? 0})
+                                      </Link>
+                                      <Link
+                                        href={`/subjects?sectionId=${sec.id}&semester=2`}
+                                        title="View Semester 2 subjects"
+                                        className="rounded border border-line bg-bg-elev px-1.5 py-0.5 text-[10px] font-medium text-ink-muted hover:text-ink"
+                                      >
+                                        Sem 2 ({sec.sem2Subjects ?? 0})
+                                      </Link>
+                                    </div>
                                     <Link
                                       href={`/members?sectionId=${sec.id}`}
                                       title="Members in this section"

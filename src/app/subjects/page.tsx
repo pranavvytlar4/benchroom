@@ -8,13 +8,16 @@ import {
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { getOrganizationSections } from "@/server/org-queries";
+import { formatSemesterLabel } from "@/server/semesters";
 
 async function SubjectsView({
   searchParams,
 }: {
-  searchParams: Promise<{ sectionId?: string }>;
+  searchParams: Promise<{ sectionId?: string; semester?: string }>;
 }) {
-  const { sectionId } = await searchParams;
+  const { sectionId, semester } = await searchParams;
+  const defaultSemester =
+    semester === "1" || semester === "2" ? semester : "";
 
   return (
     <WorkspaceShell>
@@ -28,8 +31,9 @@ async function SubjectsView({
             where: {
               AND: [buildSectionResourceWhere(scope), { archivedAt: null }],
             },
-            orderBy: { name: "asc" },
+            orderBy: [{ semesterNumber: "asc" }, { name: "asc" }],
             include: {
+              semester: { select: { label: true } },
               section: {
                 include: {
                   year: {
@@ -94,6 +98,11 @@ async function SubjectsView({
               code: s.code,
               description: s.description,
               sectionId: s.sectionId,
+              semesterNumber: s.semesterNumber,
+              semesterLabel:
+                s.semester?.label ??
+                formatSemesterLabel(s.semesterNumber) ??
+                "Semester 1",
               sectionLabel: `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`,
               faculty: s.faculty.map((f) => f.user),
               counts: s._count,
@@ -106,6 +115,7 @@ async function SubjectsView({
                 ? sectionId
                 : undefined
             }
+            defaultSemester={defaultSemester}
           />
         );
       }}
@@ -116,7 +126,7 @@ async function SubjectsView({
 export default function SubjectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sectionId?: string }>;
+  searchParams: Promise<{ sectionId?: string; semester?: string }>;
 }) {
   return (
     <Suspense fallback={<PageSkeleton />}>
