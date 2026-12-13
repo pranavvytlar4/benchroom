@@ -5,19 +5,29 @@ import {
   canAccessScopedResource,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
+import { validateContentUpload } from "@/lib/upload-rules";
 import { getPrisma } from "@/lib/prisma";
+import { semesterNumberSchema } from "@/lib/validators";
+import { parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
   writeAuditLog,
 } from "@/server/rbac";
+import { resolveResourceSemester } from "@/server/semesters";
 import { resolveDownloadUrl } from "@/server/storage";
 
 const updateContentSchema = z.object({
   title: z.string().trim().min(2).max(160).optional(),
   description: z.string().trim().max(2000).optional(),
   unitTag: z.string().trim().max(64).optional(),
+  tags: z.array(z.string().trim().max(40)).optional(),
+  semesterNumber: z.union([semesterNumberSchema, z.null()]).optional(),
+  subjectId: z.string().nullable().optional(),
+  visibility: z
+    .enum(["SECTION", "DEPARTMENT", "ORGANIZATION"])
+    .optional(),
   allowDownload: z.boolean().optional(),
   approved: z.boolean().optional(),
   newVersion: z
@@ -72,6 +82,13 @@ export async function GET(
           orderBy: { versionNumber: "desc" },
           include: {
             uploadedBy: { select: { id: true, name: true, username: true } },
+          },
+        },
+        reports: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            reporter: { select: { id: true, name: true, username: true } },
+            resolvedBy: { select: { id: true, name: true, username: true } },
           },
         },
       },
@@ -158,6 +175,10 @@ export async function PATCH(
       (body.title !== undefined ||
         body.description !== undefined ||
         body.unitTag !== undefined ||
+        body.tags !== undefined ||
+        body.semesterNumber !== undefined ||
+        body.subjectId !== undefined ||
+        body.visibility !== undefined ||
         body.allowDownload !== undefined ||
         body.newVersion !== undefined) &&
       !isOwner &&
@@ -168,6 +189,39 @@ export async function PATCH(
         "Only the uploader or an authorized moderator can edit this item."
       );
     }
+
+    if (body.newVersion) {
+      const org = await prisma.organization.findUniqueOrThrow({
+        where: { id: item.organizationId },
+        select: { settings: true },
+      });
+      const settings = parseOrgSettings(org.settings);
+      const validation = validateContentUpload({
+        contentType: item.type,
+        fileName: body.newVersion.fileName,
+        mimeType: body.newVersion.mimeType,
+        sizeBytes: body.newVersion.fileSizeBytes,
+        maxUploadMb: settings.maxUploadMb,
+      });
+      if (!validation.valid) {
+        throw new AppError(400, validation.error);
+      }
+    }
+
+    const semesterUpdate =
+      body.subjectId !== undefined || body.semesterNumber !== undefined
+        ? await resolveResourceSemester(prisma, {
+            organizationId: item.organizationId,
+            subjectId:
+              body.subjectId !== undefined ? body.subjectId : item.subjectId,
+            semesterNumber:
+              body.semesterNumber !== undefined
+                ? body.semesterNumber
+                : item.semesterNumber,
+            yearId: item.yearId,
+            sectionId: item.sectionId,
+          })
+        : null;
 
     const updated = await prisma.$transaction(async (tx) => {
       let nextVersionNumber = item.version;
@@ -195,6 +249,19 @@ export async function PATCH(
             : {}),
           ...(body.unitTag !== undefined
             ? { unitTag: body.unitTag || null }
+            : {}),
+          ...(body.tags !== undefined ? { tags: body.tags.filter(Boolean) } : {}),
+          ...(body.subjectId !== undefined
+            ? { subjectId: body.subjectId || null }
+            : {}),
+          ...(semesterUpdate
+            ? {
+                semesterNumber: semesterUpdate.semesterNumber,
+                semesterId: semesterUpdate.semesterId,
+              }
+            : {}),
+          ...(body.visibility !== undefined
+            ? { visibility: body.visibility }
             : {}),
           ...(body.allowDownload !== undefined
             ? { allowDownload: body.allowDownload }

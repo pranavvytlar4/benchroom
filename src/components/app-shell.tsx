@@ -7,7 +7,6 @@ import {
   Bell,
   BookMarked,
   CalendarDays,
-  CalendarRange,
   CheckCircle2,
   ChevronDown,
   FolderGit2,
@@ -17,6 +16,7 @@ import {
   LogOut,
   Menu,
   Pencil,
+  Presentation,
   Shield,
   Users,
   X,
@@ -54,7 +54,7 @@ type NavIconName =
   | "structure"
   | "subjects"
   | "content"
-  | "schedules"
+  | "ppt"
   | "calendar"
   | "projects"
   | "notifications"
@@ -84,8 +84,8 @@ function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
       return <BookMarked className={cls} />;
     case "content":
       return <FolderOpen className={cls} />;
-    case "schedules":
-      return <CalendarRange className={cls} />;
+    case "ppt":
+      return <Presentation className={cls} />;
     case "calendar":
       return <CalendarDays className={cls} />;
     case "projects":
@@ -176,10 +176,10 @@ export function AppShell({
       visible: true,
     },
     {
-      href: "/schedules",
-      label: "Schedules",
+      href: "/ppt",
+      label: "PPT",
       group: "Workspace",
-      iconName: "schedules",
+      iconName: "ppt",
       visible: true,
     },
     {

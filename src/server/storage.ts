@@ -141,7 +141,11 @@ export function createPresignedUploadTarget(params: {
   };
 }
 
-export function resolveDownloadUrl(fileUrl: string, expiresInSeconds = 300): string {
+export function resolveDownloadUrl(
+  fileUrl: string,
+  expiresInSeconds = 300,
+  asAttachment = false
+): string {
   if (fileUrl.startsWith("s3://")) {
     const key = fileUrl.slice("s3://".length);
     if (hasS3Config()) {
@@ -158,9 +162,35 @@ export function resolveDownloadUrl(fileUrl: string, expiresInSeconds = 300): str
     const sig = signLocalStoragePayload(`GET:${key}:${exp}`);
     return `/api/storage/local?key=${encodeURIComponent(
       key
-    )}&exp=${exp}&sig=${encodeURIComponent(sig)}`;
+    )}&exp=${exp}&sig=${encodeURIComponent(sig)}${asAttachment ? "&download=1" : ""}`;
   }
   return fileUrl;
+}
+
+export async function readStoredFileBuffer(fileUrl: string): Promise<Buffer> {
+  if (fileUrl.startsWith("local://")) {
+    return readLocalStorageObject(fileUrl.slice("local://".length));
+  }
+  if (fileUrl.startsWith("s3://") && hasS3Config()) {
+    const signed = createS3PresignedUrl({
+      method: "GET",
+      objectKey: fileUrl.slice("s3://".length),
+      expiresInSeconds: 60,
+    });
+    const res = await fetch(signed);
+    if (!res.ok) {
+      throw new Error(`Unable to fetch S3 file (${res.status}).`);
+    }
+    return Buffer.from(await res.arrayBuffer());
+  }
+  if (fileUrl.startsWith("https://") || fileUrl.startsWith("http://")) {
+    const res = await fetch(fileUrl);
+    if (!res.ok) {
+      throw new Error(`Unable to fetch remote file (${res.status}).`);
+    }
+    return Buffer.from(await res.arrayBuffer());
+  }
+  throw new Error("Unsupported storage scheme.");
 }
 
 export async function writeLocalStorageObject(

@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { canSubmitPptRecord, hasScopedPermission } from "@/lib/rbac";
 import { validateContentUpload } from "@/lib/upload-rules";
 import { parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
-  requireScopedPermission,
+  requireOrgMember,
   resolveNodeHierarchy,
 } from "@/server/rbac";
 import {
@@ -16,7 +17,14 @@ import {
 } from "@/server/storage";
 
 const presignSchema = z.object({
-  contentType: z.enum(["NOTE", "DOCUMENT", "PPT"]),
+  contentType: z.enum([
+    "NOTE",
+    "DOCUMENT",
+    "PPT",
+    "PROJECT_FILE",
+    "PROJECT_PPT",
+    "PROJECT_REPORT",
+  ]),
   fileName: z.string().trim().min(1).max(200),
   mimeType: z.string().trim().max(150).default("application/octet-stream"),
   sizeBytes: z.coerce.number().int().positive(),
@@ -48,7 +56,21 @@ export async function POST(
       body.nodeLevel,
       body.nodeId
     );
-    await requireScopedPermission(user.id, orgId, "UPLOAD_CONTENT", hierarchy);
+    const memberCtx = await requireOrgMember(user.id, orgId);
+    const allowed =
+      body.contentType === "PPT" ||
+      body.contentType === "PROJECT_FILE" ||
+      body.contentType === "PROJECT_PPT" ||
+      body.contentType === "PROJECT_REPORT"
+        ? canSubmitPptRecord(memberCtx.authority, hierarchy)
+        : hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy);
+
+    if (!allowed) {
+      throw new AppError(
+        403,
+        "You do not have permission to upload files in this scope."
+      );
+    }
 
     const prisma = getPrisma();
     const org = await prisma.organization.findUniqueOrThrow({

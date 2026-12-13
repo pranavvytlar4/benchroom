@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canDownloadContentRecord } from "@/lib/rbac";
 import {
   canAccessScopedResource,
   scopeProfileFromMemberCtx,
@@ -24,21 +25,29 @@ export async function POST(
 
     const memberCtx = await requireOrgMember(user.id, item.organizationId);
     const scope = scopeProfileFromMemberCtx(memberCtx);
-    if (
-      item.uploaderId !== user.id &&
-      !canAccessScopedResource(scope, {
-        organizationId: item.organizationId,
-        regulationId: item.regulationId,
-        departmentId: item.departmentId,
-        batchId: item.batchId,
-        yearId: item.yearId,
-        sectionId: item.sectionId,
-      })
-    ) {
+    const targetHierarchy = {
+      organizationId: item.organizationId,
+      regulationId: item.regulationId,
+      departmentId: item.departmentId,
+      batchId: item.batchId,
+      yearId: item.yearId,
+      sectionId: item.sectionId,
+    };
+
+    if (item.uploaderId !== user.id && !canAccessScopedResource(scope, targetHierarchy)) {
       throw new AppError(403, "This content belongs to another section.");
     }
 
-    if (!item.allowDownload && item.uploaderId !== user.id) {
+    if (
+      !canDownloadContentRecord({
+        userId: user.id,
+        uploaderId: item.uploaderId,
+        allowDownload: item.allowDownload,
+        roleName: memberCtx.roleName,
+        authority: memberCtx.authority,
+        target: targetHierarchy,
+      })
+    ) {
       throw new AppError(
         403,
         "The uploader has restricted downloads to view-only for this item."
@@ -51,7 +60,7 @@ export async function POST(
     });
 
     return NextResponse.json({
-      downloadUrl: resolveDownloadUrl(item.fileUrl),
+      downloadUrl: resolveDownloadUrl(item.fileUrl, 300, true),
       fileName: item.fileName,
     });
   } catch (err) {

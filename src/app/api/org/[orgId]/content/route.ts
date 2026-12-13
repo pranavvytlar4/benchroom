@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { canSubmitPptRecord, hasScopedPermission } from "@/lib/rbac";
 import {
   buildHierarchicalResourceWhere,
   scopeProfileFromMemberCtx,
@@ -14,7 +15,6 @@ import { notifyScopeMembers } from "@/server/notifications";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
-  requireScopedPermission,
   resolveNodeHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
@@ -106,9 +106,29 @@ export async function GET(
       orderBy: { createdAt: "desc" },
       include: {
         uploader: {
-          select: { id: true, name: true, username: true },
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            email: true,
+            memberships: {
+              where: { organizationId: orgId },
+              select: {
+                rollNumber: true,
+                employeeId: true,
+                role: { select: { name: true } },
+              },
+            },
+          },
         },
         subject: { select: { id: true, name: true, code: true } },
+        reports: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            reporter: { select: { id: true, name: true, username: true } },
+            resolvedBy: { select: { id: true, name: true, username: true } },
+          },
+        },
         section: {
           select: {
             id: true,
@@ -149,7 +169,19 @@ export async function POST(
       body.nodeLevel,
       body.nodeId
     );
-    await requireScopedPermission(user.id, orgId, "UPLOAD_CONTENT", hierarchy);
+    const memberCtx = await requireOrgMember(user.id, orgId);
+    const canUpload =
+      body.type === "PPT"
+        ? canSubmitPptRecord(memberCtx.authority, hierarchy)
+        : hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy);
+    if (!canUpload) {
+      throw new AppError(
+        403,
+        body.type === "PPT"
+          ? "You do not have permission to submit PPTs in this scope."
+          : `Missing permission "UPLOAD_CONTENT" for the target scope.`
+      );
+    }
 
     const prisma = getPrisma();
     const org = await prisma.organization.findUniqueOrThrow({

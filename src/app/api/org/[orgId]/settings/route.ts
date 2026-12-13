@@ -153,6 +153,7 @@ export async function DELETE(
 
     // Delete referencing rows bottom-up first because Membership -> Role uses onDelete: Restrict.
     await prisma.$transaction(async (tx) => {
+      await tx.submissionReport.deleteMany({ where: { organizationId: orgId } });
       await tx.shareLink.deleteMany({ where: { organizationId: orgId } });
       await tx.projectComment.deleteMany({
         where: { project: { organizationId: orgId } },

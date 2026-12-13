@@ -33,7 +33,7 @@ interface SharedPayload {
     description: string;
     domain: string;
     techStack: string[];
-    githubUrl: string;
+    githubUrl: string | null;
     demoUrl: string | null;
     status: string;
     members: { role: string; name: string; username: string | null }[];
@@ -303,14 +303,16 @@ export function ShareViewerClient({
             ))}
           </div>
           <div className="flex flex-wrap gap-3">
-            <a
-              href={payload.project.githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white dark:bg-slate-100 dark:text-slate-900"
-            >
-              GitHub Repository <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            {payload.project.githubUrl && (
+              <a
+                href={payload.project.githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white dark:bg-slate-100 dark:text-slate-900"
+              >
+                GitHub Repository <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
             {payload.project.demoUrl && (
               <a
                 href={payload.project.demoUrl}

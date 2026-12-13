@@ -4,11 +4,11 @@ import {
   ArrowUpRight,
   BookMarked,
   CalendarDays,
-  CalendarRange,
   FolderGit2,
   FolderOpen,
   Layers,
   Plus,
+  Presentation,
   UserPlus,
 } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -40,7 +40,7 @@ async function DashboardView() {
         const [
           subjectCount,
           contentCount,
-          scheduleCount,
+          pptCount,
           projectCount,
           recentContent,
           recentSchedules,
@@ -52,8 +52,13 @@ async function DashboardView() {
           prisma.contentItem.count({
             where: { AND: [hierarchicalScopedWhere, { archivedAt: null }] },
           }),
-          prisma.schedule.count({
-            where: { AND: [hierarchicalScopedWhere, { archivedAt: null }] },
+          prisma.contentItem.count({
+            where: {
+              AND: [
+                hierarchicalScopedWhere,
+                { type: "PPT", archivedAt: null },
+              ],
+            },
           }),
           prisma.project.count({
             where: { AND: [sectionScopedWhere, { archivedAt: null }] },
@@ -122,10 +127,10 @@ async function DashboardView() {
             tone: "text-cyan-400 bg-cyan-500/15 border-cyan-500/25",
           },
           {
-            label: "Schedules",
-            value: scheduleCount,
-            href: "/schedules",
-            icon: CalendarRange,
+            label: "PPT",
+            value: pptCount,
+            href: "/ppt",
+            icon: Presentation,
             tone: "text-emerald-400 bg-emerald-500/15 border-emerald-500/25",
           },
           {
@@ -160,6 +165,13 @@ async function DashboardView() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                  <Link
+                    href="/ppt"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-line bg-bg-subtle/80 px-4 py-2 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-bg-subtle"
+                  >
+                    <Presentation className="h-3.5 w-3.5 text-emerald-400" />
+                    Submit / View PPT
+                  </Link>
                   {canUpload && (
                     <Link
                       href="/content"

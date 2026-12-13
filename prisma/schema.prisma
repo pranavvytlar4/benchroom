@@ -115,7 +115,18 @@ enum NotificationType {
   SCHEDULE_UPDATED
   TEAM_INVITE
   PROJECT_REVIEW
+  SUBMISSION_REPORTED
   SYSTEM
+}
+
+enum ReportTargetType {
+  PPT
+  PROJECT
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
 }
 
 model User {
@@ -153,6 +164,8 @@ model User {
   projectMemberships  ProjectMember[]  @relation("ProjectMemberUser")
   sentTeamInvites     ProjectMember[]  @relation("ProjectMemberInviter")
   projectComments     ProjectComment[]
+  authoredReports     SubmissionReport[] @relation("ReportAuthor")
+  resolvedReports     SubmissionReport[] @relation("ReportResolver")
   createdShareLinks   ShareLink[]      @relation("ShareLinkCreator")
   notifications       Notification[]
 
@@ -181,6 +194,7 @@ model Organization {
   contentItems  ContentItem[]
   schedules     Schedule[]
   projects      Project[]
+  reports       SubmissionReport[]
   shareLinks    ShareLink[]
   notifications Notification[]
 
@@ -497,6 +511,7 @@ model ContentItem {
   uploader     User             @relation("ContentUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
   approvedBy   User?            @relation("ContentApprover", fields: [approvedById], references: [id], onDelete: SetNull)
   versions     ContentVersion[]
+  reports      SubmissionReport[]
   shareLinks   ShareLink[]
 
   @@index([organizationId, type, archivedAt])
@@ -576,11 +591,22 @@ model Project {
   description    String
   techStack      String[]            @default([]) @map("tech_stack")
   domain         String
-  githubUrl      String              @map("github_url")
-  demoUrl        String?             @map("demo_url")
-  reportUrl      String?             @map("report_url")
-  pptUrl         String?             @map("ppt_url")
-  status         ProjectStatus       @default(IDEA)
+  githubUrl            String?             @map("github_url")
+  demoUrl              String?             @map("demo_url")
+  reportUrl            String?             @map("report_url")
+  reportFileName       String?             @map("report_file_name")
+  reportMimeType       String?             @map("report_mime_type")
+  reportSizeBytes      Int?                @map("report_size_bytes")
+  pptUrl               String?             @map("ppt_url")
+  pptFileName          String?             @map("ppt_file_name")
+  pptMimeType          String?             @map("ppt_mime_type")
+  pptSizeBytes         Int?                @map("ppt_size_bytes")
+  projectFileUrl       String?             @map("project_file_url")
+  projectFileName      String?             @map("project_file_name")
+  projectFileMimeType  String?             @map("project_file_mime_type")
+  projectFileSizeBytes Int?                @map("project_file_size_bytes")
+  downloadCount        Int                 @default(0) @map("download_count")
+  status               ProjectStatus       @default(IDEA)
   reviewStatus   ProjectReviewStatus @default(PENDING) @map("review_status")
   visibility     ProjectVisibility   @default(SECTION)
   mentorId       String?             @map("mentor_id")
@@ -598,6 +624,7 @@ model Project {
   createdBy    User             @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
   members      ProjectMember[]
   comments     ProjectComment[]
+  reports      SubmissionReport[]
   shareLinks   ShareLink[]
 
   @@index([organizationId, sectionId, archivedAt])
@@ -635,6 +662,35 @@ model ProjectComment {
 
   @@index([projectId, createdAt])
   @@map("project_comments")
+}
+
+model SubmissionReport {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  targetType     ReportTargetType @map("target_type")
+  contentItemId  String?          @map("content_item_id")
+  projectId      String?          @map("project_id")
+  reporterId     String           @map("reporter_id")
+  reason         String
+  details        String
+  status         ReportStatus     @default(OPEN)
+  resolvedById   String?          @map("resolved_by_id")
+  resolvedAt     DateTime?        @map("resolved_at")
+  resolutionNote String?          @map("resolution_note")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contentItem  ContentItem? @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reporter     User         @relation("ReportAuthor", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolvedBy   User?        @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, targetType, status])
+  @@index([contentItemId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([reporterId])
+  @@map("submission_reports")
 }
 
 model ShareLink {

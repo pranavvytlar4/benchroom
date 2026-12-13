@@ -165,7 +165,24 @@ export const NotificationType = {
   SCHEDULE_UPDATED: 'SCHEDULE_UPDATED',
   TEAM_INVITE: 'TEAM_INVITE',
   PROJECT_REVIEW: 'PROJECT_REVIEW',
+  SUBMISSION_REPORTED: 'SUBMISSION_REPORTED',
   SYSTEM: 'SYSTEM'
 } as const
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
+
+
+export const ReportTargetType = {
+  PPT: 'PPT',
+  PROJECT: 'PROJECT'
+} as const
+
+export type ReportTargetType = (typeof ReportTargetType)[keyof typeof ReportTargetType]
+
+
+export const ReportStatus = {
+  OPEN: 'OPEN',
+  RESOLVED: 'RESOLVED'
+} as const
+
+export type ReportStatus = (typeof ReportStatus)[keyof typeof ReportStatus]

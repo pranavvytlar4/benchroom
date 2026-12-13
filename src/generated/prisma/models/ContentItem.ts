@@ -443,6 +443,7 @@ export type ContentItemWhereInput = {
   uploader?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   approvedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   versions?: Prisma.ContentVersionListRelationFilter
+  reports?: Prisma.SubmissionReportListRelationFilter
   shareLinks?: Prisma.ShareLinkListRelationFilter
 }
 
@@ -489,6 +490,7 @@ export type ContentItemOrderByWithRelationInput = {
   uploader?: Prisma.UserOrderByWithRelationInput
   approvedBy?: Prisma.UserOrderByWithRelationInput
   versions?: Prisma.ContentVersionOrderByRelationAggregateInput
+  reports?: Prisma.SubmissionReportOrderByRelationAggregateInput
   shareLinks?: Prisma.ShareLinkOrderByRelationAggregateInput
 }
 
@@ -538,6 +540,7 @@ export type ContentItemWhereUniqueInput = Prisma.AtLeast<{
   uploader?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   approvedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   versions?: Prisma.ContentVersionListRelationFilter
+  reports?: Prisma.SubmissionReportListRelationFilter
   shareLinks?: Prisma.ShareLinkListRelationFilter
 }, "id">
 
@@ -650,6 +653,7 @@ export type ContentItemCreateInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -686,6 +690,7 @@ export type ContentItemUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -722,6 +727,7 @@ export type ContentItemUpdateInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -758,6 +764,7 @@ export type ContentItemUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -1442,6 +1449,22 @@ export type ContentItemUpdateOneRequiredWithoutVersionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ContentItemUpdateToOneWithWhereWithoutVersionsInput, Prisma.ContentItemUpdateWithoutVersionsInput>, Prisma.ContentItemUncheckedUpdateWithoutVersionsInput>
 }
 
+export type ContentItemCreateNestedOneWithoutReportsInput = {
+  create?: Prisma.XOR<Prisma.ContentItemCreateWithoutReportsInput, Prisma.ContentItemUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutReportsInput
+  connect?: Prisma.ContentItemWhereUniqueInput
+}
+
+export type ContentItemUpdateOneWithoutReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.ContentItemCreateWithoutReportsInput, Prisma.ContentItemUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutReportsInput
+  upsert?: Prisma.ContentItemUpsertWithoutReportsInput
+  disconnect?: Prisma.ContentItemWhereInput | boolean
+  delete?: Prisma.ContentItemWhereInput | boolean
+  connect?: Prisma.ContentItemWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ContentItemUpdateToOneWithWhereWithoutReportsInput, Prisma.ContentItemUpdateWithoutReportsInput>, Prisma.ContentItemUncheckedUpdateWithoutReportsInput>
+}
+
 export type ContentItemCreateNestedOneWithoutShareLinksInput = {
   create?: Prisma.XOR<Prisma.ContentItemCreateWithoutShareLinksInput, Prisma.ContentItemUncheckedCreateWithoutShareLinksInput>
   connectOrCreate?: Prisma.ContentItemCreateOrConnectWithoutShareLinksInput
@@ -1490,6 +1513,7 @@ export type ContentItemCreateWithoutUploaderInput = {
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -1525,6 +1549,7 @@ export type ContentItemUncheckedCreateWithoutUploaderInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -1570,6 +1595,7 @@ export type ContentItemCreateWithoutApprovedByInput = {
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -1605,6 +1631,7 @@ export type ContentItemUncheckedCreateWithoutApprovedByInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -1719,6 +1746,7 @@ export type ContentItemCreateWithoutOrganizationInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -1754,6 +1782,7 @@ export type ContentItemUncheckedCreateWithoutOrganizationInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -1815,6 +1844,7 @@ export type ContentItemCreateWithoutRegulationInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -1850,6 +1880,7 @@ export type ContentItemUncheckedCreateWithoutRegulationInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -1911,6 +1942,7 @@ export type ContentItemCreateWithoutDepartmentInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -1946,6 +1978,7 @@ export type ContentItemUncheckedCreateWithoutDepartmentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -2007,6 +2040,7 @@ export type ContentItemCreateWithoutBatchInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -2042,6 +2076,7 @@ export type ContentItemUncheckedCreateWithoutBatchInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -2103,6 +2138,7 @@ export type ContentItemCreateWithoutYearInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -2138,6 +2174,7 @@ export type ContentItemUncheckedCreateWithoutYearInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -2199,6 +2236,7 @@ export type ContentItemCreateWithoutSemesterInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -2234,6 +2272,7 @@ export type ContentItemUncheckedCreateWithoutSemesterInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -2295,6 +2334,7 @@ export type ContentItemCreateWithoutSectionInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -2330,6 +2370,7 @@ export type ContentItemUncheckedCreateWithoutSectionInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -2391,6 +2432,7 @@ export type ContentItemCreateWithoutSubjectInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -2426,6 +2468,7 @@ export type ContentItemUncheckedCreateWithoutSubjectInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -2487,6 +2530,7 @@ export type ContentItemCreateWithoutVersionsInput = {
   subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
 }
 
@@ -2522,6 +2566,7 @@ export type ContentItemUncheckedCreateWithoutVersionsInput = {
   archivedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
 }
 
@@ -2573,6 +2618,7 @@ export type ContentItemUpdateWithoutVersionsInput = {
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -2608,6 +2654,167 @@ export type ContentItemUncheckedUpdateWithoutVersionsInput = {
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
+  shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
+}
+
+export type ContentItemCreateWithoutReportsInput = {
+  id?: string
+  type: $Enums.ContentType
+  title: string
+  description?: string | null
+  fileUrl: string
+  fileName: string
+  mimeType: string
+  fileSizeBytes: number
+  nodeLevel?: $Enums.ScopeType
+  semesterNumber?: number | null
+  unitTag?: string | null
+  category?: $Enums.DocumentCategory
+  tags?: Prisma.ContentItemCreatetagsInput | string[]
+  visibility?: $Enums.ContentVisibility
+  allowDownload?: boolean
+  downloadCount?: number
+  version?: number
+  approved?: boolean
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutContentItemsInput
+  regulation?: Prisma.RegulationCreateNestedOneWithoutContentItemsInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutContentItemsInput
+  batch?: Prisma.BatchCreateNestedOneWithoutContentItemsInput
+  year?: Prisma.YearCreateNestedOneWithoutContentItemsInput
+  semester?: Prisma.SemesterCreateNestedOneWithoutContentItemsInput
+  section?: Prisma.SectionCreateNestedOneWithoutContentItemsInput
+  subject?: Prisma.SubjectCreateNestedOneWithoutContentItemsInput
+  uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
+  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
+  versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutContentItemInput
+}
+
+export type ContentItemUncheckedCreateWithoutReportsInput = {
+  id?: string
+  organizationId: string
+  type: $Enums.ContentType
+  title: string
+  description?: string | null
+  fileUrl: string
+  fileName: string
+  mimeType: string
+  fileSizeBytes: number
+  nodeLevel?: $Enums.ScopeType
+  regulationId?: string | null
+  departmentId?: string | null
+  batchId?: string | null
+  yearId?: string | null
+  semesterId?: string | null
+  semesterNumber?: number | null
+  sectionId?: string | null
+  subjectId?: string | null
+  unitTag?: string | null
+  category?: $Enums.DocumentCategory
+  tags?: Prisma.ContentItemCreatetagsInput | string[]
+  visibility?: $Enums.ContentVisibility
+  allowDownload?: boolean
+  downloadCount?: number
+  version?: number
+  approved?: boolean
+  approvedById?: string | null
+  uploaderId: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutContentItemInput
+}
+
+export type ContentItemCreateOrConnectWithoutReportsInput = {
+  where: Prisma.ContentItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.ContentItemCreateWithoutReportsInput, Prisma.ContentItemUncheckedCreateWithoutReportsInput>
+}
+
+export type ContentItemUpsertWithoutReportsInput = {
+  update: Prisma.XOR<Prisma.ContentItemUpdateWithoutReportsInput, Prisma.ContentItemUncheckedUpdateWithoutReportsInput>
+  create: Prisma.XOR<Prisma.ContentItemCreateWithoutReportsInput, Prisma.ContentItemUncheckedCreateWithoutReportsInput>
+  where?: Prisma.ContentItemWhereInput
+}
+
+export type ContentItemUpdateToOneWithWhereWithoutReportsInput = {
+  where?: Prisma.ContentItemWhereInput
+  data: Prisma.XOR<Prisma.ContentItemUpdateWithoutReportsInput, Prisma.ContentItemUncheckedUpdateWithoutReportsInput>
+}
+
+export type ContentItemUpdateWithoutReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumContentTypeFieldUpdateOperationsInput | $Enums.ContentType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
+  tags?: Prisma.ContentItemUpdatetagsInput | string[]
+  visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
+  allowDownload?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  approved?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutContentItemsNestedInput
+  regulation?: Prisma.RegulationUpdateOneWithoutContentItemsNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutContentItemsNestedInput
+  batch?: Prisma.BatchUpdateOneWithoutContentItemsNestedInput
+  year?: Prisma.YearUpdateOneWithoutContentItemsNestedInput
+  semester?: Prisma.SemesterUpdateOneWithoutContentItemsNestedInput
+  section?: Prisma.SectionUpdateOneWithoutContentItemsNestedInput
+  subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
+  uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
+  approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
+  versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
+}
+
+export type ContentItemUncheckedUpdateWithoutReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumContentTypeFieldUpdateOperationsInput | $Enums.ContentType
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  nodeLevel?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  regulationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  yearId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  semesterNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  unitTag?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  category?: Prisma.EnumDocumentCategoryFieldUpdateOperationsInput | $Enums.DocumentCategory
+  tags?: Prisma.ContentItemUpdatetagsInput | string[]
+  visibility?: Prisma.EnumContentVisibilityFieldUpdateOperationsInput | $Enums.ContentVisibility
+  allowDownload?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  approved?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploaderId?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -2644,6 +2851,7 @@ export type ContentItemCreateWithoutShareLinksInput = {
   uploader: Prisma.UserCreateNestedOneWithoutUploadedContentInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedContentInput
   versions?: Prisma.ContentVersionCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemUncheckedCreateWithoutShareLinksInput = {
@@ -2679,6 +2887,7 @@ export type ContentItemUncheckedCreateWithoutShareLinksInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   versions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutContentItemInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutContentItemInput
 }
 
 export type ContentItemCreateOrConnectWithoutShareLinksInput = {
@@ -2730,6 +2939,7 @@ export type ContentItemUpdateWithoutShareLinksInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemUncheckedUpdateWithoutShareLinksInput = {
@@ -2765,6 +2975,7 @@ export type ContentItemUncheckedUpdateWithoutShareLinksInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
 export type ContentItemCreateManyUploaderInput = {
@@ -2865,6 +3076,7 @@ export type ContentItemUpdateWithoutUploaderInput = {
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -2900,6 +3112,7 @@ export type ContentItemUncheckedUpdateWithoutUploaderInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -2968,6 +3181,7 @@ export type ContentItemUpdateWithoutApprovedByInput = {
   subject?: Prisma.SubjectUpdateOneWithoutContentItemsNestedInput
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3003,6 +3217,7 @@ export type ContentItemUncheckedUpdateWithoutApprovedByInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3104,6 +3319,7 @@ export type ContentItemUpdateWithoutOrganizationInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3139,6 +3355,7 @@ export type ContentItemUncheckedUpdateWithoutOrganizationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3240,6 +3457,7 @@ export type ContentItemUpdateWithoutRegulationInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3275,6 +3493,7 @@ export type ContentItemUncheckedUpdateWithoutRegulationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3376,6 +3595,7 @@ export type ContentItemUpdateWithoutDepartmentInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3411,6 +3631,7 @@ export type ContentItemUncheckedUpdateWithoutDepartmentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3512,6 +3733,7 @@ export type ContentItemUpdateWithoutBatchInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3547,6 +3769,7 @@ export type ContentItemUncheckedUpdateWithoutBatchInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3648,6 +3871,7 @@ export type ContentItemUpdateWithoutYearInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3683,6 +3907,7 @@ export type ContentItemUncheckedUpdateWithoutYearInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3784,6 +4009,7 @@ export type ContentItemUpdateWithoutSemesterInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3819,6 +4045,7 @@ export type ContentItemUncheckedUpdateWithoutSemesterInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3920,6 +4147,7 @@ export type ContentItemUpdateWithoutSectionInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -3955,6 +4183,7 @@ export type ContentItemUncheckedUpdateWithoutSectionInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -4056,6 +4285,7 @@ export type ContentItemUpdateWithoutSubjectInput = {
   uploader?: Prisma.UserUpdateOneRequiredWithoutUploadedContentNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedContentNestedInput
   versions?: Prisma.ContentVersionUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutContentItemNestedInput
 }
 
@@ -4091,6 +4321,7 @@ export type ContentItemUncheckedUpdateWithoutSubjectInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   versions?: Prisma.ContentVersionUncheckedUpdateManyWithoutContentItemNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutContentItemNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutContentItemNestedInput
 }
 
@@ -4134,11 +4365,13 @@ export type ContentItemUncheckedUpdateManyWithoutSubjectInput = {
 
 export type ContentItemCountOutputType = {
   versions: number
+  reports: number
   shareLinks: number
 }
 
 export type ContentItemCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   versions?: boolean | ContentItemCountOutputTypeCountVersionsArgs
+  reports?: boolean | ContentItemCountOutputTypeCountReportsArgs
   shareLinks?: boolean | ContentItemCountOutputTypeCountShareLinksArgs
 }
 
@@ -4157,6 +4390,13 @@ export type ContentItemCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.
  */
 export type ContentItemCountOutputTypeCountVersionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ContentVersionWhereInput
+}
+
+/**
+ * ContentItemCountOutputType without action
+ */
+export type ContentItemCountOutputTypeCountReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionReportWhereInput
 }
 
 /**
@@ -4210,6 +4450,7 @@ export type ContentItemSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   uploader?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   approvedBy?: boolean | Prisma.ContentItem$approvedByArgs<ExtArgs>
   versions?: boolean | Prisma.ContentItem$versionsArgs<ExtArgs>
+  reports?: boolean | Prisma.ContentItem$reportsArgs<ExtArgs>
   shareLinks?: boolean | Prisma.ContentItem$shareLinksArgs<ExtArgs>
   _count?: boolean | Prisma.ContentItemCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["contentItem"]>
@@ -4349,6 +4590,7 @@ export type ContentItemInclude<ExtArgs extends runtime.Types.Extensions.Internal
   uploader?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   approvedBy?: boolean | Prisma.ContentItem$approvedByArgs<ExtArgs>
   versions?: boolean | Prisma.ContentItem$versionsArgs<ExtArgs>
+  reports?: boolean | Prisma.ContentItem$reportsArgs<ExtArgs>
   shareLinks?: boolean | Prisma.ContentItem$shareLinksArgs<ExtArgs>
   _count?: boolean | Prisma.ContentItemCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -4391,6 +4633,7 @@ export type $ContentItemPayload<ExtArgs extends runtime.Types.Extensions.Interna
     uploader: Prisma.$UserPayload<ExtArgs>
     approvedBy: Prisma.$UserPayload<ExtArgs> | null
     versions: Prisma.$ContentVersionPayload<ExtArgs>[]
+    reports: Prisma.$SubmissionReportPayload<ExtArgs>[]
     shareLinks: Prisma.$ShareLinkPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -4830,6 +5073,7 @@ export interface Prisma__ContentItemClient<T, Null = never, ExtArgs extends runt
   uploader<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   approvedBy<T extends Prisma.ContentItem$approvedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$approvedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   versions<T extends Prisma.ContentItem$versionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$versionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContentVersionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reports<T extends Prisma.ContentItem$reportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   shareLinks<T extends Prisma.ContentItem$shareLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContentItem$shareLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShareLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -5465,6 +5709,30 @@ export type ContentItem$versionsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.ContentVersionScalarFieldEnum | Prisma.ContentVersionScalarFieldEnum[]
+}
+
+/**
+ * ContentItem.reports
+ */
+export type ContentItem$reportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionReport
+   */
+  select?: Prisma.SubmissionReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionReport
+   */
+  omit?: Prisma.SubmissionReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionReportInclude<ExtArgs> | null
+  where?: Prisma.SubmissionReportWhereInput
+  orderBy?: Prisma.SubmissionReportOrderByWithRelationInput | Prisma.SubmissionReportOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionReportScalarFieldEnum | Prisma.SubmissionReportScalarFieldEnum[]
 }
 
 /**

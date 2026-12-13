@@ -133,8 +133,14 @@ export function serializeSharedItemPayload(link: ResolvedShareLink) {
         domain: link.project.domain,
         githubUrl: link.project.githubUrl,
         demoUrl: link.project.demoUrl,
-        reportUrl: allowDownload ? link.project.reportUrl : null,
-        pptUrl: allowDownload ? link.project.pptUrl : null,
+        reportUrl:
+          allowDownload && link.project.reportUrl
+            ? resolveDownloadUrl(link.project.reportUrl, 300, true)
+            : null,
+        pptUrl:
+          allowDownload && link.project.pptUrl
+            ? resolveDownloadUrl(link.project.pptUrl, 300, true)
+            : null,
         status: link.project.status,
         reviewStatus: link.project.reviewStatus,
         mentor: link.project.mentor,

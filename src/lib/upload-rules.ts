@@ -1,9 +1,24 @@
 export type ContentKind = "NOTE" | "DOCUMENT" | "PPT";
+export type UploadKind =
+  | ContentKind
+  | "PROJECT_FILE"
+  | "PROJECT_PPT"
+  | "PROJECT_REPORT";
 
 export const ALLOWED_EXTENSIONS_BY_TYPE: Record<ContentKind, readonly string[]> = {
   NOTE: ["pdf", "docx", "md", "png", "jpg", "jpeg", "webp"],
   DOCUMENT: ["pdf", "docx", "xlsx", "txt"],
   PPT: ["ppt", "pptx", "pdf"],
+};
+
+export const ALLOWED_EXTENSIONS_BY_UPLOAD_KIND: Record<
+  UploadKind,
+  readonly string[]
+> = {
+  ...ALLOWED_EXTENSIONS_BY_TYPE,
+  PROJECT_FILE: ["zip", "pdf", "docx", "ppt", "pptx", "txt", "md"],
+  PROJECT_PPT: ["ppt", "pptx", "pdf"],
+  PROJECT_REPORT: ["pdf", "docx", "txt", "md"],
 };
 
 export const ALLOWED_MIME_PREFIXES_OR_TYPES = new Set([
@@ -12,6 +27,10 @@ export const ALLOWED_MIME_PREFIXES_OR_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "application/vnd.ms-powerpoint",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/zip",
+  "application/x-zip-compressed",
+  "application/x-zip",
+  "multipart/x-zip",
   "text/plain",
   "text/markdown",
   "image/png",
@@ -30,7 +49,7 @@ export function getFileExtension(fileName: string): string {
 }
 
 export function validateContentUpload(params: {
-  contentType: ContentKind;
+  contentType: UploadKind;
   fileName: string;
   mimeType: string;
   sizeBytes: number;
@@ -48,7 +67,7 @@ export function validateContentUpload(params: {
   }
 
   const ext = getFileExtension(params.fileName);
-  const allowedExts = ALLOWED_EXTENSIONS_BY_TYPE[params.contentType];
+  const allowedExts = ALLOWED_EXTENSIONS_BY_UPLOAD_KIND[params.contentType];
   if (!ext || !allowedExts.includes(ext)) {
     return {
       valid: false,
@@ -89,4 +108,19 @@ export function isValidGithubUrl(rawUrl: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Builds a direct GitHub source ZIP download URL for a valid repository link.
+ */
+export function getGithubZipDownloadUrl(rawUrl: string | null | undefined): string | null {
+  if (!rawUrl || !isValidGithubUrl(rawUrl)) {
+    return null;
+  }
+  const parsed = new URL(rawUrl.trim());
+  const segments = parsed.pathname.split("/").filter(Boolean);
+  const owner = segments[0];
+  const repo = segments[1].replace(/\.git$/i, "");
+  if (!owner || !repo) return null;
+  return `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/archive/HEAD.zip`;
 }

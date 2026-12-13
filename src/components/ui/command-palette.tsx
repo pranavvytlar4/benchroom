@@ -13,6 +13,7 @@ import {
   FolderOpen,
   Layers,
   LayoutDashboard,
+  Presentation,
   Search,
   Settings,
   Shield,
@@ -33,6 +34,7 @@ export interface CommandEntry {
     | "structure"
     | "subjects"
     | "content"
+    | "ppt"
     | "schedules"
     | "calendar"
     | "projects"
@@ -55,6 +57,8 @@ function renderEntryIcon(name: CommandEntry["iconName"]) {
       return <BookMarked className={cls} />;
     case "content":
       return <FolderOpen className={cls} />;
+    case "ppt":
+      return <Presentation className={cls} />;
     case "schedules":
       return <CalendarRange className={cls} />;
     case "calendar":

@@ -253,14 +253,16 @@ async function PublicProfileContent({
                     <span className="font-mono text-ink-muted">
                       {project.domain}
                     </span>
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-mono font-semibold text-accent hover:underline"
-                    >
-                      GitHub <ExternalLink className="h-3 w-3" />
-                    </a>
+                    {project.githubUrl && (
+                      <a
+                        href={project.githubUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono font-semibold text-accent hover:underline"
+                      >
+                        GitHub <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
                   </div>
                 </SpotlightCard>
               ))}

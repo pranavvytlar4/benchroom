@@ -27,10 +27,18 @@ export type AggregateProject = {
 }
 
 export type ProjectAvgAggregateOutputType = {
+  reportSizeBytes: number | null
+  pptSizeBytes: number | null
+  projectFileSizeBytes: number | null
+  downloadCount: number | null
   maxTeamSize: number | null
 }
 
 export type ProjectSumAggregateOutputType = {
+  reportSizeBytes: number | null
+  pptSizeBytes: number | null
+  projectFileSizeBytes: number | null
+  downloadCount: number | null
   maxTeamSize: number | null
 }
 
@@ -46,7 +54,18 @@ export type ProjectMinAggregateOutputType = {
   githubUrl: string | null
   demoUrl: string | null
   reportUrl: string | null
+  reportFileName: string | null
+  reportMimeType: string | null
+  reportSizeBytes: number | null
   pptUrl: string | null
+  pptFileName: string | null
+  pptMimeType: string | null
+  pptSizeBytes: number | null
+  projectFileUrl: string | null
+  projectFileName: string | null
+  projectFileMimeType: string | null
+  projectFileSizeBytes: number | null
+  downloadCount: number | null
   status: $Enums.ProjectStatus | null
   reviewStatus: $Enums.ProjectReviewStatus | null
   visibility: $Enums.ProjectVisibility | null
@@ -70,7 +89,18 @@ export type ProjectMaxAggregateOutputType = {
   githubUrl: string | null
   demoUrl: string | null
   reportUrl: string | null
+  reportFileName: string | null
+  reportMimeType: string | null
+  reportSizeBytes: number | null
   pptUrl: string | null
+  pptFileName: string | null
+  pptMimeType: string | null
+  pptSizeBytes: number | null
+  projectFileUrl: string | null
+  projectFileName: string | null
+  projectFileMimeType: string | null
+  projectFileSizeBytes: number | null
+  downloadCount: number | null
   status: $Enums.ProjectStatus | null
   reviewStatus: $Enums.ProjectReviewStatus | null
   visibility: $Enums.ProjectVisibility | null
@@ -95,7 +125,18 @@ export type ProjectCountAggregateOutputType = {
   githubUrl: number
   demoUrl: number
   reportUrl: number
+  reportFileName: number
+  reportMimeType: number
+  reportSizeBytes: number
   pptUrl: number
+  pptFileName: number
+  pptMimeType: number
+  pptSizeBytes: number
+  projectFileUrl: number
+  projectFileName: number
+  projectFileMimeType: number
+  projectFileSizeBytes: number
+  downloadCount: number
   status: number
   reviewStatus: number
   visibility: number
@@ -110,10 +151,18 @@ export type ProjectCountAggregateOutputType = {
 
 
 export type ProjectAvgAggregateInputType = {
+  reportSizeBytes?: true
+  pptSizeBytes?: true
+  projectFileSizeBytes?: true
+  downloadCount?: true
   maxTeamSize?: true
 }
 
 export type ProjectSumAggregateInputType = {
+  reportSizeBytes?: true
+  pptSizeBytes?: true
+  projectFileSizeBytes?: true
+  downloadCount?: true
   maxTeamSize?: true
 }
 
@@ -129,7 +178,18 @@ export type ProjectMinAggregateInputType = {
   githubUrl?: true
   demoUrl?: true
   reportUrl?: true
+  reportFileName?: true
+  reportMimeType?: true
+  reportSizeBytes?: true
   pptUrl?: true
+  pptFileName?: true
+  pptMimeType?: true
+  pptSizeBytes?: true
+  projectFileUrl?: true
+  projectFileName?: true
+  projectFileMimeType?: true
+  projectFileSizeBytes?: true
+  downloadCount?: true
   status?: true
   reviewStatus?: true
   visibility?: true
@@ -153,7 +213,18 @@ export type ProjectMaxAggregateInputType = {
   githubUrl?: true
   demoUrl?: true
   reportUrl?: true
+  reportFileName?: true
+  reportMimeType?: true
+  reportSizeBytes?: true
   pptUrl?: true
+  pptFileName?: true
+  pptMimeType?: true
+  pptSizeBytes?: true
+  projectFileUrl?: true
+  projectFileName?: true
+  projectFileMimeType?: true
+  projectFileSizeBytes?: true
+  downloadCount?: true
   status?: true
   reviewStatus?: true
   visibility?: true
@@ -178,7 +249,18 @@ export type ProjectCountAggregateInputType = {
   githubUrl?: true
   demoUrl?: true
   reportUrl?: true
+  reportFileName?: true
+  reportMimeType?: true
+  reportSizeBytes?: true
   pptUrl?: true
+  pptFileName?: true
+  pptMimeType?: true
+  pptSizeBytes?: true
+  projectFileUrl?: true
+  projectFileName?: true
+  projectFileMimeType?: true
+  projectFileSizeBytes?: true
+  downloadCount?: true
   status?: true
   reviewStatus?: true
   visibility?: true
@@ -287,10 +369,21 @@ export type ProjectGroupByOutputType = {
   description: string
   techStack: string[]
   domain: string
-  githubUrl: string
+  githubUrl: string | null
   demoUrl: string | null
   reportUrl: string | null
+  reportFileName: string | null
+  reportMimeType: string | null
+  reportSizeBytes: number | null
   pptUrl: string | null
+  pptFileName: string | null
+  pptMimeType: string | null
+  pptSizeBytes: number | null
+  projectFileUrl: string | null
+  projectFileName: string | null
+  projectFileMimeType: string | null
+  projectFileSizeBytes: number | null
+  downloadCount: number
   status: $Enums.ProjectStatus
   reviewStatus: $Enums.ProjectReviewStatus
   visibility: $Enums.ProjectVisibility
@@ -335,10 +428,21 @@ export type ProjectWhereInput = {
   description?: Prisma.StringFilter<"Project"> | string
   techStack?: Prisma.StringNullableListFilter<"Project">
   domain?: Prisma.StringFilter<"Project"> | string
-  githubUrl?: Prisma.StringFilter<"Project"> | string
+  githubUrl?: Prisma.StringNullableFilter<"Project"> | string | null
   demoUrl?: Prisma.StringNullableFilter<"Project"> | string | null
   reportUrl?: Prisma.StringNullableFilter<"Project"> | string | null
+  reportFileName?: Prisma.StringNullableFilter<"Project"> | string | null
+  reportMimeType?: Prisma.StringNullableFilter<"Project"> | string | null
+  reportSizeBytes?: Prisma.IntNullableFilter<"Project"> | number | null
   pptUrl?: Prisma.StringNullableFilter<"Project"> | string | null
+  pptFileName?: Prisma.StringNullableFilter<"Project"> | string | null
+  pptMimeType?: Prisma.StringNullableFilter<"Project"> | string | null
+  pptSizeBytes?: Prisma.IntNullableFilter<"Project"> | number | null
+  projectFileUrl?: Prisma.StringNullableFilter<"Project"> | string | null
+  projectFileName?: Prisma.StringNullableFilter<"Project"> | string | null
+  projectFileMimeType?: Prisma.StringNullableFilter<"Project"> | string | null
+  projectFileSizeBytes?: Prisma.IntNullableFilter<"Project"> | number | null
+  downloadCount?: Prisma.IntFilter<"Project"> | number
   status?: Prisma.EnumProjectStatusFilter<"Project"> | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFilter<"Project"> | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFilter<"Project"> | $Enums.ProjectVisibility
@@ -356,6 +460,7 @@ export type ProjectWhereInput = {
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   members?: Prisma.ProjectMemberListRelationFilter
   comments?: Prisma.ProjectCommentListRelationFilter
+  reports?: Prisma.SubmissionReportListRelationFilter
   shareLinks?: Prisma.ShareLinkListRelationFilter
 }
 
@@ -369,10 +474,21 @@ export type ProjectOrderByWithRelationInput = {
   description?: Prisma.SortOrder
   techStack?: Prisma.SortOrder
   domain?: Prisma.SortOrder
-  githubUrl?: Prisma.SortOrder
+  githubUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   demoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   reportUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  reportFileName?: Prisma.SortOrderInput | Prisma.SortOrder
+  reportMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  reportSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
   pptUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  pptFileName?: Prisma.SortOrderInput | Prisma.SortOrder
+  pptMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  pptSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
+  projectFileUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  projectFileName?: Prisma.SortOrderInput | Prisma.SortOrder
+  projectFileMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  projectFileSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
+  downloadCount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewStatus?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -390,6 +506,7 @@ export type ProjectOrderByWithRelationInput = {
   createdBy?: Prisma.UserOrderByWithRelationInput
   members?: Prisma.ProjectMemberOrderByRelationAggregateInput
   comments?: Prisma.ProjectCommentOrderByRelationAggregateInput
+  reports?: Prisma.SubmissionReportOrderByRelationAggregateInput
   shareLinks?: Prisma.ShareLinkOrderByRelationAggregateInput
 }
 
@@ -406,10 +523,21 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<{
   description?: Prisma.StringFilter<"Project"> | string
   techStack?: Prisma.StringNullableListFilter<"Project">
   domain?: Prisma.StringFilter<"Project"> | string
-  githubUrl?: Prisma.StringFilter<"Project"> | string
+  githubUrl?: Prisma.StringNullableFilter<"Project"> | string | null
   demoUrl?: Prisma.StringNullableFilter<"Project"> | string | null
   reportUrl?: Prisma.StringNullableFilter<"Project"> | string | null
+  reportFileName?: Prisma.StringNullableFilter<"Project"> | string | null
+  reportMimeType?: Prisma.StringNullableFilter<"Project"> | string | null
+  reportSizeBytes?: Prisma.IntNullableFilter<"Project"> | number | null
   pptUrl?: Prisma.StringNullableFilter<"Project"> | string | null
+  pptFileName?: Prisma.StringNullableFilter<"Project"> | string | null
+  pptMimeType?: Prisma.StringNullableFilter<"Project"> | string | null
+  pptSizeBytes?: Prisma.IntNullableFilter<"Project"> | number | null
+  projectFileUrl?: Prisma.StringNullableFilter<"Project"> | string | null
+  projectFileName?: Prisma.StringNullableFilter<"Project"> | string | null
+  projectFileMimeType?: Prisma.StringNullableFilter<"Project"> | string | null
+  projectFileSizeBytes?: Prisma.IntNullableFilter<"Project"> | number | null
+  downloadCount?: Prisma.IntFilter<"Project"> | number
   status?: Prisma.EnumProjectStatusFilter<"Project"> | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFilter<"Project"> | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFilter<"Project"> | $Enums.ProjectVisibility
@@ -427,6 +555,7 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<{
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   members?: Prisma.ProjectMemberListRelationFilter
   comments?: Prisma.ProjectCommentListRelationFilter
+  reports?: Prisma.SubmissionReportListRelationFilter
   shareLinks?: Prisma.ShareLinkListRelationFilter
 }, "id">
 
@@ -440,10 +569,21 @@ export type ProjectOrderByWithAggregationInput = {
   description?: Prisma.SortOrder
   techStack?: Prisma.SortOrder
   domain?: Prisma.SortOrder
-  githubUrl?: Prisma.SortOrder
+  githubUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   demoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   reportUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  reportFileName?: Prisma.SortOrderInput | Prisma.SortOrder
+  reportMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  reportSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
   pptUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  pptFileName?: Prisma.SortOrderInput | Prisma.SortOrder
+  pptMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  pptSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
+  projectFileUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  projectFileName?: Prisma.SortOrderInput | Prisma.SortOrder
+  projectFileMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  projectFileSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
+  downloadCount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewStatus?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -473,10 +613,21 @@ export type ProjectScalarWhereWithAggregatesInput = {
   description?: Prisma.StringWithAggregatesFilter<"Project"> | string
   techStack?: Prisma.StringNullableListFilter<"Project">
   domain?: Prisma.StringWithAggregatesFilter<"Project"> | string
-  githubUrl?: Prisma.StringWithAggregatesFilter<"Project"> | string
+  githubUrl?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
   demoUrl?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
   reportUrl?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
+  reportFileName?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
+  reportMimeType?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
+  reportSizeBytes?: Prisma.IntNullableWithAggregatesFilter<"Project"> | number | null
   pptUrl?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
+  pptFileName?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
+  pptMimeType?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
+  pptSizeBytes?: Prisma.IntNullableWithAggregatesFilter<"Project"> | number | null
+  projectFileUrl?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
+  projectFileName?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
+  projectFileMimeType?: Prisma.StringNullableWithAggregatesFilter<"Project"> | string | null
+  projectFileSizeBytes?: Prisma.IntNullableWithAggregatesFilter<"Project"> | number | null
+  downloadCount?: Prisma.IntWithAggregatesFilter<"Project"> | number
   status?: Prisma.EnumProjectStatusWithAggregatesFilter<"Project"> | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusWithAggregatesFilter<"Project"> | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityWithAggregatesFilter<"Project"> | $Enums.ProjectVisibility
@@ -494,10 +645,21 @@ export type ProjectCreateInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -513,6 +675,7 @@ export type ProjectCreateInput = {
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
 }
 
@@ -526,10 +689,21 @@ export type ProjectUncheckedCreateInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -541,6 +715,7 @@ export type ProjectUncheckedCreateInput = {
   updatedAt?: Date | string
   members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
 }
 
@@ -550,10 +725,21 @@ export type ProjectUpdateInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -569,6 +755,7 @@ export type ProjectUpdateInput = {
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
 }
 
@@ -582,10 +769,21 @@ export type ProjectUncheckedUpdateInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -597,6 +795,7 @@ export type ProjectUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
 }
 
@@ -610,10 +809,21 @@ export type ProjectCreateManyInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -631,10 +841,21 @@ export type ProjectUpdateManyMutationInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -654,10 +875,21 @@ export type ProjectUncheckedUpdateManyInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -692,7 +924,18 @@ export type ProjectCountOrderByAggregateInput = {
   githubUrl?: Prisma.SortOrder
   demoUrl?: Prisma.SortOrder
   reportUrl?: Prisma.SortOrder
+  reportFileName?: Prisma.SortOrder
+  reportMimeType?: Prisma.SortOrder
+  reportSizeBytes?: Prisma.SortOrder
   pptUrl?: Prisma.SortOrder
+  pptFileName?: Prisma.SortOrder
+  pptMimeType?: Prisma.SortOrder
+  pptSizeBytes?: Prisma.SortOrder
+  projectFileUrl?: Prisma.SortOrder
+  projectFileName?: Prisma.SortOrder
+  projectFileMimeType?: Prisma.SortOrder
+  projectFileSizeBytes?: Prisma.SortOrder
+  downloadCount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewStatus?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -705,6 +948,10 @@ export type ProjectCountOrderByAggregateInput = {
 }
 
 export type ProjectAvgOrderByAggregateInput = {
+  reportSizeBytes?: Prisma.SortOrder
+  pptSizeBytes?: Prisma.SortOrder
+  projectFileSizeBytes?: Prisma.SortOrder
+  downloadCount?: Prisma.SortOrder
   maxTeamSize?: Prisma.SortOrder
 }
 
@@ -720,7 +967,18 @@ export type ProjectMaxOrderByAggregateInput = {
   githubUrl?: Prisma.SortOrder
   demoUrl?: Prisma.SortOrder
   reportUrl?: Prisma.SortOrder
+  reportFileName?: Prisma.SortOrder
+  reportMimeType?: Prisma.SortOrder
+  reportSizeBytes?: Prisma.SortOrder
   pptUrl?: Prisma.SortOrder
+  pptFileName?: Prisma.SortOrder
+  pptMimeType?: Prisma.SortOrder
+  pptSizeBytes?: Prisma.SortOrder
+  projectFileUrl?: Prisma.SortOrder
+  projectFileName?: Prisma.SortOrder
+  projectFileMimeType?: Prisma.SortOrder
+  projectFileSizeBytes?: Prisma.SortOrder
+  downloadCount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewStatus?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -744,7 +1002,18 @@ export type ProjectMinOrderByAggregateInput = {
   githubUrl?: Prisma.SortOrder
   demoUrl?: Prisma.SortOrder
   reportUrl?: Prisma.SortOrder
+  reportFileName?: Prisma.SortOrder
+  reportMimeType?: Prisma.SortOrder
+  reportSizeBytes?: Prisma.SortOrder
   pptUrl?: Prisma.SortOrder
+  pptFileName?: Prisma.SortOrder
+  pptMimeType?: Prisma.SortOrder
+  pptSizeBytes?: Prisma.SortOrder
+  projectFileUrl?: Prisma.SortOrder
+  projectFileName?: Prisma.SortOrder
+  projectFileMimeType?: Prisma.SortOrder
+  projectFileSizeBytes?: Prisma.SortOrder
+  downloadCount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewStatus?: Prisma.SortOrder
   visibility?: Prisma.SortOrder
@@ -757,6 +1026,10 @@ export type ProjectMinOrderByAggregateInput = {
 }
 
 export type ProjectSumOrderByAggregateInput = {
+  reportSizeBytes?: Prisma.SortOrder
+  pptSizeBytes?: Prisma.SortOrder
+  projectFileSizeBytes?: Prisma.SortOrder
+  downloadCount?: Prisma.SortOrder
   maxTeamSize?: Prisma.SortOrder
 }
 
@@ -1071,6 +1344,22 @@ export type ProjectUpdateOneRequiredWithoutCommentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutCommentsInput, Prisma.ProjectUpdateWithoutCommentsInput>, Prisma.ProjectUncheckedUpdateWithoutCommentsInput>
 }
 
+export type ProjectCreateNestedOneWithoutReportsInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutReportsInput, Prisma.ProjectUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutReportsInput
+  connect?: Prisma.ProjectWhereUniqueInput
+}
+
+export type ProjectUpdateOneWithoutReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutReportsInput, Prisma.ProjectUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutReportsInput
+  upsert?: Prisma.ProjectUpsertWithoutReportsInput
+  disconnect?: Prisma.ProjectWhereInput | boolean
+  delete?: Prisma.ProjectWhereInput | boolean
+  connect?: Prisma.ProjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutReportsInput, Prisma.ProjectUpdateWithoutReportsInput>, Prisma.ProjectUncheckedUpdateWithoutReportsInput>
+}
+
 export type ProjectCreateNestedOneWithoutShareLinksInput = {
   create?: Prisma.XOR<Prisma.ProjectCreateWithoutShareLinksInput, Prisma.ProjectUncheckedCreateWithoutShareLinksInput>
   connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutShareLinksInput
@@ -1093,10 +1382,21 @@ export type ProjectCreateWithoutCreatedByInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1111,6 +1411,7 @@ export type ProjectCreateWithoutCreatedByInput = {
   mentor?: Prisma.UserCreateNestedOneWithoutMentoredProjectsInput
   members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
 }
 
@@ -1124,10 +1425,21 @@ export type ProjectUncheckedCreateWithoutCreatedByInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1138,6 +1450,7 @@ export type ProjectUncheckedCreateWithoutCreatedByInput = {
   updatedAt?: Date | string
   members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
 }
 
@@ -1157,10 +1470,21 @@ export type ProjectCreateWithoutMentorInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1175,6 +1499,7 @@ export type ProjectCreateWithoutMentorInput = {
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
 }
 
@@ -1188,10 +1513,21 @@ export type ProjectUncheckedCreateWithoutMentorInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1202,6 +1538,7 @@ export type ProjectUncheckedCreateWithoutMentorInput = {
   updatedAt?: Date | string
   members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
 }
 
@@ -1244,10 +1581,21 @@ export type ProjectScalarWhereInput = {
   description?: Prisma.StringFilter<"Project"> | string
   techStack?: Prisma.StringNullableListFilter<"Project">
   domain?: Prisma.StringFilter<"Project"> | string
-  githubUrl?: Prisma.StringFilter<"Project"> | string
+  githubUrl?: Prisma.StringNullableFilter<"Project"> | string | null
   demoUrl?: Prisma.StringNullableFilter<"Project"> | string | null
   reportUrl?: Prisma.StringNullableFilter<"Project"> | string | null
+  reportFileName?: Prisma.StringNullableFilter<"Project"> | string | null
+  reportMimeType?: Prisma.StringNullableFilter<"Project"> | string | null
+  reportSizeBytes?: Prisma.IntNullableFilter<"Project"> | number | null
   pptUrl?: Prisma.StringNullableFilter<"Project"> | string | null
+  pptFileName?: Prisma.StringNullableFilter<"Project"> | string | null
+  pptMimeType?: Prisma.StringNullableFilter<"Project"> | string | null
+  pptSizeBytes?: Prisma.IntNullableFilter<"Project"> | number | null
+  projectFileUrl?: Prisma.StringNullableFilter<"Project"> | string | null
+  projectFileName?: Prisma.StringNullableFilter<"Project"> | string | null
+  projectFileMimeType?: Prisma.StringNullableFilter<"Project"> | string | null
+  projectFileSizeBytes?: Prisma.IntNullableFilter<"Project"> | number | null
+  downloadCount?: Prisma.IntFilter<"Project"> | number
   status?: Prisma.EnumProjectStatusFilter<"Project"> | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFilter<"Project"> | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFilter<"Project"> | $Enums.ProjectVisibility
@@ -1281,10 +1629,21 @@ export type ProjectCreateWithoutOrganizationInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1299,6 +1658,7 @@ export type ProjectCreateWithoutOrganizationInput = {
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
 }
 
@@ -1311,10 +1671,21 @@ export type ProjectUncheckedCreateWithoutOrganizationInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1326,6 +1697,7 @@ export type ProjectUncheckedCreateWithoutOrganizationInput = {
   updatedAt?: Date | string
   members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
 }
 
@@ -1361,10 +1733,21 @@ export type ProjectCreateWithoutSectionInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1379,6 +1762,7 @@ export type ProjectCreateWithoutSectionInput = {
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
 }
 
@@ -1391,10 +1775,21 @@ export type ProjectUncheckedCreateWithoutSectionInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1406,6 +1801,7 @@ export type ProjectUncheckedCreateWithoutSectionInput = {
   updatedAt?: Date | string
   members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
 }
 
@@ -1441,10 +1837,21 @@ export type ProjectCreateWithoutSubjectInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1459,6 +1866,7 @@ export type ProjectCreateWithoutSubjectInput = {
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
 }
 
@@ -1471,10 +1879,21 @@ export type ProjectUncheckedCreateWithoutSubjectInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1486,6 +1905,7 @@ export type ProjectUncheckedCreateWithoutSubjectInput = {
   updatedAt?: Date | string
   members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
 }
 
@@ -1521,10 +1941,21 @@ export type ProjectCreateWithoutScheduleInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1539,6 +1970,7 @@ export type ProjectCreateWithoutScheduleInput = {
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
 }
 
@@ -1551,10 +1983,21 @@ export type ProjectUncheckedCreateWithoutScheduleInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1566,6 +2009,7 @@ export type ProjectUncheckedCreateWithoutScheduleInput = {
   updatedAt?: Date | string
   members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
 }
 
@@ -1601,10 +2045,21 @@ export type ProjectCreateWithoutMembersInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1619,6 +2074,7 @@ export type ProjectCreateWithoutMembersInput = {
   mentor?: Prisma.UserCreateNestedOneWithoutMentoredProjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
 }
 
@@ -1632,10 +2088,21 @@ export type ProjectUncheckedCreateWithoutMembersInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1646,6 +2113,7 @@ export type ProjectUncheckedCreateWithoutMembersInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
 }
 
@@ -1671,10 +2139,21 @@ export type ProjectUpdateWithoutMembersInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -1689,6 +2168,7 @@ export type ProjectUpdateWithoutMembersInput = {
   mentor?: Prisma.UserUpdateOneWithoutMentoredProjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
 }
 
@@ -1702,10 +2182,21 @@ export type ProjectUncheckedUpdateWithoutMembersInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -1716,6 +2207,7 @@ export type ProjectUncheckedUpdateWithoutMembersInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
 }
 
@@ -1725,10 +2217,21 @@ export type ProjectCreateWithoutCommentsInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1743,6 +2246,7 @@ export type ProjectCreateWithoutCommentsInput = {
   mentor?: Prisma.UserCreateNestedOneWithoutMentoredProjectsInput
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
 }
 
@@ -1756,10 +2260,21 @@ export type ProjectUncheckedCreateWithoutCommentsInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1770,6 +2285,7 @@ export type ProjectUncheckedCreateWithoutCommentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
 }
 
@@ -1795,10 +2311,21 @@ export type ProjectUpdateWithoutCommentsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -1813,6 +2340,7 @@ export type ProjectUpdateWithoutCommentsInput = {
   mentor?: Prisma.UserUpdateOneWithoutMentoredProjectsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
 }
 
@@ -1826,10 +2354,21 @@ export type ProjectUncheckedUpdateWithoutCommentsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -1840,19 +2379,31 @@ export type ProjectUncheckedUpdateWithoutCommentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
 }
 
-export type ProjectCreateWithoutShareLinksInput = {
+export type ProjectCreateWithoutReportsInput = {
   id?: string
   title: string
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1868,6 +2419,179 @@ export type ProjectCreateWithoutShareLinksInput = {
   createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
   members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectUncheckedCreateWithoutReportsInput = {
+  id?: string
+  organizationId: string
+  sectionId: string
+  subjectId?: string | null
+  scheduleId?: string | null
+  title: string
+  description: string
+  techStack?: Prisma.ProjectCreatetechStackInput | string[]
+  domain: string
+  githubUrl?: string | null
+  demoUrl?: string | null
+  reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
+  pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
+  status?: $Enums.ProjectStatus
+  reviewStatus?: $Enums.ProjectReviewStatus
+  visibility?: $Enums.ProjectVisibility
+  mentorId?: string | null
+  maxTeamSize?: number
+  createdById: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
+  comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectCreateOrConnectWithoutReportsInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutReportsInput, Prisma.ProjectUncheckedCreateWithoutReportsInput>
+}
+
+export type ProjectUpsertWithoutReportsInput = {
+  update: Prisma.XOR<Prisma.ProjectUpdateWithoutReportsInput, Prisma.ProjectUncheckedUpdateWithoutReportsInput>
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutReportsInput, Prisma.ProjectUncheckedCreateWithoutReportsInput>
+  where?: Prisma.ProjectWhereInput
+}
+
+export type ProjectUpdateToOneWithWhereWithoutReportsInput = {
+  where?: Prisma.ProjectWhereInput
+  data: Prisma.XOR<Prisma.ProjectUpdateWithoutReportsInput, Prisma.ProjectUncheckedUpdateWithoutReportsInput>
+}
+
+export type ProjectUpdateWithoutReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  techStack?: Prisma.ProjectUpdatetechStackInput | string[]
+  domain?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
+  visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
+  maxTeamSize?: Prisma.IntFieldUpdateOperationsInput | number
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutProjectsNestedInput
+  section?: Prisma.SectionUpdateOneRequiredWithoutProjectsNestedInput
+  subject?: Prisma.SubjectUpdateOneWithoutProjectsNestedInput
+  schedule?: Prisma.ScheduleUpdateOneWithoutProjectsNestedInput
+  mentor?: Prisma.UserUpdateOneWithoutMentoredProjectsNestedInput
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
+  members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
+  comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateWithoutReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  scheduleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  techStack?: Prisma.ProjectUpdatetechStackInput | string[]
+  domain?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
+  visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
+  mentorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  maxTeamSize?: Prisma.IntFieldUpdateOperationsInput | number
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
+  comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectCreateWithoutShareLinksInput = {
+  id?: string
+  title: string
+  description: string
+  techStack?: Prisma.ProjectCreatetechStackInput | string[]
+  domain: string
+  githubUrl?: string | null
+  demoUrl?: string | null
+  reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
+  pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
+  status?: $Enums.ProjectStatus
+  reviewStatus?: $Enums.ProjectReviewStatus
+  visibility?: $Enums.ProjectVisibility
+  maxTeamSize?: number
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutProjectsInput
+  section: Prisma.SectionCreateNestedOneWithoutProjectsInput
+  subject?: Prisma.SubjectCreateNestedOneWithoutProjectsInput
+  schedule?: Prisma.ScheduleCreateNestedOneWithoutProjectsInput
+  mentor?: Prisma.UserCreateNestedOneWithoutMentoredProjectsInput
+  createdBy: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput
+  members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
+  comments?: Prisma.ProjectCommentCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutShareLinksInput = {
@@ -1880,10 +2604,21 @@ export type ProjectUncheckedCreateWithoutShareLinksInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -1895,6 +2630,7 @@ export type ProjectUncheckedCreateWithoutShareLinksInput = {
   updatedAt?: Date | string
   members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
   comments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutProjectInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutShareLinksInput = {
@@ -1919,10 +2655,21 @@ export type ProjectUpdateWithoutShareLinksInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -1938,6 +2685,7 @@ export type ProjectUpdateWithoutShareLinksInput = {
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutShareLinksInput = {
@@ -1950,10 +2698,21 @@ export type ProjectUncheckedUpdateWithoutShareLinksInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -1965,6 +2724,7 @@ export type ProjectUncheckedUpdateWithoutShareLinksInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateManyCreatedByInput = {
@@ -1977,10 +2737,21 @@ export type ProjectCreateManyCreatedByInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -2001,10 +2772,21 @@ export type ProjectCreateManyMentorInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -2021,10 +2803,21 @@ export type ProjectUpdateWithoutCreatedByInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2039,6 +2832,7 @@ export type ProjectUpdateWithoutCreatedByInput = {
   mentor?: Prisma.UserUpdateOneWithoutMentoredProjectsNestedInput
   members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
 }
 
@@ -2052,10 +2846,21 @@ export type ProjectUncheckedUpdateWithoutCreatedByInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2066,6 +2871,7 @@ export type ProjectUncheckedUpdateWithoutCreatedByInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
 }
 
@@ -2079,10 +2885,21 @@ export type ProjectUncheckedUpdateManyWithoutCreatedByInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2099,10 +2916,21 @@ export type ProjectUpdateWithoutMentorInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2117,6 +2945,7 @@ export type ProjectUpdateWithoutMentorInput = {
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
 }
 
@@ -2130,10 +2959,21 @@ export type ProjectUncheckedUpdateWithoutMentorInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2144,6 +2984,7 @@ export type ProjectUncheckedUpdateWithoutMentorInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
 }
 
@@ -2157,10 +2998,21 @@ export type ProjectUncheckedUpdateManyWithoutMentorInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2180,10 +3032,21 @@ export type ProjectCreateManyOrganizationInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -2201,10 +3064,21 @@ export type ProjectUpdateWithoutOrganizationInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2219,6 +3093,7 @@ export type ProjectUpdateWithoutOrganizationInput = {
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
 }
 
@@ -2231,10 +3106,21 @@ export type ProjectUncheckedUpdateWithoutOrganizationInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2246,6 +3132,7 @@ export type ProjectUncheckedUpdateWithoutOrganizationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
 }
 
@@ -2258,10 +3145,21 @@ export type ProjectUncheckedUpdateManyWithoutOrganizationInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2282,10 +3180,21 @@ export type ProjectCreateManySectionInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -2303,10 +3212,21 @@ export type ProjectUpdateWithoutSectionInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2321,6 +3241,7 @@ export type ProjectUpdateWithoutSectionInput = {
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
 }
 
@@ -2333,10 +3254,21 @@ export type ProjectUncheckedUpdateWithoutSectionInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2348,6 +3280,7 @@ export type ProjectUncheckedUpdateWithoutSectionInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
 }
 
@@ -2360,10 +3293,21 @@ export type ProjectUncheckedUpdateManyWithoutSectionInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2384,10 +3328,21 @@ export type ProjectCreateManySubjectInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -2405,10 +3360,21 @@ export type ProjectUpdateWithoutSubjectInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2423,6 +3389,7 @@ export type ProjectUpdateWithoutSubjectInput = {
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
 }
 
@@ -2435,10 +3402,21 @@ export type ProjectUncheckedUpdateWithoutSubjectInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2450,6 +3428,7 @@ export type ProjectUncheckedUpdateWithoutSubjectInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
 }
 
@@ -2462,10 +3441,21 @@ export type ProjectUncheckedUpdateManyWithoutSubjectInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2486,10 +3476,21 @@ export type ProjectCreateManyScheduleInput = {
   description: string
   techStack?: Prisma.ProjectCreatetechStackInput | string[]
   domain: string
-  githubUrl: string
+  githubUrl?: string | null
   demoUrl?: string | null
   reportUrl?: string | null
+  reportFileName?: string | null
+  reportMimeType?: string | null
+  reportSizeBytes?: number | null
   pptUrl?: string | null
+  pptFileName?: string | null
+  pptMimeType?: string | null
+  pptSizeBytes?: number | null
+  projectFileUrl?: string | null
+  projectFileName?: string | null
+  projectFileMimeType?: string | null
+  projectFileSizeBytes?: number | null
+  downloadCount?: number
   status?: $Enums.ProjectStatus
   reviewStatus?: $Enums.ProjectReviewStatus
   visibility?: $Enums.ProjectVisibility
@@ -2507,10 +3508,21 @@ export type ProjectUpdateWithoutScheduleInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2525,6 +3537,7 @@ export type ProjectUpdateWithoutScheduleInput = {
   createdBy?: Prisma.UserUpdateOneRequiredWithoutCreatedProjectsNestedInput
   members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutProjectNestedInput
 }
 
@@ -2537,10 +3550,21 @@ export type ProjectUncheckedUpdateWithoutScheduleInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2552,6 +3576,7 @@ export type ProjectUncheckedUpdateWithoutScheduleInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
   comments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutProjectNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutProjectNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutProjectNestedInput
 }
 
@@ -2564,10 +3589,21 @@ export type ProjectUncheckedUpdateManyWithoutScheduleInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   techStack?: Prisma.ProjectUpdatetechStackInput | string[]
   domain?: Prisma.StringFieldUpdateOperationsInput | string
-  githubUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   demoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reportUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reportSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   pptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pptSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  projectFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectFileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  downloadCount?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
   reviewStatus?: Prisma.EnumProjectReviewStatusFieldUpdateOperationsInput | $Enums.ProjectReviewStatus
   visibility?: Prisma.EnumProjectVisibilityFieldUpdateOperationsInput | $Enums.ProjectVisibility
@@ -2587,12 +3623,14 @@ export type ProjectUncheckedUpdateManyWithoutScheduleInput = {
 export type ProjectCountOutputType = {
   members: number
   comments: number
+  reports: number
   shareLinks: number
 }
 
 export type ProjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   members?: boolean | ProjectCountOutputTypeCountMembersArgs
   comments?: boolean | ProjectCountOutputTypeCountCommentsArgs
+  reports?: boolean | ProjectCountOutputTypeCountReportsArgs
   shareLinks?: boolean | ProjectCountOutputTypeCountShareLinksArgs
 }
 
@@ -2623,6 +3661,13 @@ export type ProjectCountOutputTypeCountCommentsArgs<ExtArgs extends runtime.Type
 /**
  * ProjectCountOutputType without action
  */
+export type ProjectCountOutputTypeCountReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionReportWhereInput
+}
+
+/**
+ * ProjectCountOutputType without action
+ */
 export type ProjectCountOutputTypeCountShareLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ShareLinkWhereInput
 }
@@ -2641,7 +3686,18 @@ export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   githubUrl?: boolean
   demoUrl?: boolean
   reportUrl?: boolean
+  reportFileName?: boolean
+  reportMimeType?: boolean
+  reportSizeBytes?: boolean
   pptUrl?: boolean
+  pptFileName?: boolean
+  pptMimeType?: boolean
+  pptSizeBytes?: boolean
+  projectFileUrl?: boolean
+  projectFileName?: boolean
+  projectFileMimeType?: boolean
+  projectFileSizeBytes?: boolean
+  downloadCount?: boolean
   status?: boolean
   reviewStatus?: boolean
   visibility?: boolean
@@ -2659,6 +3715,7 @@ export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   members?: boolean | Prisma.Project$membersArgs<ExtArgs>
   comments?: boolean | Prisma.Project$commentsArgs<ExtArgs>
+  reports?: boolean | Prisma.Project$reportsArgs<ExtArgs>
   shareLinks?: boolean | Prisma.Project$shareLinksArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["project"]>
@@ -2676,7 +3733,18 @@ export type ProjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   githubUrl?: boolean
   demoUrl?: boolean
   reportUrl?: boolean
+  reportFileName?: boolean
+  reportMimeType?: boolean
+  reportSizeBytes?: boolean
   pptUrl?: boolean
+  pptFileName?: boolean
+  pptMimeType?: boolean
+  pptSizeBytes?: boolean
+  projectFileUrl?: boolean
+  projectFileName?: boolean
+  projectFileMimeType?: boolean
+  projectFileSizeBytes?: boolean
+  downloadCount?: boolean
   status?: boolean
   reviewStatus?: boolean
   visibility?: boolean
@@ -2707,7 +3775,18 @@ export type ProjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   githubUrl?: boolean
   demoUrl?: boolean
   reportUrl?: boolean
+  reportFileName?: boolean
+  reportMimeType?: boolean
+  reportSizeBytes?: boolean
   pptUrl?: boolean
+  pptFileName?: boolean
+  pptMimeType?: boolean
+  pptSizeBytes?: boolean
+  projectFileUrl?: boolean
+  projectFileName?: boolean
+  projectFileMimeType?: boolean
+  projectFileSizeBytes?: boolean
+  downloadCount?: boolean
   status?: boolean
   reviewStatus?: boolean
   visibility?: boolean
@@ -2738,7 +3817,18 @@ export type ProjectSelectScalar = {
   githubUrl?: boolean
   demoUrl?: boolean
   reportUrl?: boolean
+  reportFileName?: boolean
+  reportMimeType?: boolean
+  reportSizeBytes?: boolean
   pptUrl?: boolean
+  pptFileName?: boolean
+  pptMimeType?: boolean
+  pptSizeBytes?: boolean
+  projectFileUrl?: boolean
+  projectFileName?: boolean
+  projectFileMimeType?: boolean
+  projectFileSizeBytes?: boolean
+  downloadCount?: boolean
   status?: boolean
   reviewStatus?: boolean
   visibility?: boolean
@@ -2750,7 +3840,7 @@ export type ProjectSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ProjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "sectionId" | "subjectId" | "scheduleId" | "title" | "description" | "techStack" | "domain" | "githubUrl" | "demoUrl" | "reportUrl" | "pptUrl" | "status" | "reviewStatus" | "visibility" | "mentorId" | "maxTeamSize" | "createdById" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["project"]>
+export type ProjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "sectionId" | "subjectId" | "scheduleId" | "title" | "description" | "techStack" | "domain" | "githubUrl" | "demoUrl" | "reportUrl" | "reportFileName" | "reportMimeType" | "reportSizeBytes" | "pptUrl" | "pptFileName" | "pptMimeType" | "pptSizeBytes" | "projectFileUrl" | "projectFileName" | "projectFileMimeType" | "projectFileSizeBytes" | "downloadCount" | "status" | "reviewStatus" | "visibility" | "mentorId" | "maxTeamSize" | "createdById" | "archivedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["project"]>
 export type ProjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
@@ -2760,6 +3850,7 @@ export type ProjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   members?: boolean | Prisma.Project$membersArgs<ExtArgs>
   comments?: boolean | Prisma.Project$commentsArgs<ExtArgs>
+  reports?: boolean | Prisma.Project$reportsArgs<ExtArgs>
   shareLinks?: boolean | Prisma.Project$shareLinksArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -2791,6 +3882,7 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     createdBy: Prisma.$UserPayload<ExtArgs>
     members: Prisma.$ProjectMemberPayload<ExtArgs>[]
     comments: Prisma.$ProjectCommentPayload<ExtArgs>[]
+    reports: Prisma.$SubmissionReportPayload<ExtArgs>[]
     shareLinks: Prisma.$ShareLinkPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -2803,10 +3895,21 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     description: string
     techStack: string[]
     domain: string
-    githubUrl: string
+    githubUrl: string | null
     demoUrl: string | null
     reportUrl: string | null
+    reportFileName: string | null
+    reportMimeType: string | null
+    reportSizeBytes: number | null
     pptUrl: string | null
+    pptFileName: string | null
+    pptMimeType: string | null
+    pptSizeBytes: number | null
+    projectFileUrl: string | null
+    projectFileName: string | null
+    projectFileMimeType: string | null
+    projectFileSizeBytes: number | null
+    downloadCount: number
     status: $Enums.ProjectStatus
     reviewStatus: $Enums.ProjectReviewStatus
     visibility: $Enums.ProjectVisibility
@@ -3218,6 +4321,7 @@ export interface Prisma__ProjectClient<T, Null = never, ExtArgs extends runtime.
   createdBy<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   members<T extends Prisma.Project$membersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$membersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   comments<T extends Prisma.Project$commentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$commentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reports<T extends Prisma.Project$reportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   shareLinks<T extends Prisma.Project$shareLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$shareLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShareLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -3260,7 +4364,18 @@ export interface ProjectFieldRefs {
   readonly githubUrl: Prisma.FieldRef<"Project", 'String'>
   readonly demoUrl: Prisma.FieldRef<"Project", 'String'>
   readonly reportUrl: Prisma.FieldRef<"Project", 'String'>
+  readonly reportFileName: Prisma.FieldRef<"Project", 'String'>
+  readonly reportMimeType: Prisma.FieldRef<"Project", 'String'>
+  readonly reportSizeBytes: Prisma.FieldRef<"Project", 'Int'>
   readonly pptUrl: Prisma.FieldRef<"Project", 'String'>
+  readonly pptFileName: Prisma.FieldRef<"Project", 'String'>
+  readonly pptMimeType: Prisma.FieldRef<"Project", 'String'>
+  readonly pptSizeBytes: Prisma.FieldRef<"Project", 'Int'>
+  readonly projectFileUrl: Prisma.FieldRef<"Project", 'String'>
+  readonly projectFileName: Prisma.FieldRef<"Project", 'String'>
+  readonly projectFileMimeType: Prisma.FieldRef<"Project", 'String'>
+  readonly projectFileSizeBytes: Prisma.FieldRef<"Project", 'Int'>
+  readonly downloadCount: Prisma.FieldRef<"Project", 'Int'>
   readonly status: Prisma.FieldRef<"Project", 'ProjectStatus'>
   readonly reviewStatus: Prisma.FieldRef<"Project", 'ProjectReviewStatus'>
   readonly visibility: Prisma.FieldRef<"Project", 'ProjectVisibility'>
@@ -3773,6 +4888,30 @@ export type Project$commentsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.ProjectCommentScalarFieldEnum | Prisma.ProjectCommentScalarFieldEnum[]
+}
+
+/**
+ * Project.reports
+ */
+export type Project$reportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionReport
+   */
+  select?: Prisma.SubmissionReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionReport
+   */
+  omit?: Prisma.SubmissionReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionReportInclude<ExtArgs> | null
+  where?: Prisma.SubmissionReportWhereInput
+  orderBy?: Prisma.SubmissionReportOrderByWithRelationInput | Prisma.SubmissionReportOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionReportScalarFieldEnum | Prisma.SubmissionReportScalarFieldEnum[]
 }
 
 /**

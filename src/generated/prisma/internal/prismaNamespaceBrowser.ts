@@ -73,6 +73,7 @@ export const ModelName = {
   Project: 'Project',
   ProjectMember: 'ProjectMember',
   ProjectComment: 'ProjectComment',
+  SubmissionReport: 'SubmissionReport',
   ShareLink: 'ShareLink',
   Notification: 'Notification',
   AuditLog: 'AuditLog'
@@ -408,7 +409,18 @@ export const ProjectScalarFieldEnum = {
   githubUrl: 'githubUrl',
   demoUrl: 'demoUrl',
   reportUrl: 'reportUrl',
+  reportFileName: 'reportFileName',
+  reportMimeType: 'reportMimeType',
+  reportSizeBytes: 'reportSizeBytes',
   pptUrl: 'pptUrl',
+  pptFileName: 'pptFileName',
+  pptMimeType: 'pptMimeType',
+  pptSizeBytes: 'pptSizeBytes',
+  projectFileUrl: 'projectFileUrl',
+  projectFileName: 'projectFileName',
+  projectFileMimeType: 'projectFileMimeType',
+  projectFileSizeBytes: 'projectFileSizeBytes',
+  downloadCount: 'downloadCount',
   status: 'status',
   reviewStatus: 'reviewStatus',
   visibility: 'visibility',
@@ -447,6 +459,26 @@ export const ProjectCommentScalarFieldEnum = {
 } as const
 
 export type ProjectCommentScalarFieldEnum = (typeof ProjectCommentScalarFieldEnum)[keyof typeof ProjectCommentScalarFieldEnum]
+
+
+export const SubmissionReportScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  targetType: 'targetType',
+  contentItemId: 'contentItemId',
+  projectId: 'projectId',
+  reporterId: 'reporterId',
+  reason: 'reason',
+  details: 'details',
+  status: 'status',
+  resolvedById: 'resolvedById',
+  resolvedAt: 'resolvedAt',
+  resolutionNote: 'resolutionNote',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SubmissionReportScalarFieldEnum = (typeof SubmissionReportScalarFieldEnum)[keyof typeof SubmissionReportScalarFieldEnum]
 
 
 export const ShareLinkScalarFieldEnum = {

@@ -152,6 +152,11 @@ export type ProjectMember = Prisma.ProjectMemberModel
  */
 export type ProjectComment = Prisma.ProjectCommentModel
 /**
+ * Model SubmissionReport
+ * 
+ */
+export type SubmissionReport = Prisma.SubmissionReportModel
+/**
  * Model ShareLink
  * 
  */

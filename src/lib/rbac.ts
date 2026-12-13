@@ -271,3 +271,101 @@ export function canDeleteProjectRecord(params: {
     params.target
   );
 }
+
+export const FACULTY_AND_STAFF_ROLES = new Set([
+  "Owner",
+  "Admin",
+  "Principal / Dean",
+  "HOD",
+  "Faculty",
+  "Class Teacher / Coordinator",
+]);
+
+/**
+ * Checks whether a member holds a faculty, mentor, or academic leadership role
+ * (excluding Student, CR, and Guest unless explicitly granted moderation permissions).
+ */
+export function isFacultyOrStaffRole(
+  roleName: string,
+  permissions: readonly string[] = []
+): boolean {
+  if (FACULTY_AND_STAFF_ROLES.has(roleName)) {
+    return true;
+  }
+  return (
+    permissions.includes("APPROVE_CONTENT") ||
+    permissions.includes("MANAGE_STRUCTURE") ||
+    permissions.includes("MANAGE_ROLES") ||
+    permissions.includes("DELETE_OTHERS_CONTENT")
+  );
+}
+
+/**
+ * Checks whether a member can submit PPTs within the target scope.
+ * Grants access to Students, CRs, Faculty, Coordinators, HODs, Admins, and Owners
+ * while keeping read-only Guest accounts excluded.
+ */
+export function canSubmitPptRecord(
+  authority: MembershipAuthority,
+  target: ScopeHierarchy
+): boolean {
+  return (
+    hasScopedPermission(authority, "UPLOAD_CONTENT", target) ||
+    hasScopedPermission(authority, "ADD_PROJECT", target)
+  );
+}
+
+/**
+ * Checks whether a member can report a PPT or Project for faculty review/moderation.
+ */
+export function canReportSubmissionRecord(params: {
+  roleName: string;
+  authority: MembershipAuthority;
+  target: ScopeHierarchy;
+  isAssignedMentor?: boolean;
+}): boolean {
+  if (params.isAssignedMentor && scopeCoversTarget(params.authority, params.target)) {
+    return true;
+  }
+  if (!isFacultyOrStaffRole(params.roleName, params.authority.permissions)) {
+    return false;
+  }
+  return scopeCoversTarget(params.authority, params.target);
+}
+
+/**
+ * Checks whether a member can download a content item (PPT/Note/Document).
+ * Faculty/Staff within scope and the uploader can always download even when view-only is toggled.
+ */
+export function canDownloadContentRecord(params: {
+  userId: string;
+  uploaderId: string;
+  allowDownload: boolean;
+  roleName: string;
+  authority: MembershipAuthority;
+  target: ScopeHierarchy;
+}): boolean {
+  if (params.uploaderId === params.userId || params.allowDownload) {
+    return true;
+  }
+  return (
+    isFacultyOrStaffRole(params.roleName, params.authority.permissions) &&
+    scopeCoversTarget(params.authority, params.target)
+  );
+}
+
+/**
+ * Checks whether an authenticated member can edit a project and its uploaded deliverables.
+ */
+export function canEditProjectRecord(params: {
+  userId: string;
+  createdById: string;
+  members: ReadonlyArray<{ userId: string; status: string }>;
+}): boolean {
+  if (params.createdById === params.userId) {
+    return true;
+  }
+  return params.members.some(
+    (m) => m.userId === params.userId && m.status === "ACCEPTED"
+  );
+}

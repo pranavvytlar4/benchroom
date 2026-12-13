@@ -3,13 +3,18 @@ import { ProjectDetailClient } from "@/components/project-detail-client";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import {
   canDeleteProjectRecord,
+  canEditProjectRecord,
+  canReportSubmissionRecord,
+  isFacultyOrStaffRole,
   type MembershipAuthority,
 } from "@/lib/rbac";
 import {
   canAccessScopedResource,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
+import { getGithubZipDownloadUrl } from "@/lib/upload-rules";
 import { getPrisma } from "@/lib/prisma";
+import { resolveDownloadUrl } from "@/server/storage";
 
 export async function ProjectDetailShell({
   id,
@@ -22,10 +27,11 @@ export async function ProjectDetailShell({
     <WorkspaceShell>
       {async ({ user, activeMembership, organizationSettings, permissions }) => {
         const prisma = getPrisma();
+        const orgId = activeMembership.organization.id;
         const project = await prisma.project.findFirst({
           where: {
             id,
-            organizationId: activeMembership.organization.id,
+            organizationId: orgId,
             archivedAt: null,
           },
           include: {
@@ -42,7 +48,19 @@ export async function ProjectDetailShell({
                 },
               },
             },
-            mentor: { select: { name: true } },
+            subject: { select: { id: true, name: true } },
+            mentor: { select: { id: true, name: true } },
+            createdBy: {
+              select: {
+                id: true,
+                name: true,
+                username: true,
+                memberships: {
+                  where: { organizationId: orgId },
+                  select: { rollNumber: true },
+                },
+              },
+            },
             members: {
               orderBy: [{ role: "asc" }, { createdAt: "asc" }],
               include: {
@@ -52,9 +70,7 @@ export async function ProjectDetailShell({
                     name: true,
                     username: true,
                     memberships: {
-                      where: {
-                        organizationId: activeMembership.organization.id,
-                      },
+                      where: { organizationId: orgId },
                       select: { rollNumber: true },
                     },
                   },
@@ -67,29 +83,35 @@ export async function ProjectDetailShell({
                 author: { select: { name: true, username: true } },
               },
             },
+            reports: {
+              orderBy: { createdAt: "desc" },
+              include: {
+                reporter: { select: { id: true, name: true, username: true } },
+                resolvedBy: { select: { id: true, name: true, username: true } },
+              },
+            },
           },
         });
 
         if (!project) notFound();
 
         const scope = scopeProfileFromActiveMembership(activeMembership);
-        const isTeamMember = project.members.some((m) => m.userId === user.id);
+        const targetHierarchy = {
+          organizationId: orgId,
+          regulationId: project.section.year.batch.department.regulation.id,
+          departmentId: project.section.year.batch.department.id,
+          batchId: project.section.year.batch.id,
+          yearId: project.section.year.id,
+          sectionId: project.sectionId,
+        };
+        const isTeamMember =
+          project.createdById === user.id ||
+          project.members.some((m) => m.userId === user.id);
         const isStaff =
           project.mentorId === user.id ||
-          permissions.includes("APPROVE_CONTENT") ||
-          permissions.includes("MANAGE_STRUCTURE");
+          isFacultyOrStaffRole(activeMembership.role.name, permissions);
 
-        if (
-          !isTeamMember &&
-          !canAccessScopedResource(scope, {
-            organizationId: activeMembership.organization.id,
-            regulationId: project.section.year.batch.department.regulation.id,
-            departmentId: project.section.year.batch.department.id,
-            batchId: project.section.year.batch.id,
-            yearId: project.section.year.id,
-            sectionId: project.sectionId,
-          })
-        ) {
+        if (!isTeamMember && !canAccessScopedResource(scope, targetHierarchy)) {
           notFound();
         }
 
@@ -97,14 +119,8 @@ export async function ProjectDetailShell({
           notFound();
         }
 
-        const isMentorOrFaculty =
-          project.mentorId === user.id ||
-          activeMembership.role.name === "Faculty" ||
-          permissions.includes("APPROVE_CONTENT") ||
-          permissions.includes("MANAGE_STRUCTURE");
-
         const memberAuthority: MembershipAuthority = {
-          organizationId: activeMembership.organization.id,
+          organizationId: orgId,
           scopeType: activeMembership.scopeType,
           scopeId: activeMembership.scopeId,
           extraSectionIds: activeMembership.memberSections.map(
@@ -112,40 +128,72 @@ export async function ProjectDetailShell({
           ),
           permissions,
         };
+
+        const canReport = canReportSubmissionRecord({
+          roleName: activeMembership.role.name,
+          authority: memberAuthority,
+          target: targetHierarchy,
+          isAssignedMentor: project.mentorId === user.id,
+        });
+
+        const canEdit = canEditProjectRecord({
+          userId: user.id,
+          createdById: project.createdById,
+          members: project.members,
+        });
+
         const canDeleteProject = canDeleteProjectRecord({
           userId: user.id,
           createdById: project.createdById,
           members: project.members,
           authority: memberAuthority,
-          target: {
-            organizationId: activeMembership.organization.id,
-            regulationId: project.section.year.batch.department.regulation.id,
-            departmentId: project.section.year.batch.department.id,
-            batchId: project.section.year.batch.id,
-            yearId: project.section.year.id,
-            sectionId: project.sectionId,
-          },
+          target: targetHierarchy,
         });
 
         return (
           <ProjectDetailClient
-            organizationId={activeMembership.organization.id}
+            organizationId={orgId}
             currentUserId={user.id}
             project={{
               id: project.id,
+              sectionId: project.sectionId,
               title: project.title,
               description: project.description,
               domain: project.domain,
               techStack: project.techStack,
               githubUrl: project.githubUrl,
+              githubZipUrl: getGithubZipDownloadUrl(project.githubUrl),
               demoUrl: project.demoUrl,
-              reportUrl: project.reportUrl,
+              projectFileUrl: project.projectFileUrl,
+              projectFileName: project.projectFileName,
+              projectFileMimeType: project.projectFileMimeType,
+              projectFilePreviewUrl: project.projectFileUrl
+                ? resolveDownloadUrl(project.projectFileUrl)
+                : null,
               pptUrl: project.pptUrl,
+              pptFileName: project.pptFileName,
+              pptMimeType: project.pptMimeType,
+              pptPreviewUrl: project.pptUrl
+                ? resolveDownloadUrl(project.pptUrl)
+                : null,
+              reportUrl: project.reportUrl,
+              reportFileName: project.reportFileName,
+              reportMimeType: project.reportMimeType,
+              reportPreviewUrl: project.reportUrl
+                ? resolveDownloadUrl(project.reportUrl)
+                : null,
+              downloadCount: project.downloadCount,
               status: project.status,
               reviewStatus: project.reviewStatus,
+              visibility: project.visibility,
               maxTeamSize: project.maxTeamSize,
               sectionLabel: `${project.section.year.batch.department.regulation.name} → ${project.section.year.batch.department.code} → ${project.section.year.batch.name} → ${project.section.year.label} → ${project.section.name}`,
+              subjectName: project.subject?.name ?? null,
               mentorName: project.mentor?.name ?? null,
+              uploaderName: project.createdBy.name,
+              uploaderUsername: project.createdBy.username,
+              uploaderRollNumber:
+                project.createdBy.memberships[0]?.rollNumber ?? null,
             }}
             initialMembers={project.members.map((m) => ({
               id: m.id,
@@ -164,10 +212,24 @@ export async function ProjectDetailShell({
               reviewAction: c.reviewAction,
               createdAt: c.createdAt.toISOString(),
             }))}
-            canReview={isMentorOrFaculty}
-            canChangeTeamLimit={isMentorOrFaculty}
+            initialReports={project.reports.map((r) => ({
+              id: r.id,
+              reason: r.reason,
+              details: r.details,
+              status: r.status,
+              resolutionNote: r.resolutionNote,
+              resolvedAt: r.resolvedAt ? r.resolvedAt.toISOString() : null,
+              createdAt: r.createdAt.toISOString(),
+              reporter: r.reporter,
+              resolvedBy: r.resolvedBy,
+            }))}
+            canEdit={canEdit}
+            canReview={canReport}
+            canReport={canReport}
+            canChangeTeamLimit={canReport}
             canDelete={canDeleteProject}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}
+            maxUploadMb={organizationSettings.maxUploadMb}
             defaultTab={defaultTab}
           />
         );

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasScopedPermission } from "@/lib/rbac";
+import { canReportSubmissionRecord } from "@/lib/rbac";
 import {
   canAccessScopedResource,
   scopeProfileFromMemberCtx,
@@ -54,11 +54,12 @@ export async function POST(
       throw new AppError(403, "This project belongs to another section.");
     }
 
-    const canReview =
-      project.mentorId === user.id ||
-      memberCtx.roleName === "Faculty" ||
-      hasScopedPermission(memberCtx.authority, "APPROVE_CONTENT", hierarchy) ||
-      hasScopedPermission(memberCtx.authority, "MANAGE_SCHEDULES", hierarchy);
+    const canReview = canReportSubmissionRecord({
+      roleName: memberCtx.roleName,
+      authority: memberCtx.authority,
+      target: hierarchy,
+      isAssignedMentor: project.mentorId === user.id,
+    });
 
     if (body.reviewAction !== "COMMENT" && !canReview) {
       throw new AppError(

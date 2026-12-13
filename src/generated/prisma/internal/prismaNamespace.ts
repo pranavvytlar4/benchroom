@@ -419,6 +419,7 @@ export const ModelName = {
   Project: 'Project',
   ProjectMember: 'ProjectMember',
   ProjectComment: 'ProjectComment',
+  SubmissionReport: 'SubmissionReport',
   ShareLink: 'ShareLink',
   Notification: 'Notification',
   AuditLog: 'AuditLog'
@@ -437,7 +438,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "semester" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "shareLink" | "notification" | "auditLog"
+    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "semester" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "submissionReport" | "shareLink" | "notification" | "auditLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2069,6 +2070,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SubmissionReport: {
+      payload: Prisma.$SubmissionReportPayload<ExtArgs>
+      fields: Prisma.SubmissionReportFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionReportFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionReportFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionReportFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionReportFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionReportFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionReportCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionReportCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionReportCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionReportDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload>
+        }
+        update: {
+          args: Prisma.SubmissionReportUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionReportDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionReportUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionReportUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionReportUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReportPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionReportAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionReport>
+        }
+        groupBy: {
+          args: Prisma.SubmissionReportGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionReportGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionReportCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionReportCountAggregateOutputType> | number
+        }
+      }
+    }
     ShareLink: {
       payload: Prisma.$ShareLinkPayload<ExtArgs>
       fields: Prisma.ShareLinkFieldRefs
@@ -2644,7 +2719,18 @@ export const ProjectScalarFieldEnum = {
   githubUrl: 'githubUrl',
   demoUrl: 'demoUrl',
   reportUrl: 'reportUrl',
+  reportFileName: 'reportFileName',
+  reportMimeType: 'reportMimeType',
+  reportSizeBytes: 'reportSizeBytes',
   pptUrl: 'pptUrl',
+  pptFileName: 'pptFileName',
+  pptMimeType: 'pptMimeType',
+  pptSizeBytes: 'pptSizeBytes',
+  projectFileUrl: 'projectFileUrl',
+  projectFileName: 'projectFileName',
+  projectFileMimeType: 'projectFileMimeType',
+  projectFileSizeBytes: 'projectFileSizeBytes',
+  downloadCount: 'downloadCount',
   status: 'status',
   reviewStatus: 'reviewStatus',
   visibility: 'visibility',
@@ -2683,6 +2769,26 @@ export const ProjectCommentScalarFieldEnum = {
 } as const
 
 export type ProjectCommentScalarFieldEnum = (typeof ProjectCommentScalarFieldEnum)[keyof typeof ProjectCommentScalarFieldEnum]
+
+
+export const SubmissionReportScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  targetType: 'targetType',
+  contentItemId: 'contentItemId',
+  projectId: 'projectId',
+  reporterId: 'reporterId',
+  reason: 'reason',
+  details: 'details',
+  status: 'status',
+  resolvedById: 'resolvedById',
+  resolvedAt: 'resolvedAt',
+  resolutionNote: 'resolutionNote',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SubmissionReportScalarFieldEnum = (typeof SubmissionReportScalarFieldEnum)[keyof typeof SubmissionReportScalarFieldEnum]
 
 
 export const ShareLinkScalarFieldEnum = {
@@ -3028,6 +3134,34 @@ export type ListEnumProjectMemberStatusFieldRefInput<$PrismaModel> = FieldRefInp
 
 
 /**
+ * Reference to a field of type 'ReportTargetType'
+ */
+export type EnumReportTargetTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportTargetType'>
+    
+
+
+/**
+ * Reference to a field of type 'ReportTargetType[]'
+ */
+export type ListEnumReportTargetTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportTargetType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ReportStatus'
+ */
+export type EnumReportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ReportStatus[]'
+ */
+export type ListEnumReportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'ShareTargetType'
  */
 export type EnumShareTargetTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShareTargetType'>
@@ -3269,6 +3403,7 @@ export type GlobalOmitConfig = {
   project?: Prisma.ProjectOmit
   projectMember?: Prisma.ProjectMemberOmit
   projectComment?: Prisma.ProjectCommentOmit
+  submissionReport?: Prisma.SubmissionReportOmit
   shareLink?: Prisma.ShareLinkOmit
   notification?: Prisma.NotificationOmit
   auditLog?: Prisma.AuditLogOmit

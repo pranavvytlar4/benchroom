@@ -47,26 +47,36 @@ export async function GET(request: Request) {
 
   try {
     const buffer = await readLocalStorageObject(key);
-    const fileName = key.split("/").pop() ?? "file";
+    const rawFileName = key.split("/").pop() ?? "file";
+    const fileName = rawFileName.replace(/^[0-9a-f]{16}-/i, "") || rawFileName;
     const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
+    const forceDownload = url.searchParams.get("download") === "1";
     const contentType =
       ext === "pdf"
         ? "application/pdf"
-        : ext === "png"
-          ? "image/png"
-          : ext === "jpg" || ext === "jpeg"
-            ? "image/jpeg"
-            : ext === "webp"
-              ? "image/webp"
-              : ext === "md" || ext === "txt"
-                ? "text/plain; charset=utf-8"
-                : "application/octet-stream";
+        : ext === "pptx"
+          ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+          : ext === "ppt"
+            ? "application/vnd.ms-powerpoint"
+            : ext === "docx"
+              ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              : ext === "zip"
+                ? "application/zip"
+                : ext === "png"
+                  ? "image/png"
+                  : ext === "jpg" || ext === "jpeg"
+                    ? "image/jpeg"
+                    : ext === "webp"
+                      ? "image/webp"
+                      : ext === "md" || ext === "txt"
+                        ? "text/plain; charset=utf-8"
+                        : "application/octet-stream";
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         "Content-Type": contentType,
-        "Content-Disposition": `inline; filename="${fileName}"`,
+        "Content-Disposition": `${forceDownload ? "attachment" : "inline"}; filename="${fileName.replace(/"/g, "")}"`,
         "Cache-Control": "private, max-age=60",
       },
     });

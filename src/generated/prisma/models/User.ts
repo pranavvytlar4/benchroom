@@ -286,6 +286,8 @@ export type UserWhereInput = {
   projectMemberships?: Prisma.ProjectMemberListRelationFilter
   sentTeamInvites?: Prisma.ProjectMemberListRelationFilter
   projectComments?: Prisma.ProjectCommentListRelationFilter
+  authoredReports?: Prisma.SubmissionReportListRelationFilter
+  resolvedReports?: Prisma.SubmissionReportListRelationFilter
   createdShareLinks?: Prisma.ShareLinkListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
 }
@@ -324,6 +326,8 @@ export type UserOrderByWithRelationInput = {
   projectMemberships?: Prisma.ProjectMemberOrderByRelationAggregateInput
   sentTeamInvites?: Prisma.ProjectMemberOrderByRelationAggregateInput
   projectComments?: Prisma.ProjectCommentOrderByRelationAggregateInput
+  authoredReports?: Prisma.SubmissionReportOrderByRelationAggregateInput
+  resolvedReports?: Prisma.SubmissionReportOrderByRelationAggregateInput
   createdShareLinks?: Prisma.ShareLinkOrderByRelationAggregateInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
 }
@@ -365,6 +369,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   projectMemberships?: Prisma.ProjectMemberListRelationFilter
   sentTeamInvites?: Prisma.ProjectMemberListRelationFilter
   projectComments?: Prisma.ProjectCommentListRelationFilter
+  authoredReports?: Prisma.SubmissionReportListRelationFilter
+  resolvedReports?: Prisma.SubmissionReportListRelationFilter
   createdShareLinks?: Prisma.ShareLinkListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
 }, "id" | "googleId" | "email" | "username">
@@ -449,6 +455,8 @@ export type UserCreateInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -487,6 +495,8 @@ export type UserUncheckedCreateInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -525,6 +535,8 @@ export type UserUpdateInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -563,6 +575,8 @@ export type UserUncheckedUpdateInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -946,6 +960,36 @@ export type UserUpdateOneRequiredWithoutProjectCommentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutProjectCommentsInput, Prisma.UserUpdateWithoutProjectCommentsInput>, Prisma.UserUncheckedUpdateWithoutProjectCommentsInput>
 }
 
+export type UserCreateNestedOneWithoutAuthoredReportsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAuthoredReportsInput, Prisma.UserUncheckedCreateWithoutAuthoredReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAuthoredReportsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutResolvedReportsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutResolvedReportsInput, Prisma.UserUncheckedCreateWithoutResolvedReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutResolvedReportsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutAuthoredReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAuthoredReportsInput, Prisma.UserUncheckedCreateWithoutAuthoredReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAuthoredReportsInput
+  upsert?: Prisma.UserUpsertWithoutAuthoredReportsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAuthoredReportsInput, Prisma.UserUpdateWithoutAuthoredReportsInput>, Prisma.UserUncheckedUpdateWithoutAuthoredReportsInput>
+}
+
+export type UserUpdateOneWithoutResolvedReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutResolvedReportsInput, Prisma.UserUncheckedCreateWithoutResolvedReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutResolvedReportsInput
+  upsert?: Prisma.UserUpsertWithoutResolvedReportsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutResolvedReportsInput, Prisma.UserUpdateWithoutResolvedReportsInput>, Prisma.UserUncheckedUpdateWithoutResolvedReportsInput>
+}
+
 export type UserCreateNestedOneWithoutCreatedShareLinksInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutCreatedShareLinksInput, Prisma.UserUncheckedCreateWithoutCreatedShareLinksInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedShareLinksInput
@@ -1021,6 +1065,8 @@ export type UserCreateWithoutOwnedOrganizationsInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -1058,6 +1104,8 @@ export type UserUncheckedCreateWithoutOwnedOrganizationsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1111,6 +1159,8 @@ export type UserUpdateWithoutOwnedOrganizationsInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -1148,6 +1198,8 @@ export type UserUncheckedUpdateWithoutOwnedOrganizationsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1185,6 +1237,8 @@ export type UserCreateWithoutMembershipsInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -1222,6 +1276,8 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1275,6 +1331,8 @@ export type UserUpdateWithoutMembershipsInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -1312,6 +1370,8 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1349,6 +1409,8 @@ export type UserCreateWithoutCreatedSubjectsInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -1386,6 +1448,8 @@ export type UserUncheckedCreateWithoutCreatedSubjectsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1439,6 +1503,8 @@ export type UserUpdateWithoutCreatedSubjectsInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -1476,6 +1542,8 @@ export type UserUncheckedUpdateWithoutCreatedSubjectsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1513,6 +1581,8 @@ export type UserCreateWithoutSubjectAssignmentsInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -1550,6 +1620,8 @@ export type UserUncheckedCreateWithoutSubjectAssignmentsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1603,6 +1675,8 @@ export type UserUpdateWithoutSubjectAssignmentsInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -1640,6 +1714,8 @@ export type UserUncheckedUpdateWithoutSubjectAssignmentsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1677,6 +1753,8 @@ export type UserCreateWithoutCreatedInviteLinksInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -1714,6 +1792,8 @@ export type UserUncheckedCreateWithoutCreatedInviteLinksInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1767,6 +1847,8 @@ export type UserUpdateWithoutCreatedInviteLinksInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -1804,6 +1886,8 @@ export type UserUncheckedUpdateWithoutCreatedInviteLinksInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1841,6 +1925,8 @@ export type UserCreateWithoutSentEmailInvitesInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -1878,6 +1964,8 @@ export type UserUncheckedCreateWithoutSentEmailInvitesInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1931,6 +2019,8 @@ export type UserUpdateWithoutSentEmailInvitesInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -1968,6 +2058,8 @@ export type UserUncheckedUpdateWithoutSentEmailInvitesInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2005,6 +2097,8 @@ export type UserCreateWithoutUploadedContentInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -2042,6 +2136,8 @@ export type UserUncheckedCreateWithoutUploadedContentInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2084,6 +2180,8 @@ export type UserCreateWithoutApprovedContentInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -2121,6 +2219,8 @@ export type UserUncheckedCreateWithoutApprovedContentInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2174,6 +2274,8 @@ export type UserUpdateWithoutUploadedContentInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -2211,6 +2313,8 @@ export type UserUncheckedUpdateWithoutUploadedContentInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2259,6 +2363,8 @@ export type UserUpdateWithoutApprovedContentInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -2296,6 +2402,8 @@ export type UserUncheckedUpdateWithoutApprovedContentInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2333,6 +2441,8 @@ export type UserCreateWithoutContentVersionsInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -2370,6 +2480,8 @@ export type UserUncheckedCreateWithoutContentVersionsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2423,6 +2535,8 @@ export type UserUpdateWithoutContentVersionsInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -2460,6 +2574,8 @@ export type UserUncheckedUpdateWithoutContentVersionsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2497,6 +2613,8 @@ export type UserCreateWithoutCreatedSchedulesInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -2534,6 +2652,8 @@ export type UserUncheckedCreateWithoutCreatedSchedulesInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2587,6 +2707,8 @@ export type UserUpdateWithoutCreatedSchedulesInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -2624,6 +2746,8 @@ export type UserUncheckedUpdateWithoutCreatedSchedulesInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2661,6 +2785,8 @@ export type UserCreateWithoutMentoredProjectsInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -2698,6 +2824,8 @@ export type UserUncheckedCreateWithoutMentoredProjectsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2740,6 +2868,8 @@ export type UserCreateWithoutCreatedProjectsInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -2777,6 +2907,8 @@ export type UserUncheckedCreateWithoutCreatedProjectsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -2830,6 +2962,8 @@ export type UserUpdateWithoutMentoredProjectsInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -2867,6 +3001,8 @@ export type UserUncheckedUpdateWithoutMentoredProjectsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2915,6 +3051,8 @@ export type UserUpdateWithoutCreatedProjectsInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -2952,6 +3090,8 @@ export type UserUncheckedUpdateWithoutCreatedProjectsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -2989,6 +3129,8 @@ export type UserCreateWithoutProjectMembershipsInput = {
   mentoredProjects?: Prisma.ProjectCreateNestedManyWithoutMentorInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -3026,6 +3168,8 @@ export type UserUncheckedCreateWithoutProjectMembershipsInput = {
   mentoredProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutMentorInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -3068,6 +3212,8 @@ export type UserCreateWithoutSentTeamInvitesInput = {
   mentoredProjects?: Prisma.ProjectCreateNestedManyWithoutMentorInput
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -3105,6 +3251,8 @@ export type UserUncheckedCreateWithoutSentTeamInvitesInput = {
   mentoredProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutMentorInput
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -3158,6 +3306,8 @@ export type UserUpdateWithoutProjectMembershipsInput = {
   mentoredProjects?: Prisma.ProjectUpdateManyWithoutMentorNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -3195,6 +3345,8 @@ export type UserUncheckedUpdateWithoutProjectMembershipsInput = {
   mentoredProjects?: Prisma.ProjectUncheckedUpdateManyWithoutMentorNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -3243,6 +3395,8 @@ export type UserUpdateWithoutSentTeamInvitesInput = {
   mentoredProjects?: Prisma.ProjectUpdateManyWithoutMentorNestedInput
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -3280,6 +3434,8 @@ export type UserUncheckedUpdateWithoutSentTeamInvitesInput = {
   mentoredProjects?: Prisma.ProjectUncheckedUpdateManyWithoutMentorNestedInput
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -3317,6 +3473,8 @@ export type UserCreateWithoutProjectCommentsInput = {
   mentoredProjects?: Prisma.ProjectCreateNestedManyWithoutMentorInput
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -3354,6 +3512,8 @@ export type UserUncheckedCreateWithoutProjectCommentsInput = {
   mentoredProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutMentorInput
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -3407,6 +3567,8 @@ export type UserUpdateWithoutProjectCommentsInput = {
   mentoredProjects?: Prisma.ProjectUpdateManyWithoutMentorNestedInput
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -3444,6 +3606,352 @@ export type UserUncheckedUpdateWithoutProjectCommentsInput = {
   mentoredProjects?: Prisma.ProjectUncheckedUpdateManyWithoutMentorNestedInput
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutAuthoredReportsInput = {
+  id?: string
+  googleId?: string | null
+  email: string
+  name: string
+  username?: string | null
+  photoUrl?: string | null
+  coverUrl?: string | null
+  bio?: string | null
+  phone?: string | null
+  skills?: Prisma.UserCreateskillsInput | string[]
+  githubUrl?: string | null
+  linkedinUrl?: string | null
+  theme?: $Enums.ThemePreference
+  privacySettings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  onboardingCompleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  ownedOrganizations?: Prisma.OrganizationCreateNestedManyWithoutOwnerInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  createdSubjects?: Prisma.SubjectCreateNestedManyWithoutCreatedByInput
+  subjectAssignments?: Prisma.SubjectFacultyCreateNestedManyWithoutUserInput
+  createdInviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput
+  sentEmailInvites?: Prisma.EmailInviteCreateNestedManyWithoutInvitedByInput
+  uploadedContent?: Prisma.ContentItemCreateNestedManyWithoutUploaderInput
+  approvedContent?: Prisma.ContentItemCreateNestedManyWithoutApprovedByInput
+  contentVersions?: Prisma.ContentVersionCreateNestedManyWithoutUploadedByInput
+  createdSchedules?: Prisma.ScheduleCreateNestedManyWithoutCreatedByInput
+  createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
+  mentoredProjects?: Prisma.ProjectCreateNestedManyWithoutMentorInput
+  projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
+  sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
+  projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
+  createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutAuthoredReportsInput = {
+  id?: string
+  googleId?: string | null
+  email: string
+  name: string
+  username?: string | null
+  photoUrl?: string | null
+  coverUrl?: string | null
+  bio?: string | null
+  phone?: string | null
+  skills?: Prisma.UserCreateskillsInput | string[]
+  githubUrl?: string | null
+  linkedinUrl?: string | null
+  theme?: $Enums.ThemePreference
+  privacySettings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  onboardingCompleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  ownedOrganizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutOwnerInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  createdSubjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutCreatedByInput
+  subjectAssignments?: Prisma.SubjectFacultyUncheckedCreateNestedManyWithoutUserInput
+  createdInviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  sentEmailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutInvitedByInput
+  uploadedContent?: Prisma.ContentItemUncheckedCreateNestedManyWithoutUploaderInput
+  approvedContent?: Prisma.ContentItemUncheckedCreateNestedManyWithoutApprovedByInput
+  contentVersions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutUploadedByInput
+  createdSchedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutCreatedByInput
+  createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
+  mentoredProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutMentorInput
+  projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
+  sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
+  projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
+  createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutAuthoredReportsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAuthoredReportsInput, Prisma.UserUncheckedCreateWithoutAuthoredReportsInput>
+}
+
+export type UserCreateWithoutResolvedReportsInput = {
+  id?: string
+  googleId?: string | null
+  email: string
+  name: string
+  username?: string | null
+  photoUrl?: string | null
+  coverUrl?: string | null
+  bio?: string | null
+  phone?: string | null
+  skills?: Prisma.UserCreateskillsInput | string[]
+  githubUrl?: string | null
+  linkedinUrl?: string | null
+  theme?: $Enums.ThemePreference
+  privacySettings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  onboardingCompleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  ownedOrganizations?: Prisma.OrganizationCreateNestedManyWithoutOwnerInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  createdSubjects?: Prisma.SubjectCreateNestedManyWithoutCreatedByInput
+  subjectAssignments?: Prisma.SubjectFacultyCreateNestedManyWithoutUserInput
+  createdInviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput
+  sentEmailInvites?: Prisma.EmailInviteCreateNestedManyWithoutInvitedByInput
+  uploadedContent?: Prisma.ContentItemCreateNestedManyWithoutUploaderInput
+  approvedContent?: Prisma.ContentItemCreateNestedManyWithoutApprovedByInput
+  contentVersions?: Prisma.ContentVersionCreateNestedManyWithoutUploadedByInput
+  createdSchedules?: Prisma.ScheduleCreateNestedManyWithoutCreatedByInput
+  createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatedByInput
+  mentoredProjects?: Prisma.ProjectCreateNestedManyWithoutMentorInput
+  projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
+  sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
+  projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutResolvedReportsInput = {
+  id?: string
+  googleId?: string | null
+  email: string
+  name: string
+  username?: string | null
+  photoUrl?: string | null
+  coverUrl?: string | null
+  bio?: string | null
+  phone?: string | null
+  skills?: Prisma.UserCreateskillsInput | string[]
+  githubUrl?: string | null
+  linkedinUrl?: string | null
+  theme?: $Enums.ThemePreference
+  privacySettings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  onboardingCompleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  ownedOrganizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutOwnerInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  createdSubjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutCreatedByInput
+  subjectAssignments?: Prisma.SubjectFacultyUncheckedCreateNestedManyWithoutUserInput
+  createdInviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  sentEmailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutInvitedByInput
+  uploadedContent?: Prisma.ContentItemUncheckedCreateNestedManyWithoutUploaderInput
+  approvedContent?: Prisma.ContentItemUncheckedCreateNestedManyWithoutApprovedByInput
+  contentVersions?: Prisma.ContentVersionUncheckedCreateNestedManyWithoutUploadedByInput
+  createdSchedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutCreatedByInput
+  createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatedByInput
+  mentoredProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutMentorInput
+  projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
+  sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
+  projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutResolvedReportsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutResolvedReportsInput, Prisma.UserUncheckedCreateWithoutResolvedReportsInput>
+}
+
+export type UserUpsertWithoutAuthoredReportsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAuthoredReportsInput, Prisma.UserUncheckedUpdateWithoutAuthoredReportsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAuthoredReportsInput, Prisma.UserUncheckedCreateWithoutAuthoredReportsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAuthoredReportsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAuthoredReportsInput, Prisma.UserUncheckedUpdateWithoutAuthoredReportsInput>
+}
+
+export type UserUpdateWithoutAuthoredReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.UserUpdateskillsInput | string[]
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedinUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  theme?: Prisma.EnumThemePreferenceFieldUpdateOperationsInput | $Enums.ThemePreference
+  privacySettings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  onboardingCompleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ownedOrganizations?: Prisma.OrganizationUpdateManyWithoutOwnerNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  createdSubjects?: Prisma.SubjectUpdateManyWithoutCreatedByNestedInput
+  subjectAssignments?: Prisma.SubjectFacultyUpdateManyWithoutUserNestedInput
+  createdInviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput
+  sentEmailInvites?: Prisma.EmailInviteUpdateManyWithoutInvitedByNestedInput
+  uploadedContent?: Prisma.ContentItemUpdateManyWithoutUploaderNestedInput
+  approvedContent?: Prisma.ContentItemUpdateManyWithoutApprovedByNestedInput
+  contentVersions?: Prisma.ContentVersionUpdateManyWithoutUploadedByNestedInput
+  createdSchedules?: Prisma.ScheduleUpdateManyWithoutCreatedByNestedInput
+  createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
+  mentoredProjects?: Prisma.ProjectUpdateManyWithoutMentorNestedInput
+  projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
+  sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
+  projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
+  createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAuthoredReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.UserUpdateskillsInput | string[]
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedinUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  theme?: Prisma.EnumThemePreferenceFieldUpdateOperationsInput | $Enums.ThemePreference
+  privacySettings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  onboardingCompleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ownedOrganizations?: Prisma.OrganizationUncheckedUpdateManyWithoutOwnerNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  createdSubjects?: Prisma.SubjectUncheckedUpdateManyWithoutCreatedByNestedInput
+  subjectAssignments?: Prisma.SubjectFacultyUncheckedUpdateManyWithoutUserNestedInput
+  createdInviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  sentEmailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutInvitedByNestedInput
+  uploadedContent?: Prisma.ContentItemUncheckedUpdateManyWithoutUploaderNestedInput
+  approvedContent?: Prisma.ContentItemUncheckedUpdateManyWithoutApprovedByNestedInput
+  contentVersions?: Prisma.ContentVersionUncheckedUpdateManyWithoutUploadedByNestedInput
+  createdSchedules?: Prisma.ScheduleUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
+  mentoredProjects?: Prisma.ProjectUncheckedUpdateManyWithoutMentorNestedInput
+  projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
+  sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
+  projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserUpsertWithoutResolvedReportsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutResolvedReportsInput, Prisma.UserUncheckedUpdateWithoutResolvedReportsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutResolvedReportsInput, Prisma.UserUncheckedCreateWithoutResolvedReportsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutResolvedReportsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutResolvedReportsInput, Prisma.UserUncheckedUpdateWithoutResolvedReportsInput>
+}
+
+export type UserUpdateWithoutResolvedReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.UserUpdateskillsInput | string[]
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedinUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  theme?: Prisma.EnumThemePreferenceFieldUpdateOperationsInput | $Enums.ThemePreference
+  privacySettings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  onboardingCompleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ownedOrganizations?: Prisma.OrganizationUpdateManyWithoutOwnerNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  createdSubjects?: Prisma.SubjectUpdateManyWithoutCreatedByNestedInput
+  subjectAssignments?: Prisma.SubjectFacultyUpdateManyWithoutUserNestedInput
+  createdInviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput
+  sentEmailInvites?: Prisma.EmailInviteUpdateManyWithoutInvitedByNestedInput
+  uploadedContent?: Prisma.ContentItemUpdateManyWithoutUploaderNestedInput
+  approvedContent?: Prisma.ContentItemUpdateManyWithoutApprovedByNestedInput
+  contentVersions?: Prisma.ContentVersionUpdateManyWithoutUploadedByNestedInput
+  createdSchedules?: Prisma.ScheduleUpdateManyWithoutCreatedByNestedInput
+  createdProjects?: Prisma.ProjectUpdateManyWithoutCreatedByNestedInput
+  mentoredProjects?: Prisma.ProjectUpdateManyWithoutMentorNestedInput
+  projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
+  sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
+  projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutResolvedReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skills?: Prisma.UserUpdateskillsInput | string[]
+  githubUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  linkedinUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  theme?: Prisma.EnumThemePreferenceFieldUpdateOperationsInput | $Enums.ThemePreference
+  privacySettings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  onboardingCompleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ownedOrganizations?: Prisma.OrganizationUncheckedUpdateManyWithoutOwnerNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  createdSubjects?: Prisma.SubjectUncheckedUpdateManyWithoutCreatedByNestedInput
+  subjectAssignments?: Prisma.SubjectFacultyUncheckedUpdateManyWithoutUserNestedInput
+  createdInviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  sentEmailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutInvitedByNestedInput
+  uploadedContent?: Prisma.ContentItemUncheckedUpdateManyWithoutUploaderNestedInput
+  approvedContent?: Prisma.ContentItemUncheckedUpdateManyWithoutApprovedByNestedInput
+  contentVersions?: Prisma.ContentVersionUncheckedUpdateManyWithoutUploadedByNestedInput
+  createdSchedules?: Prisma.ScheduleUncheckedUpdateManyWithoutCreatedByNestedInput
+  createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatedByNestedInput
+  mentoredProjects?: Prisma.ProjectUncheckedUpdateManyWithoutMentorNestedInput
+  projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
+  sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
+  projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -3482,6 +3990,8 @@ export type UserCreateWithoutCreatedShareLinksInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
 
@@ -3519,6 +4029,8 @@ export type UserUncheckedCreateWithoutCreatedShareLinksInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -3572,6 +4084,8 @@ export type UserUpdateWithoutCreatedShareLinksInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
 
@@ -3609,6 +4123,8 @@ export type UserUncheckedUpdateWithoutCreatedShareLinksInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -3646,6 +4162,8 @@ export type UserCreateWithoutNotificationsInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
 }
 
@@ -3683,6 +4201,8 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
@@ -3736,6 +4256,8 @@ export type UserUpdateWithoutNotificationsInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
 }
 
@@ -3773,6 +4295,8 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
@@ -3809,6 +4333,8 @@ export type UserCreateWithoutAuditLogsInput = {
   projectMemberships?: Prisma.ProjectMemberCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
@@ -3846,6 +4372,8 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutUserInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutInvitedByInput
   projectComments?: Prisma.ProjectCommentUncheckedCreateNestedManyWithoutAuthorInput
+  authoredReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutReporterInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutResolvedByInput
   createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -3899,6 +4427,8 @@ export type UserUpdateWithoutAuditLogsInput = {
   projectMemberships?: Prisma.ProjectMemberUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
@@ -3936,6 +4466,8 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   projectMemberships?: Prisma.ProjectMemberUncheckedUpdateManyWithoutUserNestedInput
   sentTeamInvites?: Prisma.ProjectMemberUncheckedUpdateManyWithoutInvitedByNestedInput
   projectComments?: Prisma.ProjectCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  authoredReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutReporterNestedInput
+  resolvedReports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutResolvedByNestedInput
   createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -3962,6 +4494,8 @@ export type UserCountOutputType = {
   projectMemberships: number
   sentTeamInvites: number
   projectComments: number
+  authoredReports: number
+  resolvedReports: number
   createdShareLinks: number
   notifications: number
 }
@@ -3983,6 +4517,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   projectMemberships?: boolean | UserCountOutputTypeCountProjectMembershipsArgs
   sentTeamInvites?: boolean | UserCountOutputTypeCountSentTeamInvitesArgs
   projectComments?: boolean | UserCountOutputTypeCountProjectCommentsArgs
+  authoredReports?: boolean | UserCountOutputTypeCountAuthoredReportsArgs
+  resolvedReports?: boolean | UserCountOutputTypeCountResolvedReportsArgs
   createdShareLinks?: boolean | UserCountOutputTypeCountCreatedShareLinksArgs
   notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
 }
@@ -4112,6 +4648,20 @@ export type UserCountOutputTypeCountProjectCommentsArgs<ExtArgs extends runtime.
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountAuthoredReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionReportWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountResolvedReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionReportWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountCreatedShareLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ShareLinkWhereInput
 }
@@ -4158,6 +4708,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   projectMemberships?: boolean | Prisma.User$projectMembershipsArgs<ExtArgs>
   sentTeamInvites?: boolean | Prisma.User$sentTeamInvitesArgs<ExtArgs>
   projectComments?: boolean | Prisma.User$projectCommentsArgs<ExtArgs>
+  authoredReports?: boolean | Prisma.User$authoredReportsArgs<ExtArgs>
+  resolvedReports?: boolean | Prisma.User$resolvedReportsArgs<ExtArgs>
   createdShareLinks?: boolean | Prisma.User$createdShareLinksArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
@@ -4241,6 +4793,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   projectMemberships?: boolean | Prisma.User$projectMembershipsArgs<ExtArgs>
   sentTeamInvites?: boolean | Prisma.User$sentTeamInvitesArgs<ExtArgs>
   projectComments?: boolean | Prisma.User$projectCommentsArgs<ExtArgs>
+  authoredReports?: boolean | Prisma.User$authoredReportsArgs<ExtArgs>
+  resolvedReports?: boolean | Prisma.User$resolvedReportsArgs<ExtArgs>
   createdShareLinks?: boolean | Prisma.User$createdShareLinksArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
@@ -4267,6 +4821,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     projectMemberships: Prisma.$ProjectMemberPayload<ExtArgs>[]
     sentTeamInvites: Prisma.$ProjectMemberPayload<ExtArgs>[]
     projectComments: Prisma.$ProjectCommentPayload<ExtArgs>[]
+    authoredReports: Prisma.$SubmissionReportPayload<ExtArgs>[]
+    resolvedReports: Prisma.$SubmissionReportPayload<ExtArgs>[]
     createdShareLinks: Prisma.$ShareLinkPayload<ExtArgs>[]
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
   }
@@ -4698,6 +5254,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   projectMemberships<T extends Prisma.User$projectMembershipsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$projectMembershipsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sentTeamInvites<T extends Prisma.User$sentTeamInvitesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sentTeamInvitesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   projectComments<T extends Prisma.User$projectCommentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$projectCommentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  authoredReports<T extends Prisma.User$authoredReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$authoredReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  resolvedReports<T extends Prisma.User$resolvedReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$resolvedReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   createdShareLinks<T extends Prisma.User$createdShareLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdShareLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShareLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.User$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -5520,6 +6078,54 @@ export type User$projectCommentsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.ProjectCommentScalarFieldEnum | Prisma.ProjectCommentScalarFieldEnum[]
+}
+
+/**
+ * User.authoredReports
+ */
+export type User$authoredReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionReport
+   */
+  select?: Prisma.SubmissionReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionReport
+   */
+  omit?: Prisma.SubmissionReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionReportInclude<ExtArgs> | null
+  where?: Prisma.SubmissionReportWhereInput
+  orderBy?: Prisma.SubmissionReportOrderByWithRelationInput | Prisma.SubmissionReportOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionReportScalarFieldEnum | Prisma.SubmissionReportScalarFieldEnum[]
+}
+
+/**
+ * User.resolvedReports
+ */
+export type User$resolvedReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionReport
+   */
+  select?: Prisma.SubmissionReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionReport
+   */
+  omit?: Prisma.SubmissionReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionReportInclude<ExtArgs> | null
+  where?: Prisma.SubmissionReportWhereInput
+  orderBy?: Prisma.SubmissionReportOrderByWithRelationInput | Prisma.SubmissionReportOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionReportScalarFieldEnum | Prisma.SubmissionReportScalarFieldEnum[]
 }
 
 /**

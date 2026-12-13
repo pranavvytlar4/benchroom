@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isValidGithubUrl } from "@/lib/upload-rules";
+import {
+  isValidGithubUrl,
+  validateContentUpload,
+} from "@/lib/upload-rules";
 import {
   buildSectionResourceWhere,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { parseOrgSettings } from "@/server/active-context";
-import { handleApiError } from "@/server/errors";
+import { AppError, handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
@@ -16,27 +19,58 @@ import {
   writeAuditLog,
 } from "@/server/rbac";
 
-const createProjectSchema = z.object({
-  sectionId: z.string().min(1),
-  subjectId: z.string().nullable().optional(),
-  scheduleId: z.string().nullable().optional(),
-  mentorId: z.string().nullable().optional(),
-  title: z.string().trim().min(2).max(160),
-  description: z.string().trim().min(5).max(3000),
-  techStack: z.array(z.string().trim().max(40)).default([]),
-  domain: z.string().trim().min(2).max(60),
-  githubUrl: z
-    .string()
-    .trim()
-    .refine(isValidGithubUrl, "Must be a valid GitHub repository URL (https://github.com/owner/repo)."),
-  demoUrl: z.string().trim().optional().default(""),
-  reportUrl: z.string().trim().optional().default(""),
-  pptUrl: z.string().trim().optional().default(""),
-  status: z.enum(["IDEA", "IN_PROGRESS", "SUBMITTED", "COMPLETED"]).default("IDEA"),
-  visibility: z
-    .enum(["TEAM_ONLY", "SECTION", "DEPARTMENT", "ORGANIZATION"])
-    .default("SECTION"),
-});
+const createProjectSchema = z
+  .object({
+    sectionId: z.string().min(1),
+    subjectId: z.string().nullable().optional(),
+    scheduleId: z.string().nullable().optional(),
+    mentorId: z.string().nullable().optional(),
+    title: z.string().trim().min(2).max(160),
+    description: z.string().trim().min(5).max(3000),
+    techStack: z.array(z.string().trim().max(40)).default([]),
+    domain: z.string().trim().min(2).max(60),
+    githubUrl: z
+      .string()
+      .trim()
+      .optional()
+      .default("")
+      .refine(
+        (val) => !val || isValidGithubUrl(val),
+        "Must be a valid GitHub repository URL (https://github.com/owner/repo)."
+      ),
+    demoUrl: z.string().trim().optional().default(""),
+    reportUrl: z.string().trim().optional().default(""),
+    reportFileName: z.string().trim().max(200).optional().default(""),
+    reportMimeType: z.string().trim().max(150).optional().default(""),
+    reportSizeBytes: z.coerce.number().int().positive().nullable().optional(),
+    pptUrl: z.string().trim().optional().default(""),
+    pptFileName: z.string().trim().max(200).optional().default(""),
+    pptMimeType: z.string().trim().max(150).optional().default(""),
+    pptSizeBytes: z.coerce.number().int().positive().nullable().optional(),
+    projectFileUrl: z.string().trim().optional().default(""),
+    projectFileName: z.string().trim().max(200).optional().default(""),
+    projectFileMimeType: z.string().trim().max(150).optional().default(""),
+    projectFileSizeBytes: z.coerce.number().int().positive().nullable().optional(),
+    status: z.enum(["IDEA", "IN_PROGRESS", "SUBMITTED", "COMPLETED"]).default("IDEA"),
+    visibility: z
+      .enum(["TEAM_ONLY", "SECTION", "DEPARTMENT", "ORGANIZATION"])
+      .default("SECTION"),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      !data.githubUrl &&
+      !data.projectFileUrl &&
+      !data.pptUrl &&
+      !data.reportUrl
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["githubUrl"],
+        message:
+          "Provide a GitHub repository URL or attach at least one project file, PPT, or report.",
+      });
+    }
+  });
 
 export async function GET(
   request: Request,
@@ -124,7 +158,29 @@ export async function GET(
         },
         subject: { select: { id: true, name: true, code: true } },
         mentor: { select: { id: true, name: true, username: true } },
-        createdBy: { select: { id: true, name: true, username: true } },
+        createdBy: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            email: true,
+            memberships: {
+              where: { organizationId: orgId },
+              select: {
+                rollNumber: true,
+                employeeId: true,
+                role: { select: { name: true } },
+              },
+            },
+          },
+        },
+        reports: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            reporter: { select: { id: true, name: true, username: true } },
+            resolvedBy: { select: { id: true, name: true, username: true } },
+          },
+        },
         members: {
           include: {
             user: {
@@ -170,6 +226,51 @@ export async function POST(
     const settings = parseOrgSettings(org.settings);
     const maxTeamSize = subject?.maxTeamSize ?? settings.defaultMaxTeamSize;
 
+    const attachmentChecks: Array<{
+      kind: "PROJECT_FILE" | "PROJECT_PPT" | "PROJECT_REPORT";
+      url: string;
+      name: string;
+      mime: string;
+      size: number | null | undefined;
+    }> = [
+      {
+        kind: "PROJECT_FILE",
+        url: body.projectFileUrl,
+        name: body.projectFileName,
+        mime: body.projectFileMimeType,
+        size: body.projectFileSizeBytes,
+      },
+      {
+        kind: "PROJECT_PPT",
+        url: body.pptUrl,
+        name: body.pptFileName,
+        mime: body.pptMimeType,
+        size: body.pptSizeBytes,
+      },
+      {
+        kind: "PROJECT_REPORT",
+        url: body.reportUrl,
+        name: body.reportFileName,
+        mime: body.reportMimeType,
+        size: body.reportSizeBytes,
+      },
+    ];
+
+    for (const att of attachmentChecks) {
+      if (att.url && att.name && att.size) {
+        const res = validateContentUpload({
+          contentType: att.kind,
+          fileName: att.name,
+          mimeType: att.mime || "application/octet-stream",
+          sizeBytes: att.size,
+          maxUploadMb: settings.maxUploadMb,
+        });
+        if (!res.valid) {
+          throw new AppError(400, res.error);
+        }
+      }
+    }
+
     const project = await prisma.$transaction(async (tx) => {
       const created = await tx.project.create({
         data: {
@@ -182,10 +283,20 @@ export async function POST(
           description: body.description,
           techStack: body.techStack.filter(Boolean),
           domain: body.domain,
-          githubUrl: body.githubUrl,
+          githubUrl: body.githubUrl || null,
           demoUrl: body.demoUrl || null,
           reportUrl: body.reportUrl || null,
+          reportFileName: body.reportFileName || null,
+          reportMimeType: body.reportMimeType || null,
+          reportSizeBytes: body.reportSizeBytes ?? null,
           pptUrl: body.pptUrl || null,
+          pptFileName: body.pptFileName || null,
+          pptMimeType: body.pptMimeType || null,
+          pptSizeBytes: body.pptSizeBytes ?? null,
+          projectFileUrl: body.projectFileUrl || null,
+          projectFileName: body.projectFileName || null,
+          projectFileMimeType: body.projectFileMimeType || null,
+          projectFileSizeBytes: body.projectFileSizeBytes ?? null,
           status: body.status,
           visibility: body.visibility,
           maxTeamSize,
