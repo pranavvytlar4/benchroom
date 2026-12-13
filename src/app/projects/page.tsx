@@ -18,7 +18,10 @@ import {
 } from "@/lib/scope-filters";
 import { getGithubZipDownloadUrl } from "@/lib/upload-rules";
 import { getPrisma } from "@/lib/prisma";
-import { getOrganizationSections } from "@/server/org-queries";
+import {
+  getOrganizationSections,
+  getScopedSectionStudents,
+} from "@/server/org-queries";
 
 async function ProjectsView() {
   return (
@@ -131,11 +134,26 @@ async function ProjectsView() {
           permissions,
         };
 
+        const sectionStudents = isFaculty
+          ? await getScopedSectionStudents(
+              orgId,
+              sections.map((s) => s.id)
+            )
+          : [];
         const canSubmit =
           (isFaculty || sections.length > 0) &&
           (permissions.includes("ADD_PROJECT") || isFaculty);
 
         const mappedProjects: ProjectCardItem[] = projects.map((p) => {
+          const teamRolesByUserId: Record<string, "LEAD" | "MEMBER"> = {
+            [p.createdById]: "LEAD",
+          };
+          for (const m of p.members) {
+            if (m.status === "ACCEPTED") {
+              teamRolesByUserId[m.userId] = m.role;
+            }
+          }
+          const participantUserIds = Object.keys(teamRolesByUserId);
           const targetHierarchy = {
             organizationId: orgId,
             regulationId: p.section.year.batch.department.regulation.id,
@@ -207,6 +225,8 @@ async function ProjectsView() {
             uploaderUsername: p.createdBy.username,
             uploaderRollNumber: uploaderMembership?.rollNumber ?? null,
             uploaderRole: uploaderMembership?.role.name ?? null,
+            participantUserIds,
+            teamRolesByUserId,
             reports: p.reports.map((r) => ({
               id: r.id,
               reason: r.reason,
@@ -241,6 +261,7 @@ async function ProjectsView() {
             subjects={subjects}
             mentors={mentors.map((m) => m.user)}
             defaultSectionId={activeMembership.section?.id}
+            sectionStudents={sectionStudents}
             canSubmit={canSubmit}
             isFaculty={isFaculty}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}

@@ -1,9 +1,11 @@
+import { isSectionRestrictedStudentRole } from "@/lib/rbac";
 import {
   buildSectionNodeWhere,
   pruneStructureTreeForScope,
   type MemberScopeProfile,
 } from "@/lib/scope-filters";
 import { getDefaultSemesterPair } from "@/lib/semesters";
+import type { SectionStudentRosterEntry } from "@/lib/submission-roster";
 import { getPrisma } from "@/lib/prisma";
 
 export async function getOrganizationSections(
@@ -209,4 +211,146 @@ export async function getOrgEmailInvitesWithStatus(organizationId: string) {
     expiresAt: inv.expiresAt.toISOString(),
     errorMessage: inv.errorMessage,
   }));
+}
+
+/**
+ * Loads active students (Student / CR) plus pending section-invited student emails
+ * across the caller's authorized section IDs for faculty submission tracking.
+ */
+export async function getScopedSectionStudents(
+  organizationId: string,
+  sectionIds: ReadonlyArray<string>
+): Promise<SectionStudentRosterEntry[]> {
+  const uniqueSectionIds = Array.from(new Set(sectionIds.filter(Boolean)));
+  if (uniqueSectionIds.length === 0) {
+    return [];
+  }
+
+  const sectionIdSet = new Set(uniqueSectionIds);
+  const prisma = getPrisma();
+  const [memberships, pendingInvites] = await Promise.all([
+    prisma.membership.findMany({
+      where: {
+        organizationId,
+        status: "ACTIVE",
+        OR: [
+          { sectionId: { in: uniqueSectionIds } },
+          { memberSections: { some: { sectionId: { in: uniqueSectionIds } } } },
+        ],
+      },
+      orderBy: [{ rollNumber: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        rollNumber: true,
+        sectionId: true,
+        role: { select: { name: true } },
+        memberSections: { select: { sectionId: true } },
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            username: true,
+          },
+        },
+      },
+    }),
+    prisma.emailInvite.findMany({
+      where: {
+        organizationId,
+        scopeType: "SECTION",
+        scopeId: { in: uniqueSectionIds },
+        status: { in: ["PENDING", "FAILED"] },
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        email: true,
+        scopeId: true,
+        role: { select: { name: true } },
+      },
+    }),
+  ]);
+
+  const activeEmailSectionKeys = new Set<string>();
+  const roster: SectionStudentRosterEntry[] = [];
+
+  for (const m of memberships) {
+    if (!isSectionRestrictedStudentRole(m.role.name)) {
+      continue;
+    }
+    const matchedSectionIds = Array.from(
+      new Set(
+        [
+          m.sectionId,
+          ...m.memberSections.map((ms) => ms.sectionId),
+        ].filter((id): id is string => Boolean(id && sectionIdSet.has(id)))
+      )
+    );
+    if (matchedSectionIds.length === 0) {
+      continue;
+    }
+    const normalizedEmail = m.user.email.trim().toLowerCase();
+    for (const secId of matchedSectionIds) {
+      activeEmailSectionKeys.add(`${normalizedEmail}:${secId}`);
+    }
+    roster.push({
+      id: m.id,
+      userId: m.user.id,
+      name: m.user.name,
+      email: m.user.email,
+      username: m.user.username,
+      rollNumber: m.rollNumber,
+      roleName: m.role.name,
+      isPendingInvite: false,
+      sectionIds: matchedSectionIds,
+    });
+  }
+
+  const pendingByEmail = new Map<
+    string,
+    {
+      id: string;
+      email: string;
+      roleName: string;
+      sectionIds: Set<string>;
+    }
+  >();
+
+  for (const inv of pendingInvites) {
+    if (!inv.scopeId || !sectionIdSet.has(inv.scopeId)) continue;
+    if (!isSectionRestrictedStudentRole(inv.role.name)) continue;
+    const normalizedEmail = inv.email.trim().toLowerCase();
+    if (activeEmailSectionKeys.has(`${normalizedEmail}:${inv.scopeId}`)) {
+      continue;
+    }
+    const existing = pendingByEmail.get(normalizedEmail);
+    if (existing) {
+      existing.sectionIds.add(inv.scopeId);
+    } else {
+      pendingByEmail.set(normalizedEmail, {
+        id: `invite:${inv.id}`,
+        email: inv.email,
+        roleName: inv.role.name,
+        sectionIds: new Set([inv.scopeId]),
+      });
+    }
+  }
+
+  for (const pending of pendingByEmail.values()) {
+    const emailLocal = pending.email.split("@")[0] || pending.email;
+    roster.push({
+      id: pending.id,
+      userId: null,
+      name: emailLocal,
+      email: pending.email,
+      username: null,
+      rollNumber: null,
+      roleName: pending.roleName,
+      isPendingInvite: true,
+      sectionIds: Array.from(pending.sectionIds),
+    });
+  }
+
+  return roster;
 }

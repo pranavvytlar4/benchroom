@@ -16,6 +16,7 @@ import {
   Presentation,
   Search,
   Upload,
+  Users,
   X,
 } from "lucide-react";
 import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
@@ -24,6 +25,7 @@ import {
   SubmissionReportModal,
   type SubmissionReportItem,
 } from "@/components/submission-report-modal";
+import { SubmissionRosterPanel } from "@/components/submission-roster-panel";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
@@ -42,6 +44,7 @@ import {
   getDefaultSemesterPair,
   SEMESTER_OPTIONS,
 } from "@/lib/semesters";
+import type { SectionStudentRosterEntry } from "@/lib/submission-roster";
 import { ALLOWED_EXTENSIONS_BY_TYPE } from "@/lib/upload-rules";
 
 export interface PptCardItem {
@@ -94,6 +97,7 @@ interface PptManagerProps {
   canSubmit: boolean;
   isFaculty: boolean;
   defaultSectionId?: string;
+  sectionStudents?: SectionStudentRosterEntry[];
   allowPublicShareLinks: boolean;
   maxUploadMb: number;
 }
@@ -106,13 +110,14 @@ export function PptManager({
   canSubmit,
   isFaculty,
   defaultSectionId,
+  sectionStudents = [],
   allowPublicShareLinks,
   maxUploadMb,
 }: PptManagerProps) {
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [scopeTab, setScopeTab] = useState<"ALL" | "MINE" | "REPORTED">("ALL");
-  const [viewMode, setViewMode] = useState<"list" | "cards">(
+  const [viewMode, setViewMode] = useState<"list" | "cards" | "roster">(
     isFaculty ? "list" : "cards"
   );
   const [semesterFilter, setSemesterFilter] = useState("");
@@ -214,6 +219,50 @@ export function PptManager({
     scopeFilter,
     search,
   ]);
+
+  const rosterSubmissions = useMemo(
+    () =>
+      items
+        .filter((item) => {
+          if (
+            semesterFilter &&
+            String(item.semesterNumber ?? "") !== semesterFilter
+          ) {
+            return false;
+          }
+          if (subjectFilter && item.subjectId !== subjectFilter) return false;
+          return true;
+        })
+        .map((item) => ({
+          participantUserIds: [item.uploaderId],
+          match: {
+            submissionId: item.id,
+            title: item.title,
+            batchId: item.batchId ?? null,
+            yearId: item.yearId ?? null,
+            sectionId: item.sectionId,
+            detailLabel: `${item.fileName} (v${item.version})`,
+            statusLabel: item.reports.some((r) => r.status === "OPEN")
+              ? "Reported"
+              : item.approved
+                ? "Active"
+                : "Pending",
+            createdAt: item.createdAt,
+            href: `/ppt/${item.id}`,
+          },
+        })),
+    [items, semesterFilter, subjectFilter]
+  );
+
+  const rosterFilterNote = useMemo(() => {
+    const parts: string[] = [];
+    if (semesterFilter) parts.push(`Sem ${semesterFilter}`);
+    if (subjectFilter) {
+      const sub = subjects.find((s) => s.id === subjectFilter);
+      if (sub) parts.push(sub.name);
+    }
+    return parts.join(" · ");
+  }, [semesterFilter, subjectFilter, subjects]);
 
   async function uploadFileViaPresign(selectedFile: File, targetSectionId: string) {
     return uploadOrgFile({
@@ -526,6 +575,20 @@ export function PptManager({
               <LayoutGrid className="h-3.5 w-3.5" />
               Cards
             </button>
+            {isFaculty && (
+              <button
+                type="button"
+                onClick={() => setViewMode("roster")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition ${
+                  viewMode === "roster"
+                    ? "bg-accent text-accent-ink"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                Student Checklist
+              </button>
+            )}
           </div>
 
           {canSubmit && (
@@ -900,7 +963,16 @@ export function PptManager({
         )}
       </div>
 
-      {filtered.length === 0 ? (
+      {viewMode === "roster" && isFaculty ? (
+        <SubmissionRosterPanel
+          kind="PPT"
+          students={sectionStudents}
+          sections={sections}
+          scopeFilter={scopeFilter}
+          submissions={rosterSubmissions}
+          filterNote={rosterFilterNote || undefined}
+        />
+      ) : filtered.length === 0 ? (
         <SpotlightCard className="p-10 text-center text-sm text-ink-muted">
           No PPT submissions match your current filters.
         </SpotlightCard>

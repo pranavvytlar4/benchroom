@@ -15,7 +15,10 @@ import {
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
-import { getOrganizationSections } from "@/server/org-queries";
+import {
+  getOrganizationSections,
+  getScopedSectionStudents,
+} from "@/server/org-queries";
 import { formatSemesterLabel } from "@/server/semesters";
 
 async function PptView() {
@@ -110,6 +113,12 @@ async function PptView() {
         ]);
 
         const canMod = permissions.includes("DELETE_OTHERS_CONTENT");
+        const sectionStudents = isFaculty
+          ? await getScopedSectionStudents(
+              orgId,
+              sections.map((s) => s.id)
+            )
+          : [];
         const canSubmit =
           sections.length > 0
             ? sections.some((sec) =>
@@ -216,6 +225,7 @@ async function PptView() {
             canSubmit={canSubmit}
             isFaculty={isFaculty}
             defaultSectionId={activeMembership.section?.id}
+            sectionStudents={sectionStudents}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}
             maxUploadMb={organizationSettings.maxUploadMb}
           />

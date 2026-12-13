@@ -29,6 +29,7 @@ import {
   SubmissionReportModal,
   type SubmissionReportItem,
 } from "@/components/submission-report-modal";
+import { SubmissionRosterPanel } from "@/components/submission-roster-panel";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
@@ -43,6 +44,7 @@ import {
   triggerBrowserDownload,
   uploadOrgFile,
 } from "@/lib/client-upload";
+import type { SectionStudentRosterEntry } from "@/lib/submission-roster";
 import { ALLOWED_EXTENSIONS_BY_UPLOAD_KIND } from "@/lib/upload-rules";
 
 export interface ProjectCardItem {
@@ -82,6 +84,8 @@ export interface ProjectCardItem {
   uploaderUsername: string | null;
   uploaderRollNumber: string | null;
   uploaderRole: string | null;
+  participantUserIds?: string[];
+  teamRolesByUserId?: Record<string, "LEAD" | "MEMBER">;
   reports: SubmissionReportItem[];
   createdAt: string;
 }
@@ -104,6 +108,7 @@ interface ProjectsManagerProps {
   subjects: SubjectOption[];
   mentors: MentorOption[];
   defaultSectionId?: string;
+  sectionStudents?: SectionStudentRosterEntry[];
   canSubmit: boolean;
   isFaculty: boolean;
   allowPublicShareLinks: boolean;
@@ -117,6 +122,7 @@ export function ProjectsManager({
   subjects,
   mentors,
   defaultSectionId,
+  sectionStudents = [],
   canSubmit,
   isFaculty,
   allowPublicShareLinks,
@@ -128,7 +134,7 @@ export function ProjectsManager({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [scopeTab, setScopeTab] = useState<"ALL" | "MINE" | "REPORTED">("ALL");
-  const [viewMode, setViewMode] = useState<"list" | "cards">(
+  const [viewMode, setViewMode] = useState<"list" | "cards" | "roster">(
     isFaculty ? "list" : "cards"
   );
   const [statusFilter, setStatusFilter] = useState("");
@@ -225,6 +231,32 @@ export function ProjectsManager({
       );
     });
   }, [projects, sections, scopeTab, statusFilter, scopeFilter, search]);
+
+  const rosterSubmissions = useMemo(
+    () =>
+      projects
+        .filter((proj) => !statusFilter || proj.status === statusFilter)
+        .map((proj) => ({
+          participantUserIds: proj.participantUserIds ?? [],
+          teamRolesByUserId: proj.teamRolesByUserId,
+          match: {
+            submissionId: proj.id,
+            title: proj.title,
+            batchId: proj.batchId ?? null,
+            yearId: proj.yearId ?? null,
+            sectionId: proj.sectionId,
+            detailLabel: proj.subjectName
+              ? `${proj.domain} · ${proj.subjectName}`
+              : proj.domain,
+            statusLabel: proj.reports.some((r) => r.status === "OPEN")
+              ? "Reported"
+              : proj.status,
+            createdAt: proj.createdAt,
+            href: `/projects/${proj.id}`,
+          },
+        })),
+    [projects, statusFilter]
+  );
 
   async function uploadProjectAsset(
     selectedFile: File,
@@ -399,6 +431,8 @@ export function ProjectsManager({
           uploaderUsername: null,
           uploaderRollNumber: null,
           uploaderRole: null,
+          participantUserIds: p.createdById ? [p.createdById] : [],
+          teamRolesByUserId: p.createdById ? { [p.createdById]: "LEAD" } : {},
           reports: [],
           createdAt: p.createdAt,
         },
@@ -675,6 +709,20 @@ export function ProjectsManager({
               <LayoutGrid className="h-3.5 w-3.5" />
               Cards
             </button>
+            {isFaculty && (
+              <button
+                type="button"
+                onClick={() => setViewMode("roster")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition ${
+                  viewMode === "roster"
+                    ? "bg-accent text-accent-ink"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                Student Checklist
+              </button>
+            )}
           </div>
 
           {canSubmit && (
@@ -1063,7 +1111,16 @@ export function ProjectsManager({
         )}
       </div>
 
-      {filtered.length === 0 ? (
+      {viewMode === "roster" && isFaculty ? (
+        <SubmissionRosterPanel
+          kind="PROJECT"
+          students={sectionStudents}
+          sections={sections}
+          scopeFilter={scopeFilter}
+          submissions={rosterSubmissions}
+          filterNote={statusFilter ? `Status: ${statusFilter}` : undefined}
+        />
+      ) : filtered.length === 0 ? (
         <SpotlightCard className="p-10 text-center text-sm text-ink-muted">
           No matching projects found.
         </SpotlightCard>
