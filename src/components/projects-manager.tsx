@@ -23,6 +23,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { ShareButton } from "@/components/share-button";
 import {
   SubmissionReportModal,
@@ -32,6 +33,12 @@ import { FileDropzone } from "@/components/ui/file-dropzone";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { StudioSelect } from "@/components/ui/studio-select";
+import {
+  getInitialFormAcademicScope,
+  matchesAcademicScopeFilter,
+  type AcademicScopeSelection,
+  type SectionHierarchyOption,
+} from "@/lib/academic-hierarchy";
 import {
   triggerBrowserDownload,
   uploadOrgFile,
@@ -63,6 +70,8 @@ export interface ProjectCardItem {
   canEdit: boolean;
   canReport: boolean;
   canDelete: boolean;
+  batchId?: string | null;
+  yearId?: string | null;
   sectionId: string;
   sectionLabel: string;
   subjectId: string | null;
@@ -75,11 +84,6 @@ export interface ProjectCardItem {
   uploaderRole: string | null;
   reports: SubmissionReportItem[];
   createdAt: string;
-}
-
-interface SectionOption {
-  id: string;
-  label: string;
 }
 
 interface SubjectOption {
@@ -96,7 +100,7 @@ interface MentorOption {
 interface ProjectsManagerProps {
   organizationId: string;
   initialProjects: ProjectCardItem[];
-  sections: SectionOption[];
+  sections: SectionHierarchyOption[];
   subjects: SubjectOption[];
   mentors: MentorOption[];
   defaultSectionId?: string;
@@ -128,11 +132,20 @@ export function ProjectsManager({
     isFaculty ? "list" : "cards"
   );
   const [statusFilter, setStatusFilter] = useState("");
+  const [scopeFilter, setScopeFilter] = useState<AcademicScopeSelection>({
+    batchId: "",
+    yearId: "",
+    sectionId: "",
+  });
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Create form state
+  const initialFormScope = getInitialFormAcademicScope(sections, {
+    requireExplicitSelection: isFaculty,
+    defaultSectionId,
+  });
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [domain, setDomain] = useState("Web");
@@ -141,9 +154,9 @@ export function ProjectsManager({
   );
   const [githubUrl, setGithubUrl] = useState("");
   const [demoUrl, setDemoUrl] = useState("");
-  const [sectionId, setSectionId] = useState(
-    defaultSectionId || sections[0]?.id || ""
-  );
+  const [submitScope, setSubmitScope] =
+    useState<AcademicScopeSelection>(initialFormScope);
+  const sectionId = submitScope.sectionId;
   const [subjectId, setSubjectId] = useState("");
   const [mentorId, setMentorId] = useState("");
   const [status, setStatus] = useState<
@@ -200,6 +213,7 @@ export function ProjectsManager({
         return false;
       }
       if (statusFilter && p.status !== statusFilter) return false;
+      if (!matchesAcademicScopeFilter(sections, p, scopeFilter)) return false;
       if (!q) return true;
       return (
         p.title.toLowerCase().includes(q) ||
@@ -210,7 +224,7 @@ export function ProjectsManager({
         p.techStack.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [projects, scopeTab, statusFilter, search]);
+  }, [projects, sections, scopeTab, statusFilter, scopeFilter, search]);
 
   async function uploadProjectAsset(
     selectedFile: File,
@@ -232,10 +246,32 @@ export function ProjectsManager({
     };
   }
 
+  function handleSubmitScopeChange(nextScope: AcademicScopeSelection) {
+    setSubmitScope(nextScope);
+    if (subjectId && nextScope.sectionId) {
+      const selectedSubj = subjects.find((s) => s.id === subjectId);
+      if (selectedSubj && selectedSubj.sectionId !== nextScope.sectionId) {
+        setSubjectId("");
+      }
+    } else if (!nextScope.sectionId) {
+      setSubjectId("");
+    }
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setMessage(null);
+
+    if (
+      isFaculty &&
+      (!submitScope.batchId || !submitScope.yearId || !submitScope.sectionId)
+    ) {
+      setError(
+        "Please select Batch, Year, and Section before submitting a project."
+      );
+      return;
+    }
 
     if (!sectionId) {
       setError("You must belong to an assigned section before submitting a project.");
@@ -344,6 +380,14 @@ export function ProjectsManager({
           canEdit: true,
           canReport: isFaculty,
           canDelete: true,
+          batchId:
+            submitScope.batchId ||
+            sections.find((s) => s.id === p.sectionId)?.batchId ||
+            null,
+          yearId:
+            submitScope.yearId ||
+            sections.find((s) => s.id === p.sectionId)?.yearId ||
+            null,
           sectionId: p.sectionId,
           sectionLabel: sections.find((s) => s.id === sectionId)?.label ?? "",
           subjectId: p.subjectId,
@@ -365,6 +409,8 @@ export function ProjectsManager({
       setDescription("");
       setGithubUrl("");
       setDemoUrl("");
+      setSubmitScope(initialFormScope);
+      setSubjectId("");
       setProjectFile(null);
       setPptFile(null);
       setReportFile(null);
@@ -745,16 +791,33 @@ export function ProjectsManager({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-4">
-              <div className="sm:col-span-2">
+            {isFaculty ? (
+              <AcademicScopeSelectors
+                mode="form"
+                sections={sections}
+                value={submitScope}
+                onChange={handleSubmitScopeChange}
+                required
+                disabled={submitting}
+              />
+            ) : (
+              <div>
                 <label className="block text-xs font-medium text-ink-muted">
                   Section *
                 </label>
                 <StudioSelect
                   required
                   value={sectionId}
-                  onChange={(e) => setSectionId(e.target.value)}
-                  className="mt-1 w-full text-xs"
+                  onChange={(e) => {
+                    const nextSecId = e.target.value;
+                    const sec = sections.find((s) => s.id === nextSecId);
+                    handleSubmitScopeChange({
+                      batchId: sec?.batchId ?? "",
+                      yearId: sec?.yearId ?? "",
+                      sectionId: nextSecId,
+                    });
+                  }}
+                  className="mt-1.5 w-full text-xs"
                 >
                   {sections.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -763,6 +826,9 @@ export function ProjectsManager({
                   ))}
                 </StudioSelect>
               </div>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-ink-muted">
                   Subject (Optional)
@@ -770,7 +836,7 @@ export function ProjectsManager({
                 <StudioSelect
                   value={subjectId}
                   onChange={(e) => setSubjectId(e.target.value)}
-                  className="mt-1 w-full text-xs"
+                  className="mt-1.5 w-full text-xs"
                 >
                   <option value="">None</option>
                   {subjects
@@ -789,7 +855,7 @@ export function ProjectsManager({
                 <StudioSelect
                   value={mentorId}
                   onChange={(e) => setMentorId(e.target.value)}
-                  className="mt-1 w-full text-xs"
+                  className="mt-1.5 w-full text-xs"
                 >
                   <option value="">Unassigned</option>
                   {mentors.map((m) => (
@@ -966,6 +1032,35 @@ export function ProjectsManager({
           <option value="SUBMITTED">Submitted</option>
           <option value="COMPLETED">Completed</option>
         </StudioSelect>
+
+        {isFaculty ? (
+          <AcademicScopeSelectors
+            mode="filter"
+            sections={sections}
+            value={scopeFilter}
+            onChange={setScopeFilter}
+          />
+        ) : (
+          sections.length > 1 && (
+            <StudioSelect
+              value={scopeFilter.sectionId}
+              onChange={(e) =>
+                setScopeFilter((prev) => ({
+                  ...prev,
+                  sectionId: e.target.value,
+                }))
+              }
+              className="text-xs"
+            >
+              <option value="">All sections</option>
+              {sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </StudioSelect>
+          )
+        )}
       </div>
 
       {filtered.length === 0 ? (

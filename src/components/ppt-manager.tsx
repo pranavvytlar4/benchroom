@@ -18,6 +18,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { ShareButton } from "@/components/share-button";
 import {
   SubmissionReportModal,
@@ -26,6 +27,12 @@ import {
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
+import {
+  getInitialFormAcademicScope,
+  matchesAcademicScopeFilter,
+  type AcademicScopeSelection,
+  type SectionHierarchyOption,
+} from "@/lib/academic-hierarchy";
 import {
   triggerBrowserDownload,
   uploadOrgFile,
@@ -55,6 +62,8 @@ export interface PptCardItem {
   subjectName: string | null;
   semesterNumber: number | null;
   semesterLabel: string | null;
+  batchId?: string | null;
+  yearId?: string | null;
   sectionId: string | null;
   sectionLabel: string | null;
   uploaderId: string;
@@ -70,12 +79,6 @@ export interface PptCardItem {
   createdAt: string;
 }
 
-interface SectionOption {
-  id: string;
-  label: string;
-  yearNumber?: number;
-}
-
 interface SubjectOption {
   id: string;
   name: string;
@@ -86,7 +89,7 @@ interface SubjectOption {
 interface PptManagerProps {
   organizationId: string;
   initialItems: PptCardItem[];
-  sections: SectionOption[];
+  sections: SectionHierarchyOption[];
   subjects: SubjectOption[];
   canSubmit: boolean;
   isFaculty: boolean;
@@ -114,17 +117,28 @@ export function PptManager({
   );
   const [semesterFilter, setSemesterFilter] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("");
-  const [sectionFilter, setSectionFilter] = useState("");
+  const [scopeFilter, setScopeFilter] = useState<AcademicScopeSelection>({
+    batchId: "",
+    yearId: "",
+    sectionId: "",
+  });
   const [search, setSearch] = useState("");
 
   // Submit form state
-  const initialSection =
-    sections.find((s) => s.id === defaultSectionId) ?? sections[0];
+  const initialFormScope = getInitialFormAcademicScope(sections, {
+    requireExplicitSelection: isFaculty,
+    defaultSectionId,
+  });
+  const initialSection = sections.find(
+    (s) => s.id === initialFormScope.sectionId
+  );
   const [initialSem] = getDefaultSemesterPair(initialSection?.yearNumber ?? 1);
   const [showSubmit, setShowSubmit] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [sectionId, setSectionId] = useState(initialSection?.id ?? "");
+  const [submitScope, setSubmitScope] =
+    useState<AcademicScopeSelection>(initialFormScope);
+  const sectionId = submitScope.sectionId;
   const [uploadSemester, setUploadSemester] = useState(
     initialSection?.id ? String(initialSem) : ""
   );
@@ -179,7 +193,7 @@ export function PptManager({
         return false;
       }
       if (subjectFilter && item.subjectId !== subjectFilter) return false;
-      if (sectionFilter && item.sectionId !== sectionFilter) return false;
+      if (!matchesAcademicScopeFilter(sections, item, scopeFilter)) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -193,10 +207,11 @@ export function PptManager({
     });
   }, [
     items,
+    sections,
     scopeTab,
     semesterFilter,
     subjectFilter,
-    sectionFilter,
+    scopeFilter,
     search,
   ]);
 
@@ -210,8 +225,40 @@ export function PptManager({
     });
   }
 
+  function handleSubmitScopeChange(nextScope: AcademicScopeSelection) {
+    setSubmitScope(nextScope);
+    if (subjectId && nextScope.sectionId) {
+      const selectedSubj = subjects.find((s) => s.id === subjectId);
+      if (selectedSubj && selectedSubj.sectionId !== nextScope.sectionId) {
+        setSubjectId("");
+      }
+    } else if (!nextScope.sectionId) {
+      setSubjectId("");
+    }
+
+    const matchedSection =
+      (nextScope.sectionId
+        ? sections.find((s) => s.id === nextScope.sectionId)
+        : undefined) ??
+      (nextScope.yearId
+        ? sections.find((s) => s.yearId === nextScope.yearId)
+        : undefined);
+    if (matchedSection?.yearNumber) {
+      const [first] = getDefaultSemesterPair(matchedSection.yearNumber);
+      setUploadSemester(String(first));
+    }
+  }
+
   async function handleSubmitPpt(e: React.FormEvent) {
     e.preventDefault();
+    if (
+      isFaculty &&
+      sections.length > 0 &&
+      (!submitScope.batchId || !submitScope.yearId || !submitScope.sectionId)
+    ) {
+      setError("Please select Batch, Year, and Section before submitting a PPT.");
+      return;
+    }
     if (!isFaculty && !sectionId) {
       setError("You must belong to an assigned section before submitting a PPT.");
       return;
@@ -276,6 +323,14 @@ export function PptManager({
             subjects.find((s) => s.id === created.subjectId)?.name ?? null,
           semesterNumber: created.semesterNumber ?? null,
           semesterLabel: formatSemesterLabel(created.semesterNumber),
+          batchId:
+            submitScope.batchId ||
+            sections.find((s) => s.id === created.sectionId)?.batchId ||
+            null,
+          yearId:
+            submitScope.yearId ||
+            sections.find((s) => s.id === created.sectionId)?.yearId ||
+            null,
           sectionId: created.sectionId,
           sectionLabel:
             sections.find((s) => s.id === created.sectionId)?.label ?? null,
@@ -298,6 +353,8 @@ export function PptManager({
       setDescription("");
       setUnitTag("");
       setTagsRaw("");
+      setSubmitScope(initialFormScope);
+      setSubjectId("");
       setFile(null);
       setShowSubmit(false);
       setMessage(`Submitted PPT "${created.title}".`);
@@ -539,7 +596,16 @@ export function PptManager({
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {isFaculty ? (
+              <AcademicScopeSelectors
+                mode="form"
+                sections={sections}
+                value={submitScope}
+                onChange={handleSubmitScopeChange}
+                required={sections.length > 0}
+                disabled={submitting}
+              />
+            ) : (
               <div>
                 <label className="block text-xs font-medium text-ink-muted">
                   Section
@@ -548,19 +614,16 @@ export function PptManager({
                   value={sectionId}
                   onChange={(e) => {
                     const nextSecId = e.target.value;
-                    setSectionId(nextSecId);
                     const sec = sections.find((s) => s.id === nextSecId);
-                    if (sec?.yearNumber) {
-                      const [first] = getDefaultSemesterPair(sec.yearNumber);
-                      setUploadSemester(String(first));
-                    }
+                    handleSubmitScopeChange({
+                      batchId: sec?.batchId ?? "",
+                      yearId: sec?.yearId ?? "",
+                      sectionId: nextSecId,
+                    });
                   }}
                   className="mt-1.5 w-full text-xs"
                 >
-                  {isFaculty && sections.length === 0 && (
-                    <option value="">Organization-wide</option>
-                  )}
-                  {!isFaculty && sections.length === 0 && (
+                  {sections.length === 0 && (
                     <option value="">No assigned section</option>
                   )}
                   {sections.map((s) => (
@@ -570,6 +633,9 @@ export function PptManager({
                   ))}
                 </StudioSelect>
               </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="block text-xs font-medium text-ink-muted">
                   Semester
@@ -784,25 +850,54 @@ export function PptManager({
           className="text-xs"
         >
           <option value="">All subjects</option>
-          {subjects.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
+          {subjects
+            .filter((s) => matchesAcademicScopeFilter(sections, s, scopeFilter))
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
         </StudioSelect>
 
-        <StudioSelect
-          value={sectionFilter}
-          onChange={(e) => setSectionFilter(e.target.value)}
-          className="text-xs"
-        >
-          <option value="">All sections</option>
-          {sections.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label}
-            </option>
-          ))}
-        </StudioSelect>
+        {isFaculty ? (
+          <AcademicScopeSelectors
+            mode="filter"
+            sections={sections}
+            value={scopeFilter}
+            onChange={(nextScope) => {
+              setScopeFilter(nextScope);
+              if (subjectFilter) {
+                const sub = subjects.find((s) => s.id === subjectFilter);
+                if (
+                  sub &&
+                  !matchesAcademicScopeFilter(sections, sub, nextScope)
+                ) {
+                  setSubjectFilter("");
+                }
+              }
+            }}
+          />
+        ) : (
+          sections.length > 1 && (
+            <StudioSelect
+              value={scopeFilter.sectionId}
+              onChange={(e) =>
+                setScopeFilter((prev) => ({
+                  ...prev,
+                  sectionId: e.target.value,
+                }))
+              }
+              className="text-xs"
+            >
+              <option value="">All sections</option>
+              {sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </StudioSelect>
+          )
+        )}
       </div>
 
       {filtered.length === 0 ? (

@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+import {
+  getBatchOptions,
+  getInitialFormAcademicScope,
+  getSectionOptions,
+  getYearOptions,
+  matchesAcademicScopeFilter,
+  updateCascadingAcademicScope,
+  type SectionHierarchyOption,
+} from "@/lib/academic-hierarchy";
+
+const SAMPLE_SECTIONS: SectionHierarchyOption[] = [
+  {
+    id: "sec-cse-2a",
+    name: "A",
+    label: "R25 → CSE → 2025-2029 → 2nd Year → A",
+    yearId: "yr-cse-2",
+    yearNumber: 2,
+    yearLabel: "2nd Year",
+    batchId: "batch-cse-2025",
+    batchName: "2025-2029",
+    departmentCode: "CSE",
+    regulationName: "R25",
+  },
+  {
+    id: "sec-cse-2b",
+    name: "B",
+    label: "R25 → CSE → 2025-2029 → 2nd Year → B",
+    yearId: "yr-cse-2",
+    yearNumber: 2,
+    yearLabel: "2nd Year",
+    batchId: "batch-cse-2025",
+    batchName: "2025-2029",
+    departmentCode: "CSE",
+    regulationName: "R25",
+  },
+  {
+    id: "sec-cse-1a",
+    name: "A",
+    label: "R25 → CSE → 2026-2030 → 1st Year → A",
+    yearId: "yr-cse-1",
+    yearNumber: 1,
+    yearLabel: "1st Year",
+    batchId: "batch-cse-2026",
+    batchName: "2026-2030",
+    departmentCode: "CSE",
+    regulationName: "R25",
+  },
+];
+
+describe("academic hierarchy helpers", () => {
+  it("extracts deduplicated batches, sorted years, and scoped sections", () => {
+    const batches = getBatchOptions(SAMPLE_SECTIONS);
+    expect(batches).toEqual([
+      { id: "batch-cse-2025", name: "2025-2029", label: "2025-2029 · CSE" },
+      { id: "batch-cse-2026", name: "2026-2030", label: "2026-2030 · CSE" },
+    ]);
+
+    expect(getYearOptions(SAMPLE_SECTIONS, "batch-cse-2025")).toEqual([
+      {
+        id: "yr-cse-2",
+        yearNumber: 2,
+        batchId: "batch-cse-2025",
+        shortLabel: "2nd Year",
+        label: "2nd Year",
+      },
+    ]);
+
+    expect(
+      getSectionOptions(SAMPLE_SECTIONS, "batch-cse-2025", "yr-cse-2")
+    ).toEqual([
+      {
+        id: "sec-cse-2a",
+        name: "A",
+        batchId: "batch-cse-2025",
+        yearId: "yr-cse-2",
+        yearNumber: 2,
+        label: "Section A",
+      },
+      {
+        id: "sec-cse-2b",
+        name: "B",
+        batchId: "batch-cse-2025",
+        yearId: "yr-cse-2",
+        yearNumber: 2,
+        label: "Section B",
+      },
+    ]);
+  });
+
+  it("forces faculty forms to start unselected while preselecting student section", () => {
+    expect(
+      getInitialFormAcademicScope(SAMPLE_SECTIONS, {
+        requireExplicitSelection: true,
+        defaultSectionId: "sec-cse-2a",
+      })
+    ).toEqual({ batchId: "", yearId: "", sectionId: "" });
+
+    expect(
+      getInitialFormAcademicScope(SAMPLE_SECTIONS, {
+        requireExplicitSelection: false,
+        defaultSectionId: "sec-cse-2b",
+      })
+    ).toEqual({
+      batchId: "batch-cse-2025",
+      yearId: "yr-cse-2",
+      sectionId: "sec-cse-2b",
+    });
+  });
+
+  it("handles cascading updates in form and filter modes", () => {
+    const afterBatchForm = updateCascadingAcademicScope(
+      SAMPLE_SECTIONS,
+      { batchId: "batch-cse-2025", yearId: "yr-cse-2", sectionId: "sec-cse-2a" },
+      "batchId",
+      "batch-cse-2026",
+      "form"
+    );
+    expect(afterBatchForm).toEqual({
+      batchId: "batch-cse-2026",
+      yearId: "",
+      sectionId: "",
+    });
+
+    const afterSectionFilter = updateCascadingAcademicScope(
+      SAMPLE_SECTIONS,
+      { batchId: "", yearId: "", sectionId: "" },
+      "sectionId",
+      "sec-cse-2b",
+      "filter"
+    );
+    expect(afterSectionFilter).toEqual({
+      batchId: "batch-cse-2025",
+      yearId: "yr-cse-2",
+      sectionId: "sec-cse-2b",
+    });
+  });
+
+  it("filters resources accurately by batch, year, and section", () => {
+    const pptIn2A = { sectionId: "sec-cse-2a" };
+    const pptIn1A = { sectionId: "sec-cse-1a" };
+
+    expect(
+      matchesAcademicScopeFilter(SAMPLE_SECTIONS, pptIn2A, {
+        batchId: "batch-cse-2025",
+        yearId: "",
+        sectionId: "",
+      })
+    ).toBe(true);
+    expect(
+      matchesAcademicScopeFilter(SAMPLE_SECTIONS, pptIn1A, {
+        batchId: "batch-cse-2025",
+        yearId: "",
+        sectionId: "",
+      })
+    ).toBe(false);
+    expect(
+      matchesAcademicScopeFilter(SAMPLE_SECTIONS, pptIn2A, {
+        batchId: "batch-cse-2025",
+        yearId: "yr-cse-2",
+        sectionId: "sec-cse-2b",
+      })
+    ).toBe(false);
+  });
+});

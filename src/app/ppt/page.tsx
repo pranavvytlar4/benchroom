@@ -155,6 +155,8 @@ async function PptView() {
             semesterNumber: i.semesterNumber,
             semesterLabel:
               i.semester?.label ?? formatSemesterLabel(i.semesterNumber),
+            batchId: i.section?.year.batchId ?? i.batchId ?? null,
+            yearId: i.section?.yearId ?? i.yearId ?? null,
             sectionId: i.sectionId,
             sectionLabel: i.section
               ? `${i.section.year.batch.department.regulation.name} → ${i.section.year.batch.department.code} → ${i.section.year.batch.name} → ${i.section.year.label} → ${i.section.name}`
@@ -200,8 +202,15 @@ async function PptView() {
             initialItems={mappedItems}
             sections={sections.map((s) => ({
               id: s.id,
+              name: s.name,
               label: s.label,
+              yearId: s.yearId,
               yearNumber: s.yearNumber,
+              yearLabel: s.yearLabel,
+              batchId: s.batchId,
+              batchName: s.batchName,
+              departmentCode: s.departmentCode,
+              regulationName: s.regulationName,
             }))}
             subjects={subjects}
             canSubmit={canSubmit}

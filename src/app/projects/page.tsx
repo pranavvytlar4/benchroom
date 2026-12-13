@@ -195,6 +195,8 @@ async function ProjectsView() {
             canEdit,
             canReport,
             canDelete,
+            batchId: p.section.year.batchId,
+            yearId: p.section.yearId,
             sectionId: p.sectionId,
             sectionLabel: `${p.section.year.batch.department.regulation.name} → ${p.section.year.batch.department.code} → ${p.section.year.batch.name} → ${p.section.year.label} → ${p.section.name}`,
             subjectId: p.subject?.id ?? null,
@@ -224,7 +226,18 @@ async function ProjectsView() {
           <ProjectsManager
             organizationId={orgId}
             initialProjects={mappedProjects}
-            sections={sections.map((s) => ({ id: s.id, label: s.label }))}
+            sections={sections.map((s) => ({
+              id: s.id,
+              name: s.name,
+              label: s.label,
+              yearId: s.yearId,
+              yearNumber: s.yearNumber,
+              yearLabel: s.yearLabel,
+              batchId: s.batchId,
+              batchName: s.batchName,
+              departmentCode: s.departmentCode,
+              regulationName: s.regulationName,
+            }))}
             subjects={subjects}
             mentors={mentors.map((m) => m.user)}
             defaultSectionId={activeMembership.section?.id}
