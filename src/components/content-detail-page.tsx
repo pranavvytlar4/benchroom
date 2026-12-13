@@ -4,10 +4,11 @@ import { WorkspaceShell } from "@/components/workspace-shell";
 import {
   canDownloadContentRecord,
   canReportSubmissionRecord,
+  isFacultyOrStaffRole,
   type MembershipAuthority,
 } from "@/lib/rbac";
 import {
-  canAccessScopedResource,
+  canMemberAccessContentItem,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -72,6 +73,10 @@ export async function ContentDetailPageShell({
         if (!item) notFound();
 
         const scope = scopeProfileFromActiveMembership(activeMembership);
+        const isFaculty = isFacultyOrStaffRole(
+          activeMembership.role.name,
+          permissions
+        );
         const targetHierarchy = {
           organizationId: item.organizationId,
           regulationId: item.regulationId,
@@ -82,8 +87,13 @@ export async function ContentDetailPageShell({
         };
 
         if (
-          item.uploaderId !== user.id &&
-          !canAccessScopedResource(scope, targetHierarchy)
+          !canMemberAccessContentItem({
+            scope,
+            target: targetHierarchy,
+            userId: user.id,
+            uploaderId: item.uploaderId,
+            isFacultyOrStaff: isFaculty,
+          })
         ) {
           notFound();
         }
@@ -92,8 +102,8 @@ export async function ContentDetailPageShell({
         const canMod = permissions.includes("DELETE_OTHERS_CONTENT");
         const memberAuthority: MembershipAuthority = {
           organizationId: orgId,
-          scopeType: activeMembership.scopeType,
-          scopeId: activeMembership.scopeId,
+          scopeType: scope.scopeType,
+          scopeId: scope.scopeId,
           extraSectionIds: activeMembership.memberSections.map(
             (ms) => ms.section.id
           ),
@@ -139,6 +149,7 @@ export async function ContentDetailPageShell({
               uploaderName: item.uploader.name,
               uploaderUsername: item.uploader.username,
               uploaderRollNumber: item.uploader.memberships[0]?.rollNumber ?? null,
+              sectionId: item.sectionId,
               subjectId: item.subjectId,
               subjectName: item.subject?.name ?? null,
               semesterLabel:
@@ -166,6 +177,7 @@ export async function ContentDetailPageShell({
               })),
             }}
             isOwner={isOwner}
+            isFaculty={isFaculty}
             canEdit={isOwner || canMod}
             canDownload={canDownload}
             canReport={canReport}

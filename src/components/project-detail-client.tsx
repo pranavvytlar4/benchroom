@@ -104,6 +104,7 @@ interface ProjectDetailClientProps {
   initialComments: ReviewCommentRow[];
   initialReports: SubmissionReportItem[];
   canEdit: boolean;
+  isFaculty?: boolean;
   canReview: boolean;
   canReport: boolean;
   canChangeTeamLimit: boolean;
@@ -121,6 +122,7 @@ export function ProjectDetailClient({
   initialComments,
   initialReports,
   canEdit,
+  isFaculty = false,
   canReview,
   canReport,
   canChangeTeamLimit,
@@ -225,7 +227,12 @@ export function ProjectDetailClient({
             .filter(Boolean),
           githubUrl: editGithubUrl.trim() || null,
           demoUrl: editDemoUrl.trim() || null,
-          visibility: editVisibility,
+          visibility:
+            !isFaculty &&
+            (editVisibility === "DEPARTMENT" ||
+              editVisibility === "ORGANIZATION")
+              ? "SECTION"
+              : editVisibility,
           ...(uploadedProject
             ? {
                 projectFileUrl: uploadedProject.url,
@@ -701,7 +708,13 @@ export function ProjectDetailClient({
                 Visibility
               </label>
               <StudioSelect
-                value={editVisibility}
+                value={
+                  !isFaculty &&
+                  (editVisibility === "DEPARTMENT" ||
+                    editVisibility === "ORGANIZATION")
+                    ? "SECTION"
+                    : editVisibility
+                }
                 onChange={(e) =>
                   setEditVisibility(
                     e.target.value as
@@ -714,8 +727,12 @@ export function ProjectDetailClient({
                 className="mt-1 w-full text-xs"
               >
                 <option value="SECTION">Section</option>
-                <option value="DEPARTMENT">Department</option>
-                <option value="ORGANIZATION">Organization</option>
+                {isFaculty && (
+                  <>
+                    <option value="DEPARTMENT">Department</option>
+                    <option value="ORGANIZATION">Organization</option>
+                  </>
+                )}
                 <option value="TEAM_ONLY">Team only</option>
               </StudioSelect>
             </div>

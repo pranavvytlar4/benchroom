@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { canSubmitPptRecord, hasScopedPermission } from "@/lib/rbac";
+import {
+  canSubmitPptRecord,
+  hasScopedPermission,
+  isFacultyOrStaffRole,
+} from "@/lib/rbac";
 import { validateContentUpload } from "@/lib/upload-rules";
 import { parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
@@ -57,6 +61,16 @@ export async function POST(
       body.nodeId
     );
     const memberCtx = await requireOrgMember(user.id, orgId);
+    const isFaculty = isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
+    if (!isFaculty && (body.nodeLevel !== "SECTION" || !hierarchy.sectionId)) {
+      throw new AppError(
+        403,
+        "Students can only upload files within their assigned section."
+      );
+    }
     const allowed =
       body.contentType === "PPT" ||
       body.contentType === "PROJECT_FILE" ||

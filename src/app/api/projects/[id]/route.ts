@@ -4,9 +4,10 @@ import {
   canDeleteProjectRecord,
   canEditProjectRecord,
   hasScopedPermission,
+  isFacultyOrStaffRole,
 } from "@/lib/rbac";
 import {
-  canAccessScopedResource,
+  canMemberAccessProjectRecord,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import {
@@ -146,14 +147,18 @@ export async function GET(
       });
 
     if (
-      !isTeamMember &&
-      !canAccessScopedResource(scope, {
-        organizationId: project.organizationId,
-        regulationId: project.section.year.batch.department.regulation.id,
-        departmentId: project.section.year.batch.department.id,
-        batchId: project.section.year.batch.id,
-        yearId: project.section.year.id,
-        sectionId: project.sectionId,
+      !canMemberAccessProjectRecord({
+        scope,
+        target: {
+          organizationId: project.organizationId,
+          regulationId: project.section.year.batch.department.regulation.id,
+          departmentId: project.section.year.batch.department.id,
+          batchId: project.section.year.batch.id,
+          yearId: project.section.year.id,
+          sectionId: project.sectionId,
+        },
+        isTeamMember,
+        isFacultyOrMentor: isStaff,
       })
     ) {
       throw new AppError(403, "This project belongs to another section.");
@@ -199,6 +204,7 @@ export async function PATCH(
     if (!project) throw new AppError(404, "Project not found.");
 
     const memberCtx = await requireOrgMember(user.id, project.organizationId);
+    const scope = scopeProfileFromMemberCtx(memberCtx);
     const body = updateProjectSchema.parse(await request.json());
 
     const isTeamMember = canEditProjectRecord({
@@ -211,10 +217,35 @@ export async function PATCH(
       "SECTION",
       project.sectionId
     );
+    const isFacultyOrStaff = isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
     const isFacultyOrHod =
       project.mentorId === user.id ||
       hasScopedPermission(memberCtx.authority, "MANAGE_STRUCTURE", hierarchy) ||
       hasScopedPermission(memberCtx.authority, "APPROVE_CONTENT", hierarchy);
+
+    if (
+      !canMemberAccessProjectRecord({
+        scope,
+        target: hierarchy,
+        isTeamMember,
+        isFacultyOrMentor: project.mentorId === user.id || isFacultyOrStaff,
+      })
+    ) {
+      throw new AppError(403, "This project belongs to another section.");
+    }
+
+    if (
+      !isFacultyOrStaff &&
+      (body.visibility === "DEPARTMENT" || body.visibility === "ORGANIZATION")
+    ) {
+      throw new AppError(
+        403,
+        "Students can only set project visibility to Section or Team only."
+      );
+    }
 
     if (body.maxTeamSize !== undefined && !isFacultyOrHod) {
       throw new AppError(
@@ -385,11 +416,32 @@ export async function DELETE(
     if (!project) throw new AppError(404, "Project not found.");
 
     const memberCtx = await requireOrgMember(user.id, project.organizationId);
+    const scope = scopeProfileFromMemberCtx(memberCtx);
     const hierarchy = await resolveNodeHierarchy(
       project.organizationId,
       "SECTION",
       project.sectionId
     );
+    const isTeamMember =
+      project.createdById === user.id ||
+      project.members.some((m) => m.userId === user.id);
+    const isFacultyOrMentor =
+      project.mentorId === user.id ||
+      isFacultyOrStaffRole(
+        memberCtx.roleName,
+        memberCtx.authority.permissions
+      );
+
+    if (
+      !canMemberAccessProjectRecord({
+        scope,
+        target: hierarchy,
+        isTeamMember,
+        isFacultyOrMentor,
+      })
+    ) {
+      throw new AppError(403, "This project belongs to another section.");
+    }
 
     const canDelete = canDeleteProjectRecord({
       userId: user.id,

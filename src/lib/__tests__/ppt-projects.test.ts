@@ -8,6 +8,9 @@ import {
   canSubmitPptRecord,
   DEFAULT_ROLES,
   isFacultyOrStaffRole,
+  isSectionRestrictedStudentRole,
+  resolveEffectiveMemberScope,
+  scopeCoversTarget,
 } from "@/lib/rbac";
 import {
   getGithubZipDownloadUrl,
@@ -260,5 +263,55 @@ describe("PPT and Project RBAC, upload validation, and PPTX preview", () => {
         notes: null,
       },
     ]);
+  });
+
+  it("clamps student role scopes to SECTION and evaluates extraSectionIds when primary scopeId is null", () => {
+    expect(isSectionRestrictedStudentRole("Student")).toBe(true);
+    expect(isSectionRestrictedStudentRole("CR")).toBe(true);
+    expect(isSectionRestrictedStudentRole("Faculty")).toBe(false);
+    expect(isSectionRestrictedStudentRole("Admin")).toBe(false);
+
+    expect(
+      resolveEffectiveMemberScope({
+        roleName: "Student",
+        scopeType: "ORG",
+        scopeId: "org_1",
+        sectionId: "sec_a",
+      })
+    ).toEqual({
+      scopeType: "SECTION",
+      scopeId: "sec_a",
+    });
+
+    expect(
+      resolveEffectiveMemberScope({
+        roleName: "CR",
+        scopeType: "DEPARTMENT",
+        scopeId: "dept_1",
+        sectionId: null,
+      })
+    ).toEqual({
+      scopeType: "SECTION",
+      scopeId: null,
+    });
+
+    const multiExtraAuthority = {
+      organizationId: "org_1",
+      scopeType: "SECTION" as const,
+      scopeId: null,
+      extraSectionIds: ["sec_b"],
+    };
+    expect(
+      scopeCoversTarget(multiExtraAuthority, {
+        organizationId: "org_1",
+        sectionId: "sec_b",
+      })
+    ).toBe(true);
+    expect(
+      scopeCoversTarget(multiExtraAuthority, {
+        organizationId: "org_1",
+        sectionId: "sec_a",
+      })
+    ).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import {
   hasScopedPermission,
+  resolveEffectiveMemberScope,
   type MembershipAuthority,
   type PermissionKey,
   type ScopeHierarchy,
@@ -64,6 +65,13 @@ export async function requireOrgMember(
     throw new AppError(403, "You are not an active member of this organization.");
   }
 
+  const effective = resolveEffectiveMemberScope({
+    roleName: membership.role.name,
+    scopeType: membership.scopeType,
+    scopeId: membership.scopeId,
+    sectionId: membership.sectionId,
+  });
+
   return {
     userId,
     email: membership.user.email,
@@ -76,8 +84,8 @@ export async function requireOrgMember(
     sectionId: membership.sectionId,
     authority: {
       organizationId,
-      scopeType: membership.scopeType,
-      scopeId: membership.scopeId,
+      scopeType: effective.scopeType,
+      scopeId: effective.scopeId,
       extraSectionIds: membership.memberSections.map((ms) => ms.sectionId),
       permissions: membership.role.permissions.map((p) => p.permissionKey),
     },

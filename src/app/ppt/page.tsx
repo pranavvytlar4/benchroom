@@ -30,8 +30,8 @@ async function PptView() {
 
         const memberAuthority: MembershipAuthority = {
           organizationId: orgId,
-          scopeType: activeMembership.scopeType,
-          scopeId: activeMembership.scopeId,
+          scopeType: scope.scopeType,
+          scopeId: scope.scopeId,
           extraSectionIds: activeMembership.memberSections.map(
             (ms) => ms.section.id
           ),
@@ -42,12 +42,14 @@ async function PptView() {
           prisma.contentItem.findMany({
             where: {
               AND: [
-                {
-                  OR: [
-                    buildHierarchicalResourceWhere(scope),
-                    { organizationId: orgId, uploaderId: user.id },
-                  ],
-                },
+                isFaculty
+                  ? {
+                      OR: [
+                        buildHierarchicalResourceWhere(scope),
+                        { organizationId: orgId, uploaderId: user.id },
+                      ],
+                    }
+                  : buildHierarchicalResourceWhere(scope),
                 { type: "PPT", archivedAt: null },
               ],
             },
@@ -120,7 +122,8 @@ async function PptView() {
                   sectionId: sec.id,
                 })
               )
-            : canSubmitPptRecord(memberAuthority, { organizationId: orgId });
+            : isFaculty &&
+              canSubmitPptRecord(memberAuthority, { organizationId: orgId });
 
         const mappedItems: PptCardItem[] = items.map((i) => {
           const targetHierarchy = {

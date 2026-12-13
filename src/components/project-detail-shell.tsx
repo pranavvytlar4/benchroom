@@ -9,7 +9,7 @@ import {
   type MembershipAuthority,
 } from "@/lib/rbac";
 import {
-  canAccessScopedResource,
+  canMemberAccessProjectRecord,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getGithubZipDownloadUrl } from "@/lib/upload-rules";
@@ -111,7 +111,14 @@ export async function ProjectDetailShell({
           project.mentorId === user.id ||
           isFacultyOrStaffRole(activeMembership.role.name, permissions);
 
-        if (!isTeamMember && !canAccessScopedResource(scope, targetHierarchy)) {
+        if (
+          !canMemberAccessProjectRecord({
+            scope,
+            target: targetHierarchy,
+            isTeamMember,
+            isFacultyOrMentor: isStaff,
+          })
+        ) {
           notFound();
         }
 
@@ -121,8 +128,8 @@ export async function ProjectDetailShell({
 
         const memberAuthority: MembershipAuthority = {
           organizationId: orgId,
-          scopeType: activeMembership.scopeType,
-          scopeId: activeMembership.scopeId,
+          scopeType: scope.scopeType,
+          scopeId: scope.scopeId,
           extraSectionIds: activeMembership.memberSections.map(
             (ms) => ms.section.id
           ),
@@ -224,6 +231,7 @@ export async function ProjectDetailShell({
               resolvedBy: r.resolvedBy,
             }))}
             canEdit={canEdit}
+            isFaculty={isStaff}
             canReview={canReport}
             canReport={canReport}
             canChangeTeamLimit={canReport}

@@ -1,5 +1,8 @@
 import { getPrisma } from "@/lib/prisma";
-import { isPlatformOwnerEmail } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isSectionRestrictedStudentRole,
+} from "@/lib/rbac";
 import { normalizeDisplayName } from "@/lib/validators";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -132,10 +135,16 @@ export async function ensureUserProvisioned(
           ? {}
           : { role: { name: { not: "Owner" } } }),
       },
+      include: {
+        role: { select: { name: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
 
     if (pendingInvite) {
+      const isStudentRole = isSectionRestrictedStudentRole(
+        pendingInvite.role.name
+      );
       let validSectionId: string | null = null;
       if (pendingInvite.scopeType === "SECTION" && pendingInvite.scopeId) {
         const sec = await tx.section.findFirst({
@@ -163,8 +172,14 @@ export async function ensureUserProvisioned(
         }
       }
 
-      // If the invite targeted a section that was deleted/archived, skip auto-join unless ORG/dept/year scoped.
-      if (pendingInvite.scopeType !== "SECTION" || validSectionId) {
+      // If the invite targeted a section that was deleted/archived (or is a student invite without a section), skip auto-join.
+      if ((!isStudentRole && pendingInvite.scopeType !== "SECTION") || validSectionId) {
+        const effectiveScopeType = isStudentRole
+          ? "SECTION"
+          : pendingInvite.scopeType;
+        const effectiveScopeId = isStudentRole
+          ? validSectionId
+          : pendingInvite.scopeId;
         const membership = await tx.membership.upsert({
           where: {
             userId_organizationId: {
@@ -174,8 +189,8 @@ export async function ensureUserProvisioned(
           },
           update: {
             roleId: pendingInvite.roleId,
-            scopeType: pendingInvite.scopeType,
-            scopeId: pendingInvite.scopeId,
+            scopeType: effectiveScopeType,
+            scopeId: effectiveScopeId,
             sectionId: validSectionId,
             status: "ACTIVE",
           },
@@ -183,8 +198,8 @@ export async function ensureUserProvisioned(
             userId: user.id,
             organizationId: pendingInvite.organizationId,
             roleId: pendingInvite.roleId,
-            scopeType: pendingInvite.scopeType,
-            scopeId: pendingInvite.scopeId,
+            scopeType: effectiveScopeType,
+            scopeId: effectiveScopeId,
             sectionId: validSectionId,
             status: "ACTIVE",
           },

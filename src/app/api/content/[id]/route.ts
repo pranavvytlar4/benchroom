@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasScopedPermission } from "@/lib/rbac";
+import { hasScopedPermission, isFacultyOrStaffRole } from "@/lib/rbac";
 import {
-  canAccessScopedResource,
+  canMemberAccessContentItem,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { validateContentUpload } from "@/lib/upload-rules";
@@ -97,15 +97,24 @@ export async function GET(
 
     const memberCtx = await requireOrgMember(user.id, item.organizationId);
     const scope = scopeProfileFromMemberCtx(memberCtx);
+    const isFaculty = isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
     if (
-      item.uploaderId !== user.id &&
-      !canAccessScopedResource(scope, {
-        organizationId: item.organizationId,
-        regulationId: item.regulationId,
-        departmentId: item.departmentId,
-        batchId: item.batchId,
-        yearId: item.yearId,
-        sectionId: item.sectionId,
+      !canMemberAccessContentItem({
+        scope,
+        target: {
+          organizationId: item.organizationId,
+          regulationId: item.regulationId,
+          departmentId: item.departmentId,
+          batchId: item.batchId,
+          yearId: item.yearId,
+          sectionId: item.sectionId,
+        },
+        userId: user.id,
+        uploaderId: item.uploaderId,
+        isFacultyOrStaff: isFaculty,
       })
     ) {
       throw new AppError(403, "This content belongs to another section.");
@@ -141,6 +150,11 @@ export async function PATCH(
     if (!item) throw new AppError(404, "Content item not found.");
 
     const memberCtx = await requireOrgMember(user.id, item.organizationId);
+    const scope = scopeProfileFromMemberCtx(memberCtx);
+    const isFaculty = isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
     const body = updateContentSchema.parse(await request.json());
 
     const targetHierarchy = {
@@ -151,6 +165,25 @@ export async function PATCH(
       yearId: item.yearId,
       sectionId: item.sectionId,
     };
+
+    if (
+      !canMemberAccessContentItem({
+        scope,
+        target: targetHierarchy,
+        userId: user.id,
+        uploaderId: item.uploaderId,
+        isFacultyOrStaff: isFaculty,
+      })
+    ) {
+      throw new AppError(403, "This content belongs to another section.");
+    }
+
+    if (!isFaculty && body.visibility !== undefined && body.visibility !== "SECTION") {
+      throw new AppError(
+        403,
+        "Students can only set content visibility to Section."
+      );
+    }
 
     if (body.approved !== undefined) {
       if (
@@ -311,16 +344,34 @@ export async function DELETE(
     if (!item) throw new AppError(404, "Content item not found.");
 
     const memberCtx = await requireOrgMember(user.id, item.organizationId);
+    const scope = scopeProfileFromMemberCtx(memberCtx);
+    const isFaculty = isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
+    const targetHierarchy = {
+      organizationId: item.organizationId,
+      regulationId: item.regulationId,
+      departmentId: item.departmentId,
+      batchId: item.batchId,
+      yearId: item.yearId,
+      sectionId: item.sectionId,
+    };
+    const inAllowedScope = canMemberAccessContentItem({
+      scope,
+      target: targetHierarchy,
+      userId: user.id,
+      uploaderId: item.uploaderId,
+      isFacultyOrStaff: isFaculty,
+    });
     const canDelete =
-      item.uploaderId === user.id ||
-      hasScopedPermission(memberCtx.authority, "DELETE_OTHERS_CONTENT", {
-        organizationId: item.organizationId,
-        regulationId: item.regulationId,
-        departmentId: item.departmentId,
-        batchId: item.batchId,
-        yearId: item.yearId,
-        sectionId: item.sectionId,
-      });
+      inAllowedScope &&
+      (item.uploaderId === user.id ||
+        hasScopedPermission(
+          memberCtx.authority,
+          "DELETE_OTHERS_CONTENT",
+          targetHierarchy
+        ));
 
     if (!canDelete) {
       throw new AppError(403, "You do not have permission to delete this item.");

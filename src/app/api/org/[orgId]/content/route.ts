@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { canSubmitPptRecord, hasScopedPermission } from "@/lib/rbac";
+import {
+  canSubmitPptRecord,
+  hasScopedPermission,
+  isFacultyOrStaffRole,
+} from "@/lib/rbac";
 import {
   buildHierarchicalResourceWhere,
   scopeProfileFromMemberCtx,
@@ -170,6 +174,23 @@ export async function POST(
       body.nodeId
     );
     const memberCtx = await requireOrgMember(user.id, orgId);
+    const isFaculty = isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
+    if (!isFaculty && (body.nodeLevel !== "SECTION" || !hierarchy.sectionId)) {
+      throw new AppError(
+        403,
+        "Students can only submit content to their assigned section."
+      );
+    }
+    if (!isFaculty && body.visibility !== "SECTION") {
+      throw new AppError(
+        403,
+        "Students can only publish items with Section visibility."
+      );
+    }
+
     const canUpload =
       body.type === "PPT"
         ? canSubmitPptRecord(memberCtx.authority, hierarchy)
@@ -184,6 +205,23 @@ export async function POST(
     }
 
     const prisma = getPrisma();
+    if (body.subjectId && hierarchy.sectionId) {
+      const validSubject = await prisma.subject.findFirst({
+        where: {
+          id: body.subjectId,
+          organizationId: orgId,
+          sectionId: hierarchy.sectionId,
+          archivedAt: null,
+        },
+        select: { id: true },
+      });
+      if (!validSubject) {
+        throw new AppError(
+          400,
+          "Selected subject does not belong to the chosen section."
+        );
+      }
+    }
     const org = await prisma.organization.findUniqueOrThrow({
       where: { id: orgId },
       select: { settings: true },

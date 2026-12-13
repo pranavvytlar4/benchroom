@@ -55,6 +55,7 @@ interface ContentDetailViewProps {
     uploaderName: string;
     uploaderUsername: string | null;
     uploaderRollNumber?: string | null;
+    sectionId: string | null;
     subjectId: string | null;
     subjectName: string | null;
     semesterLabel?: string | null;
@@ -63,6 +64,7 @@ interface ContentDetailViewProps {
     reports: SubmissionReportItem[];
   };
   isOwner: boolean;
+  isFaculty?: boolean;
   canEdit: boolean;
   canDownload: boolean;
   canReport: boolean;
@@ -76,6 +78,7 @@ export function ContentDetailView({
   organizationId,
   item,
   isOwner,
+  isFaculty = false,
   canEdit,
   canDownload,
   canReport,
@@ -129,7 +132,7 @@ export function ContentDetailView({
           title,
           description,
           unitTag,
-          visibility,
+          visibility: isFaculty ? visibility : "SECTION",
           allowDownload,
         }),
       });
@@ -157,8 +160,8 @@ export function ContentDetailView({
         organizationId,
         contentType: item.type,
         file,
-        nodeLevel: "ORG",
-        nodeId: organizationId,
+        nodeLevel: item.sectionId ? "SECTION" : "ORG",
+        nodeId: item.sectionId || organizationId,
       });
 
       const patchRes = await fetch(`/api/content/${item.id}`, {
@@ -379,17 +382,22 @@ export function ContentDetailView({
                 Visibility
               </label>
               <StudioSelect
-                value={visibility}
+                value={isFaculty ? visibility : "SECTION"}
                 onChange={(e) =>
                   setVisibility(
                     e.target.value as "SECTION" | "DEPARTMENT" | "ORGANIZATION"
                   )
                 }
+                disabled={!isFaculty}
                 className="mt-1 w-full text-xs"
               >
-                <option value="SECTION">Section</option>
-                <option value="DEPARTMENT">Department</option>
-                <option value="ORGANIZATION">Organization</option>
+                <option value="SECTION">Section only</option>
+                {isFaculty && (
+                  <>
+                    <option value="DEPARTMENT">Department</option>
+                    <option value="ORGANIZATION">Organization</option>
+                  </>
+                )}
               </StudioSelect>
             </div>
           </div>

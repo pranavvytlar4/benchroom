@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
-import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isSectionRestrictedStudentRole,
+  OWNER_EMAIL,
+} from "@/lib/rbac";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
@@ -55,6 +59,7 @@ export async function PATCH(
 
     const body = updateMemberSchema.parse(await request.json());
 
+    let nextRoleName = target.role.name;
     if (body.roleId) {
       const roleExists = await prisma.role.findFirst({
         where: { id: body.roleId, organizationId: orgId },
@@ -69,15 +74,52 @@ export async function PATCH(
           `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
         );
       }
+      nextRoleName = roleExists.name;
     }
+
+    const nextIsStudent = isSectionRestrictedStudentRole(nextRoleName);
+    const nextSectionId =
+      body.sectionId !== undefined ? body.sectionId : target.sectionId;
+
+    if (nextSectionId) {
+      const sectionHierarchy = await resolveNodeHierarchy(
+        orgId,
+        "SECTION",
+        nextSectionId
+      );
+      if (!sectionHierarchy.sectionId) {
+        throw new AppError(404, "Selected section not found in this organization.");
+      }
+    }
+
+    if (nextIsStudent) {
+      if (body.scopeType && body.scopeType !== "SECTION") {
+        throw new AppError(
+          400,
+          "Student and CR memberships must remain scoped to a specific Section."
+        );
+      }
+      const nextExtraCount = body.extraSectionIds?.length ?? 0;
+      if (!nextSectionId && nextExtraCount === 0) {
+        throw new AppError(
+          400,
+          "Student and CR memberships must be assigned to at least one Section."
+        );
+      }
+    }
+
+    const nextScopeType = nextIsStudent ? "SECTION" : body.scopeType;
+    const nextScopeId = nextIsStudent
+      ? (nextSectionId ?? body.extraSectionIds?.[0] ?? null)
+      : body.scopeId;
 
     const updated = await prisma.$transaction(async (tx) => {
       const row = await tx.membership.update({
         where: { id: target.id },
         data: {
           ...(body.roleId ? { roleId: body.roleId } : {}),
-          ...(body.scopeType ? { scopeType: body.scopeType } : {}),
-          ...(body.scopeId !== undefined ? { scopeId: body.scopeId } : {}),
+          ...(nextScopeType ? { scopeType: nextScopeType } : {}),
+          ...(nextScopeId !== undefined ? { scopeId: nextScopeId } : {}),
           ...(body.sectionId !== undefined ? { sectionId: body.sectionId } : {}),
           ...(body.status ? { status: body.status } : {}),
         },

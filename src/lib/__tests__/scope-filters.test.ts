@@ -5,8 +5,12 @@ import {
   buildSectionNodeWhere,
   buildSectionResourceWhere,
   canAccessScopedResource,
+  canMemberAccessContentItem,
+  canMemberAccessProjectRecord,
   getAllowedSectionIds,
   pruneStructureTreeForScope,
+  scopeProfileFromActiveMembership,
+  scopeProfileFromMemberCtx,
   type MemberScopeProfile,
 } from "@/lib/scope-filters";
 
@@ -272,5 +276,137 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
     ]);
 
     expect(pruneStructureTreeForScope(tree, orgAdmin)).toEqual(tree);
+  });
+
+  it("clamps Student and CR memberships strictly to assigned section(s) even when membership metadata says ORG or DEPARTMENT", () => {
+    const legacyStudent = scopeProfileFromActiveMembership({
+      scopeType: "ORG",
+      scopeId: "org-1",
+      organization: { id: "org-1" },
+      role: { name: "Student" },
+      section: { id: "sec-csm-a" },
+      memberSections: [],
+    });
+
+    expect(legacyStudent.scopeType).toBe("SECTION");
+    expect(legacyStudent.scopeId).toBe("sec-csm-a");
+    expect(getAllowedSectionIds(legacyStudent)).toEqual(["sec-csm-a"]);
+    expect(
+      canAccessScopedResource(legacyStudent, {
+        organizationId: "org-1",
+        sectionId: "sec-csm-a",
+      })
+    ).toBe(true);
+    expect(
+      canAccessScopedResource(legacyStudent, {
+        organizationId: "org-1",
+        sectionId: "sec-csm-b",
+      })
+    ).toBe(false);
+    expect(
+      canAccessScopedResource(legacyStudent, {
+        organizationId: "org-1",
+        sectionId: null,
+      })
+    ).toBe(false);
+    expect(buildHierarchicalResourceWhere(legacyStudent)).toEqual({
+      organizationId: "org-1",
+      sectionId: { in: ["sec-csm-a"] },
+    });
+    expect(buildSectionResourceWhere(legacyStudent)).toEqual({
+      organizationId: "org-1",
+      sectionId: { in: ["sec-csm-a"] },
+    });
+
+    const unassignedCr = scopeProfileFromMemberCtx({
+      organizationId: "org-1",
+      sectionId: null,
+      roleName: "CR",
+      authority: {
+        scopeType: "DEPARTMENT",
+        scopeId: "dept-csm",
+        extraSectionIds: [],
+      },
+    });
+    expect(unassignedCr.scopeType).toBe("SECTION");
+    expect(unassignedCr.scopeId).toBeNull();
+    expect(getAllowedSectionIds(unassignedCr)).toEqual([]);
+    expect(
+      canAccessScopedResource(unassignedCr, {
+        organizationId: "org-1",
+        sectionId: "sec-csm-a",
+      })
+    ).toBe(false);
+    expect(
+      canAccessScopedResource(unassignedCr, {
+        organizationId: "org-1",
+        sectionId: null,
+      })
+    ).toBe(false);
+
+    const faculty = scopeProfileFromActiveMembership({
+      scopeType: "ORG",
+      scopeId: "org-1",
+      organization: { id: "org-1" },
+      role: { name: "Faculty" },
+      section: null,
+      memberSections: [],
+    });
+    expect(faculty.scopeType).toBe("ORG");
+    expect(
+      canAccessScopedResource(faculty, {
+        organizationId: "org-1",
+        sectionId: "sec-csm-b",
+      })
+    ).toBe(true);
+  });
+
+  it("denies students access to out-of-section items/projects even if they previously uploaded or joined them", () => {
+    const secBStudent = scopeProfileFromActiveMembership({
+      scopeType: "SECTION",
+      scopeId: "sec-csm-b",
+      organization: { id: "org-1" },
+      role: { name: "Student" },
+      section: { id: "sec-csm-b" },
+      memberSections: [],
+    });
+
+    expect(
+      canMemberAccessContentItem({
+        scope: secBStudent,
+        target: { organizationId: "org-1", sectionId: "sec-csm-a" },
+        userId: "user-1",
+        uploaderId: "user-1",
+        isFacultyOrStaff: false,
+      })
+    ).toBe(false);
+
+    expect(
+      canMemberAccessContentItem({
+        scope: secBStudent,
+        target: { organizationId: "org-1", sectionId: "sec-csm-b" },
+        userId: "user-1",
+        uploaderId: "user-2",
+        isFacultyOrStaff: false,
+      })
+    ).toBe(true);
+
+    expect(
+      canMemberAccessProjectRecord({
+        scope: secBStudent,
+        target: { organizationId: "org-1", sectionId: "sec-csm-a" },
+        isTeamMember: true,
+        isFacultyOrMentor: false,
+      })
+    ).toBe(false);
+
+    expect(
+      canMemberAccessProjectRecord({
+        scope: secBStudent,
+        target: { organizationId: "org-1", sectionId: "sec-csm-b" },
+        isTeamMember: true,
+        isFacultyOrMentor: false,
+      })
+    ).toBe(true);
   });
 });

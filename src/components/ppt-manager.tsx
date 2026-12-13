@@ -212,6 +212,10 @@ export function PptManager({
 
   async function handleSubmitPpt(e: React.FormEvent) {
     e.preventDefault();
+    if (!isFaculty && !sectionId) {
+      setError("You must belong to an assigned section before submitting a PPT.");
+      return;
+    }
     if (!file) {
       setError("Please attach a PPT, PPTX, or PDF file.");
       return;
@@ -222,6 +226,7 @@ export function PptManager({
 
     try {
       const uploaded = await uploadFileViaPresign(file, sectionId);
+      const effectiveVisibility = isFaculty ? visibility : "SECTION";
       const createRes = await fetch(`/api/org/${organizationId}/content`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -230,7 +235,7 @@ export function PptManager({
           title,
           description,
           ...uploaded,
-          nodeLevel: sectionId ? "SECTION" : "ORG",
+          nodeLevel: isFaculty && !sectionId ? "ORG" : "SECTION",
           nodeId: sectionId || organizationId,
           semesterNumber: uploadSemester ? Number(uploadSemester) : null,
           subjectId: subjectId || null,
@@ -240,7 +245,7 @@ export function PptManager({
             .split(",")
             .map((t) => t.trim())
             .filter(Boolean),
-          visibility,
+          visibility: effectiveVisibility,
           allowDownload,
         }),
       });
@@ -349,7 +354,7 @@ export function PptManager({
           unitTag: editUnitTag,
           subjectId: editSubjectId || null,
           semesterNumber: editSemester ? Number(editSemester) : null,
-          visibility: editVisibility,
+          visibility: isFaculty ? editVisibility : "SECTION",
           allowDownload: editAllowDownload,
           ...(newVersion ? { newVersion } : {}),
         }),
@@ -552,8 +557,11 @@ export function PptManager({
                   }}
                   className="mt-1.5 w-full text-xs"
                 >
-                  {sections.length === 0 && (
+                  {isFaculty && sections.length === 0 && (
                     <option value="">Organization-wide</option>
+                  )}
+                  {!isFaculty && sections.length === 0 && (
+                    <option value="">No assigned section</option>
                   )}
                   {sections.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -615,7 +623,7 @@ export function PptManager({
                   Visibility
                 </label>
                 <StudioSelect
-                  value={visibility}
+                  value={isFaculty ? visibility : "SECTION"}
                   onChange={(e) =>
                     setVisibility(
                       e.target.value as
@@ -624,11 +632,16 @@ export function PptManager({
                         | "ORGANIZATION"
                     )
                   }
+                  disabled={!isFaculty}
                   className="mt-1.5 w-full text-xs"
                 >
-                  <option value="SECTION">Section</option>
-                  <option value="DEPARTMENT">Department</option>
-                  <option value="ORGANIZATION">Organization</option>
+                  <option value="SECTION">Section only</option>
+                  {isFaculty && (
+                    <>
+                      <option value="DEPARTMENT">Department</option>
+                      <option value="ORGANIZATION">Organization</option>
+                    </>
+                  )}
                 </StudioSelect>
               </div>
             </div>
@@ -1129,7 +1142,7 @@ export function PptManager({
                     Visibility
                   </label>
                   <StudioSelect
-                    value={editVisibility}
+                    value={isFaculty ? editVisibility : "SECTION"}
                     onChange={(e) =>
                       setEditVisibility(
                         e.target.value as
@@ -1138,11 +1151,16 @@ export function PptManager({
                           | "ORGANIZATION"
                       )
                     }
+                    disabled={!isFaculty}
                     className="mt-1 w-full text-xs"
                   >
-                    <option value="SECTION">Section</option>
-                    <option value="DEPARTMENT">Department</option>
-                    <option value="ORGANIZATION">Organization</option>
+                    <option value="SECTION">Section only</option>
+                    {isFaculty && (
+                      <>
+                        <option value="DEPARTMENT">Department</option>
+                        <option value="ORGANIZATION">Organization</option>
+                      </>
+                    )}
                   </StudioSelect>
                 </div>
               </div>

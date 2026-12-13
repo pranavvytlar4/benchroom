@@ -237,6 +237,11 @@ export function ProjectsManager({
     setError(null);
     setMessage(null);
 
+    if (!sectionId) {
+      setError("You must belong to an assigned section before submitting a project.");
+      return;
+    }
+
     if (!githubUrl.trim() && !projectFile && !pptFile && !reportFile) {
       setError(
         "Provide a GitHub repository URL or attach at least one project file, PPT, or report."
@@ -275,7 +280,11 @@ export function ProjectsManager({
           githubUrl: githubUrl.trim(),
           demoUrl: demoUrl.trim(),
           status,
-          visibility,
+          visibility:
+            !isFaculty &&
+            (visibility === "DEPARTMENT" || visibility === "ORGANIZATION")
+              ? "SECTION"
+              : visibility,
           ...(uploadedProject
             ? {
                 projectFileUrl: uploadedProject.url,
@@ -431,7 +440,12 @@ export function ProjectsManager({
           githubUrl: editGithubUrl.trim() || null,
           demoUrl: editDemoUrl.trim() || null,
           status: editStatus,
-          visibility: editVisibility,
+          visibility:
+            !isFaculty &&
+            (editVisibility === "DEPARTMENT" ||
+              editVisibility === "ORGANIZATION")
+              ? "SECTION"
+              : editVisibility,
           ...(uploadedProject
             ? {
                 projectFileUrl: uploadedProject.url,
@@ -846,7 +860,13 @@ export function ProjectsManager({
                   <option value="COMPLETED">Completed</option>
                 </StudioSelect>
                 <StudioSelect
-                  value={visibility}
+                  value={
+                    !isFaculty &&
+                    (visibility === "DEPARTMENT" ||
+                      visibility === "ORGANIZATION")
+                      ? "SECTION"
+                      : visibility
+                  }
                   onChange={(e) =>
                     setVisibility(
                       e.target.value as
@@ -859,8 +879,14 @@ export function ProjectsManager({
                   className="text-xs"
                 >
                   <option value="SECTION">Visible to Section</option>
-                  <option value="DEPARTMENT">Visible to Department</option>
-                  <option value="ORGANIZATION">Visible to Organization</option>
+                  {isFaculty && (
+                    <>
+                      <option value="DEPARTMENT">Visible to Department</option>
+                      <option value="ORGANIZATION">
+                        Visible to Organization
+                      </option>
+                    </>
+                  )}
                   <option value="TEAM_ONLY">Team only</option>
                 </StudioSelect>
               </div>
@@ -1406,7 +1432,13 @@ export function ProjectsManager({
                     Visibility
                   </label>
                   <StudioSelect
-                    value={editVisibility}
+                    value={
+                      !isFaculty &&
+                      (editVisibility === "DEPARTMENT" ||
+                        editVisibility === "ORGANIZATION")
+                        ? "SECTION"
+                        : editVisibility
+                    }
                     onChange={(e) =>
                       setEditVisibility(
                         e.target.value as
@@ -1419,8 +1451,12 @@ export function ProjectsManager({
                     className="mt-1 w-full text-xs"
                   >
                     <option value="SECTION">Section</option>
-                    <option value="DEPARTMENT">Department</option>
-                    <option value="ORGANIZATION">Organization</option>
+                    {isFaculty && (
+                      <>
+                        <option value="DEPARTMENT">Department</option>
+                        <option value="ORGANIZATION">Organization</option>
+                      </>
+                    )}
                     <option value="TEAM_ONLY">Team only</option>
                   </StudioSelect>
                 </div>

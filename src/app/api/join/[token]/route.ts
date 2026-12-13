@@ -2,7 +2,11 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
-import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isSectionRestrictedStudentRole,
+  OWNER_EMAIL,
+} from "@/lib/rbac";
 import {
   isEmailAllowedForOrg,
   normalizeDisplayName,
@@ -245,8 +249,7 @@ export async function POST(
       }
     }
 
-    const isStudentRole = found.invite.role.name.toLowerCase().includes("student") ||
-      found.invite.role.name === "CR";
+    const isStudentRole = isSectionRestrictedStudentRole(found.invite.role.name);
     const normalizedRoll =
       isStudentRole && body.rollNumber
         ? normalizeRollNumber(body.rollNumber)
@@ -254,6 +257,16 @@ export async function POST(
 
     if (isStudentRole && !normalizedRoll) {
       throw new AppError(400, "Roll number is required for student invites.");
+    }
+
+    if (
+      isStudentRole &&
+      (found.invite.scopeType !== "SECTION" || !found.invite.scopeId)
+    ) {
+      throw new AppError(
+        400,
+        "Student and CR invitations must target a specific Section."
+      );
     }
 
     if (normalizedRoll) {
@@ -354,8 +367,8 @@ export async function POST(
         },
         update: {
           roleId: found.invite.roleId,
-          scopeType: found.invite.scopeType,
-          scopeId: found.invite.scopeId ?? org.id,
+          scopeType: isStudentRole ? "SECTION" : found.invite.scopeType,
+          scopeId: isStudentRole ? sectionId : (found.invite.scopeId ?? org.id),
           sectionId,
           ...(normalizedRoll ? { rollNumber: normalizedRoll } : {}),
           ...(body.employeeId ? { employeeId: body.employeeId } : {}),
@@ -365,8 +378,8 @@ export async function POST(
           userId: dbUser.id,
           organizationId: org.id,
           roleId: found.invite.roleId,
-          scopeType: found.invite.scopeType,
-          scopeId: found.invite.scopeId ?? org.id,
+          scopeType: isStudentRole ? "SECTION" : found.invite.scopeType,
+          scopeId: isStudentRole ? sectionId : (found.invite.scopeId ?? org.id),
           sectionId,
           rollNumber: normalizedRoll,
           employeeId: body.employeeId || null,
@@ -376,7 +389,8 @@ export async function POST(
 
       if (
         sectionId &&
-        found.invite.role.name.toLowerCase().includes("faculty")
+        (isStudentRole ||
+          found.invite.role.name.toLowerCase().includes("faculty"))
       ) {
         await tx.memberSection.upsert({
           where: {

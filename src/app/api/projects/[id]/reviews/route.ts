@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { canReportSubmissionRecord } from "@/lib/rbac";
+import { canReportSubmissionRecord, isFacultyOrStaffRole } from "@/lib/rbac";
 import {
-  canAccessScopedResource,
+  canMemberAccessProjectRecord,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -45,11 +45,20 @@ export async function POST(
       project.sectionId
     );
     const isTeamMember = project.members.some((m) => m.userId === user.id);
+    const isFacultyOrMentor =
+      project.mentorId === user.id ||
+      isFacultyOrStaffRole(
+        memberCtx.roleName,
+        memberCtx.authority.permissions
+      );
 
     if (
-      !isTeamMember &&
-      project.mentorId !== user.id &&
-      !canAccessScopedResource(scope, hierarchy)
+      !canMemberAccessProjectRecord({
+        scope,
+        target: hierarchy,
+        isTeamMember,
+        isFacultyOrMentor,
+      })
     ) {
       throw new AppError(403, "This project belongs to another section.");
     }

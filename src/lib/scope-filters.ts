@@ -1,4 +1,4 @@
-import type { ScopeLevel } from "@/lib/rbac";
+import { resolveEffectiveMemberScope, type ScopeLevel } from "@/lib/rbac";
 
 export interface MemberScopeProfile {
   organizationId: string;
@@ -43,14 +43,22 @@ export function scopeProfileFromActiveMembership(activeMembership: {
   scopeType: ScopeLevel;
   scopeId: string | null;
   organization: { id: string };
+  role?: { name: string } | null;
   section: { id: string } | null;
   memberSections: { section: { id: string } }[];
 }): MemberScopeProfile {
-  return {
-    organizationId: activeMembership.organization.id,
+  const primarySectionId = activeMembership.section?.id ?? null;
+  const effective = resolveEffectiveMemberScope({
+    roleName: activeMembership.role?.name,
     scopeType: activeMembership.scopeType,
     scopeId: activeMembership.scopeId,
-    primarySectionId: activeMembership.section?.id ?? null,
+    sectionId: primarySectionId,
+  });
+  return {
+    organizationId: activeMembership.organization.id,
+    scopeType: effective.scopeType,
+    scopeId: effective.scopeId,
+    primarySectionId,
     extraSectionIds: activeMembership.memberSections.map((ms) => ms.section.id),
   };
 }
@@ -61,16 +69,23 @@ export function scopeProfileFromActiveMembership(activeMembership: {
 export function scopeProfileFromMemberCtx(memberCtx: {
   organizationId: string;
   sectionId: string | null;
+  roleName?: string | null;
   authority: {
     scopeType: ScopeLevel;
     scopeId?: string | null;
     extraSectionIds?: string[];
   };
 }): MemberScopeProfile {
+  const effective = resolveEffectiveMemberScope({
+    roleName: memberCtx.roleName,
+    scopeType: memberCtx.authority.scopeType,
+    scopeId: memberCtx.authority.scopeId,
+    sectionId: memberCtx.sectionId,
+  });
   return {
     organizationId: memberCtx.organizationId,
-    scopeType: memberCtx.authority.scopeType,
-    scopeId: memberCtx.authority.scopeId ?? null,
+    scopeType: effective.scopeType,
+    scopeId: effective.scopeId,
     primarySectionId: memberCtx.sectionId,
     extraSectionIds: memberCtx.authority.extraSectionIds ?? [],
   };
@@ -106,6 +121,41 @@ export function canAccessScopedResource(
     default:
       return false;
   }
+}
+
+/**
+ * Checks whether a member can access a specific ContentItem.
+ * Student/CR roles must strictly match their assigned section(s);
+ * faculty/staff can also access items they uploaded directly.
+ */
+export function canMemberAccessContentItem(params: {
+  scope: MemberScopeProfile;
+  target: ScopedTargetHierarchy;
+  userId: string;
+  uploaderId: string;
+  isFacultyOrStaff: boolean;
+}): boolean {
+  if (canAccessScopedResource(params.scope, params.target)) {
+    return true;
+  }
+  return params.isFacultyOrStaff && params.uploaderId === params.userId;
+}
+
+/**
+ * Checks whether a member can access a specific Project.
+ * Student/CR roles must strictly match their assigned section(s);
+ * faculty/staff/mentors retain access if assigned to the project.
+ */
+export function canMemberAccessProjectRecord(params: {
+  scope: MemberScopeProfile;
+  target: ScopedTargetHierarchy;
+  isTeamMember: boolean;
+  isFacultyOrMentor: boolean;
+}): boolean {
+  if (canAccessScopedResource(params.scope, params.target)) {
+    return true;
+  }
+  return params.isFacultyOrMentor && params.isTeamMember;
 }
 
 /**

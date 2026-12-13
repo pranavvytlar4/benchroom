@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { ContentLibrary } from "@/components/content-library";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { WorkspaceShell } from "@/components/workspace-shell";
+import { isFacultyOrStaffRole } from "@/lib/rbac";
 import {
   buildHierarchicalResourceWhere,
   buildSectionResourceWhere,
@@ -18,6 +19,10 @@ async function ContentView() {
         const prisma = getPrisma();
         const orgId = activeMembership.organization.id;
         const scope = scopeProfileFromActiveMembership(activeMembership);
+        const isFaculty = isFacultyOrStaffRole(
+          activeMembership.role.name,
+          permissions
+        );
 
         const [items, sections, subjects] = await Promise.all([
           prisma.contentItem.findMany({
@@ -88,7 +93,11 @@ async function ContentView() {
               yearNumber: s.yearNumber,
             }))}
             subjects={subjects}
-            canUpload={permissions.includes("UPLOAD_CONTENT")}
+            canUpload={
+              permissions.includes("UPLOAD_CONTENT") &&
+              (isFaculty || sections.length > 0)
+            }
+            isFaculty={isFaculty}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}
             maxUploadMb={organizationSettings.maxUploadMb}
           />

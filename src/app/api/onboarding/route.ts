@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSafeSession } from "@/auth";
 import { getEnvStatus } from "@/lib/env";
 import { getPrisma } from "@/lib/prisma";
+import { isSectionRestrictedStudentRole } from "@/lib/rbac";
 import {
   isEmailAllowedForOrg,
   normalizeDisplayName,
@@ -167,6 +168,9 @@ export async function POST(request: Request) {
         status: "PENDING",
         expiresAt: { gt: new Date() },
       },
+      include: {
+        role: { select: { id: true, name: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
 
@@ -181,7 +185,10 @@ export async function POST(request: Request) {
     }
 
     let validSectionId: string | null = null;
-    let matchedInvite = pendingInvites.find((inv) => inv.scopeType === "ORG");
+    let matchedInvite = pendingInvites.find(
+      (inv) =>
+        inv.scopeType === "ORG" && !isSectionRestrictedStudentRole(inv.role.name)
+    );
 
     if (data.sectionId) {
       const section = await prisma.section.findFirst({
@@ -228,9 +235,14 @@ export async function POST(request: Request) {
       validSectionId = section.id;
 
       matchedInvite =
-        pendingInvites.find(
-          (inv) =>
-            (inv.scopeType === "SECTION" && inv.scopeId === section.id) ||
+        pendingInvites.find((inv) => {
+          if (inv.scopeType === "SECTION") {
+            return inv.scopeId === section.id;
+          }
+          if (isSectionRestrictedStudentRole(inv.role.name)) {
+            return false;
+          }
+          return (
             (inv.scopeType === "YEAR" && inv.scopeId === section.yearId) ||
             (inv.scopeType === "BATCH" && inv.scopeId === section.year.batchId) ||
             (inv.scopeType === "DEPARTMENT" &&
@@ -238,7 +250,8 @@ export async function POST(request: Request) {
             (inv.scopeType === "REGULATION" &&
               inv.scopeId === section.year.batch.department.regulationId) ||
             inv.scopeType === "ORG"
-        ) ?? undefined;
+          );
+        }) ?? undefined;
     }
 
     if (!matchedInvite) {
@@ -251,28 +264,27 @@ export async function POST(request: Request) {
       );
     }
 
+    const assignedRole = matchedInvite.role;
+    const isStudentRole = isSectionRestrictedStudentRole(assignedRole.name);
     const confirmedInviteId = matchedInvite.id;
-    const confirmedRoleId = matchedInvite.roleId;
     const confirmedSectionId =
       validSectionId ??
       (matchedInvite.scopeType === "SECTION" ? matchedInvite.scopeId : null);
-    const confirmedScopeType = confirmedSectionId ? "SECTION" : matchedInvite.scopeType;
-    const confirmedScopeId = confirmedSectionId ?? matchedInvite.scopeId ?? org.id;
 
-    const assignedRole = await prisma.role.findUnique({
-      where: { id: confirmedRoleId },
-      select: { id: true, name: true },
-    });
-
-    if (!assignedRole) {
+    if (isStudentRole && !confirmedSectionId) {
       return NextResponse.json(
-        { error: "Assigned invite role is missing in this organization." },
-        { status: 500 }
+        {
+          error:
+            "Student and CR accounts must join a specific section where their email was added.",
+        },
+        { status: 403 }
       );
     }
 
-    const isStudentRole =
-      assignedRole.name === "Student" || assignedRole.name === "CR";
+    const confirmedScopeType = isStudentRole || confirmedSectionId
+      ? "SECTION"
+      : matchedInvite.scopeType;
+    const confirmedScopeId = confirmedSectionId ?? matchedInvite.scopeId ?? org.id;
 
     const rollNumber = isStudentRole
       ? normalizeRollNumber(data.rollNumber)

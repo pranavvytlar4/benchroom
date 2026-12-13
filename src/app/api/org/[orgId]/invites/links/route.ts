@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
-import { OWNER_EMAIL } from "@/lib/rbac";
+import { isSectionRestrictedStudentRole, OWNER_EMAIL } from "@/lib/rbac";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { generateRandomToken } from "@/lib/tokens";
 import { AppError, handleApiError } from "@/server/errors";
@@ -80,6 +80,15 @@ export async function POST(
       throw new AppError(
         403,
         `The Owner role is reserved exclusively for ${OWNER_EMAIL} and cannot be granted via invite links.`
+      );
+    }
+    if (
+      isSectionRestrictedStudentRole(role.name) &&
+      (body.scopeType !== "SECTION" || !body.scopeId?.trim() || !hierarchy.sectionId)
+    ) {
+      throw new AppError(
+        400,
+        "Student and CR invite links must target a specific Section."
       );
     }
 

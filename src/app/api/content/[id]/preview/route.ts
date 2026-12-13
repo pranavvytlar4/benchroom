@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { extractPptxSlides } from "@/lib/pptx-preview";
+import { isFacultyOrStaffRole } from "@/lib/rbac";
 import {
-  canAccessScopedResource,
+  canMemberAccessContentItem,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -25,15 +26,24 @@ export async function GET(
 
     const memberCtx = await requireOrgMember(user.id, item.organizationId);
     const scope = scopeProfileFromMemberCtx(memberCtx);
+    const isFaculty = isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
     if (
-      item.uploaderId !== user.id &&
-      !canAccessScopedResource(scope, {
-        organizationId: item.organizationId,
-        regulationId: item.regulationId,
-        departmentId: item.departmentId,
-        batchId: item.batchId,
-        yearId: item.yearId,
-        sectionId: item.sectionId,
+      !canMemberAccessContentItem({
+        scope,
+        target: {
+          organizationId: item.organizationId,
+          regulationId: item.regulationId,
+          departmentId: item.departmentId,
+          batchId: item.batchId,
+          yearId: item.yearId,
+          sectionId: item.sectionId,
+        },
+        userId: user.id,
+        uploaderId: item.uploaderId,
+        isFacultyOrStaff: isFaculty,
       })
     ) {
       throw new AppError(403, "This content belongs to another section.");

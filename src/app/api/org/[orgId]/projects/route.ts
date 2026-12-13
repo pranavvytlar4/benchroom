@@ -9,6 +9,7 @@ import {
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import { isFacultyOrStaffRole } from "@/lib/rbac";
 import { parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import {
@@ -81,8 +82,10 @@ export async function GET(
     const user = await requireAuthenticatedUser();
     const memberCtx = await requireOrgMember(user.id, orgId);
     const scope = scopeProfileFromMemberCtx(memberCtx);
-    const isLimitedStudent =
-      memberCtx.roleName === "Student" || memberCtx.roleName === "CR";
+    const isLimitedStudent = !isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
 
     const url = new URL(request.url);
     const q = url.searchParams.get("q")?.trim() ?? "";
@@ -207,7 +210,28 @@ export async function POST(
     const body = createProjectSchema.parse(await request.json());
 
     const hierarchy = await resolveNodeHierarchy(orgId, "SECTION", body.sectionId);
-    await requireScopedPermission(user.id, orgId, "ADD_PROJECT", hierarchy);
+    if (!hierarchy.sectionId) {
+      throw new AppError(404, "Selected section not found in this organization.");
+    }
+    const memberCtx = await requireScopedPermission(
+      user.id,
+      orgId,
+      "ADD_PROJECT",
+      hierarchy
+    );
+    const isFaculty = isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
+    if (
+      !isFaculty &&
+      (body.visibility === "DEPARTMENT" || body.visibility === "ORGANIZATION")
+    ) {
+      throw new AppError(
+        403,
+        "Students can only set project visibility to Section or Team only."
+      );
+    }
 
     const prisma = getPrisma();
     const [org, subject] = await Promise.all([
@@ -217,11 +241,21 @@ export async function POST(
       }),
       body.subjectId
         ? prisma.subject.findFirst({
-            where: { id: body.subjectId, organizationId: orgId },
+            where: {
+              id: body.subjectId,
+              organizationId: orgId,
+              sectionId: body.sectionId,
+            },
             select: { maxTeamSize: true },
           })
         : Promise.resolve(null),
     ]);
+    if (body.subjectId && !subject) {
+      throw new AppError(
+        400,
+        "Selected subject does not belong to the chosen section."
+      );
+    }
 
     const settings = parseOrgSettings(org.settings);
     const maxTeamSize = subject?.maxTeamSize ?? settings.defaultMaxTeamSize;

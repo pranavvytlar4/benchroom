@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { canDownloadContentRecord } from "@/lib/rbac";
+import { canDownloadContentRecord, isFacultyOrStaffRole } from "@/lib/rbac";
 import {
-  canAccessScopedResource,
+  canMemberAccessContentItem,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -25,6 +25,10 @@ export async function POST(
 
     const memberCtx = await requireOrgMember(user.id, item.organizationId);
     const scope = scopeProfileFromMemberCtx(memberCtx);
+    const isFaculty = isFacultyOrStaffRole(
+      memberCtx.roleName,
+      memberCtx.authority.permissions
+    );
     const targetHierarchy = {
       organizationId: item.organizationId,
       regulationId: item.regulationId,
@@ -34,7 +38,15 @@ export async function POST(
       sectionId: item.sectionId,
     };
 
-    if (item.uploaderId !== user.id && !canAccessScopedResource(scope, targetHierarchy)) {
+    if (
+      !canMemberAccessContentItem({
+        scope,
+        target: targetHierarchy,
+        userId: user.id,
+        uploaderId: item.uploaderId,
+        isFacultyOrStaff: isFaculty,
+      })
+    ) {
       throw new AppError(403, "This content belongs to another section.");
     }
 

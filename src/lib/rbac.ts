@@ -177,6 +177,14 @@ export function scopeCoversTarget(
     return true;
   }
 
+  if (authority.scopeType === "SECTION") {
+    return Boolean(
+      target.sectionId &&
+        (target.sectionId === authority.scopeId ||
+          authority.extraSectionIds?.includes(target.sectionId))
+    );
+  }
+
   if (!authority.scopeId) {
     return false;
   }
@@ -190,14 +198,6 @@ export function scopeCoversTarget(
       return target.batchId === authority.scopeId;
     case "YEAR":
       return target.yearId === authority.scopeId;
-    case "SECTION":
-      return (
-        target.sectionId === authority.scopeId ||
-        Boolean(
-          target.sectionId &&
-            authority.extraSectionIds?.includes(target.sectionId)
-        )
-      );
     default:
       return false;
   }
@@ -280,6 +280,51 @@ export const FACULTY_AND_STAFF_ROLES = new Set([
   "Faculty",
   "Class Teacher / Coordinator",
 ]);
+
+/**
+ * Identifies Student and CR roles whose visibility and actions must remain
+ * strictly bounded to their assigned section(s).
+ */
+export function isSectionRestrictedStudentRole(
+  roleName?: string | null
+): boolean {
+  if (!roleName) {
+    return false;
+  }
+  if (FACULTY_AND_STAFF_ROLES.has(roleName)) {
+    return false;
+  }
+  const normalized = roleName.trim().toLowerCase();
+  return (
+    normalized === "student" ||
+    normalized === "cr" ||
+    normalized.includes("student")
+  );
+}
+
+/**
+ * Clamps Student and CR roles to strictly SECTION scope so broader
+ * membership scope metadata cannot leak cross-section or org-wide access.
+ */
+export function resolveEffectiveMemberScope(params: {
+  roleName?: string | null;
+  scopeType: ScopeLevel;
+  scopeId?: string | null;
+  sectionId?: string | null;
+}): { scopeType: ScopeLevel; scopeId: string | null } {
+  if (isSectionRestrictedStudentRole(params.roleName)) {
+    return {
+      scopeType: "SECTION",
+      scopeId:
+        params.sectionId ??
+        (params.scopeType === "SECTION" ? (params.scopeId ?? null) : null),
+    };
+  }
+  return {
+    scopeType: params.scopeType,
+    scopeId: params.scopeId ?? null,
+  };
+}
 
 /**
  * Checks whether a member holds a faculty, mentor, or academic leadership role

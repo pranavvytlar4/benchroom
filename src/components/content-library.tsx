@@ -57,6 +57,7 @@ interface ContentLibraryProps {
   sections: SectionOption[];
   subjects: SubjectOption[];
   canUpload: boolean;
+  isFaculty?: boolean;
   allowPublicShareLinks: boolean;
   maxUploadMb: number;
 }
@@ -67,6 +68,7 @@ export function ContentLibrary({
   sections,
   subjects,
   canUpload,
+  isFaculty = false,
   allowPublicShareLinks,
   maxUploadMb,
 }: ContentLibraryProps) {
@@ -121,6 +123,10 @@ export function ContentLibrary({
 
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault();
+    if (!isFaculty && !sectionId) {
+      setError("You must belong to an assigned section before uploading.");
+      return;
+    }
     if (!file) {
       setError("Please select a file to upload.");
       return;
@@ -139,7 +145,7 @@ export function ContentLibrary({
             fileName: file.name,
             mimeType: file.type || "application/octet-stream",
             sizeBytes: file.size,
-            nodeLevel: sectionId ? "SECTION" : "ORG",
+            nodeLevel: isFaculty && !sectionId ? "ORG" : "SECTION",
             nodeId: sectionId || organizationId,
           }),
         }
@@ -174,7 +180,7 @@ export function ContentLibrary({
           fileName: file.name,
           mimeType: file.type || "application/octet-stream",
           fileSizeBytes: file.size,
-          nodeLevel: sectionId ? "SECTION" : "ORG",
+          nodeLevel: isFaculty && !sectionId ? "ORG" : "SECTION",
           nodeId: sectionId || organizationId,
           semesterNumber: uploadSemester ? Number(uploadSemester) : null,
           subjectId: subjectId || null,
@@ -184,7 +190,7 @@ export function ContentLibrary({
             .split(",")
             .map((t) => t.trim())
             .filter(Boolean),
-          visibility,
+          visibility: isFaculty ? visibility : "SECTION",
           allowDownload,
         }),
       });
@@ -331,7 +337,10 @@ export function ContentLibrary({
                   }}
                   className="mt-1.5 w-full text-xs"
                 >
-                  <option value="">Organization-wide</option>
+                  {isFaculty && <option value="">Organization-wide</option>}
+                  {!isFaculty && sections.length === 0 && (
+                    <option value="">No assigned section</option>
+                  )}
                   {sections.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.label}
@@ -437,17 +446,22 @@ export function ContentLibrary({
                     className="rounded-xl border border-line bg-bg-subtle/80 px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                   />
                   <StudioSelect
-                    value={visibility}
+                    value={isFaculty ? visibility : "SECTION"}
                     onChange={(e) =>
                       setVisibility(
                         e.target.value as "SECTION" | "DEPARTMENT" | "ORGANIZATION"
                       )
                     }
+                    disabled={!isFaculty}
                     className="w-full text-xs"
                   >
                     <option value="SECTION">Section only</option>
-                    <option value="DEPARTMENT">Department</option>
-                    <option value="ORGANIZATION">Organization</option>
+                    {isFaculty && (
+                      <>
+                        <option value="DEPARTMENT">Department</option>
+                        <option value="ORGANIZATION">Organization</option>
+                      </>
+                    )}
                   </StudioSelect>
                 </div>
               </div>

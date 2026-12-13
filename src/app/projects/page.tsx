@@ -29,7 +29,7 @@ async function ProjectsView() {
         const scope = scopeProfileFromActiveMembership(activeMembership);
         const roleName = activeMembership.role.name;
         const isFaculty = isFacultyOrStaffRole(roleName, permissions);
-        const isLimitedStudent = roleName === "Student" || roleName === "CR";
+        const isLimitedStudent = !isFaculty;
 
         const [projects, sections, subjects, mentors] = await Promise.all([
           prisma.project.findMany({
@@ -123,15 +123,17 @@ async function ProjectsView() {
 
         const memberAuthority: MembershipAuthority = {
           organizationId: orgId,
-          scopeType: activeMembership.scopeType,
-          scopeId: activeMembership.scopeId,
+          scopeType: scope.scopeType,
+          scopeId: scope.scopeId,
           extraSectionIds: activeMembership.memberSections.map(
             (ms) => ms.section.id
           ),
           permissions,
         };
 
-        const canSubmit = permissions.includes("ADD_PROJECT") || isFaculty;
+        const canSubmit =
+          (isFaculty || sections.length > 0) &&
+          (permissions.includes("ADD_PROJECT") || isFaculty);
 
         const mappedProjects: ProjectCardItem[] = projects.map((p) => {
           const targetHierarchy = {

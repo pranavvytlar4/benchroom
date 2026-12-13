@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseBulkEmails } from "@/lib/email-parser";
 import { getPrisma } from "@/lib/prisma";
-import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isSectionRestrictedStudentRole,
+  OWNER_EMAIL,
+} from "@/lib/rbac";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { generateRandomToken } from "@/lib/tokens";
 import {
@@ -139,6 +143,15 @@ export async function POST(
         : Promise.resolve(null),
     ]);
     if (!role) throw new AppError(404, "Selected role not found.");
+    if (
+      isSectionRestrictedStudentRole(role.name) &&
+      (body.scopeType !== "SECTION" || !body.scopeId?.trim() || !sectionInfo)
+    ) {
+      throw new AppError(
+        400,
+        "Student and CR email invites must target a specific Section."
+      );
+    }
     if (
       role.name === "Owner" &&
       parsed.validEmails.some((email) => !isPlatformOwnerEmail(email))

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isFacultyOrStaffRole } from "@/lib/rbac";
 import {
-  canAccessScopedResource,
+  canMemberAccessProjectRecord,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getGithubZipDownloadUrl } from "@/lib/upload-rules";
@@ -57,14 +57,18 @@ export async function POST(
       isFacultyOrStaffRole(memberCtx.roleName, memberCtx.authority.permissions);
 
     if (
-      !isTeamMember &&
-      !canAccessScopedResource(scope, {
-        organizationId: project.organizationId,
-        regulationId: project.section.year.batch.department.regulation.id,
-        departmentId: project.section.year.batch.department.id,
-        batchId: project.section.year.batch.id,
-        yearId: project.section.year.id,
-        sectionId: project.sectionId,
+      !canMemberAccessProjectRecord({
+        scope,
+        target: {
+          organizationId: project.organizationId,
+          regulationId: project.section.year.batch.department.regulation.id,
+          departmentId: project.section.year.batch.department.id,
+          batchId: project.section.year.batch.id,
+          yearId: project.section.year.id,
+          sectionId: project.sectionId,
+        },
+        isTeamMember,
+        isFacultyOrMentor: isStaff,
       })
     ) {
       throw new AppError(403, "This project belongs to another section.");

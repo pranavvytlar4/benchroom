@@ -17,7 +17,10 @@ import {
 } from "lucide-react";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { parseBulkEmails } from "@/lib/email-parser";
-import { isPlatformOwnerEmail } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isSectionRestrictedStudentRole,
+} from "@/lib/rbac";
 
 interface MemberItem {
   id: string;
@@ -137,6 +140,15 @@ export function MembersManager({
 
   const emailPreview = useMemo(() => parseBulkEmails(rawEmails), [rawEmails]);
 
+  const selectedLinkRole = roles.find((r) => r.id === linkRoleId);
+  const linkRequiresSection = isSectionRestrictedStudentRole(
+    selectedLinkRole?.name
+  );
+  const selectedEmailRole = roles.find((r) => r.id === emailRoleId);
+  const emailRequiresSection = isSectionRestrictedStudentRole(
+    selectedEmailRole?.name
+  );
+
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return members.filter((m) => {
@@ -187,6 +199,14 @@ export function MembersManager({
 
   async function handleCreateLink(e: React.FormEvent) {
     e.preventDefault();
+    if (linkRequiresSection && (linkScopeType !== "SECTION" || !linkScopeId)) {
+      setError(
+        sections.length === 0
+          ? "Create at least one Section under Structure before creating Student or CR invite links."
+          : "Select a Target Section for Student / CR invite links."
+      );
+      return;
+    }
     setError(null);
     setMessage(null);
 
@@ -263,7 +283,11 @@ export function MembersManager({
   async function handleSendBatch(e: React.FormEvent) {
     e.preventDefault();
     if (emailScopeType === "SECTION" && !emailScopeId) {
-      setError("Select a section or change Scope to Whole Organization.");
+      setError(
+        emailRequiresSection
+          ? "Create or select a Section before sending Student / CR invites."
+          : "Select a section or change Scope to Whole Organization."
+      );
       return;
     }
     setError(null);
@@ -517,7 +541,10 @@ export function MembersManager({
                       {m.rollNumber || m.employeeId || "—"}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
-                      {m.sectionLabel || "Org / Dept Scope"}
+                      {m.sectionLabel ||
+                        (isSectionRestrictedStudentRole(m.roleName)
+                          ? "No section assigned"
+                          : "Org / Dept Scope")}
                     </td>
                     <td className="px-4 py-3">
                       {canManageMembers &&
@@ -565,7 +592,17 @@ export function MembersManager({
               <label className="block text-xs font-medium">Role</label>
               <StudioSelect
                 value={linkRoleId}
-                onChange={(e) => setLinkRoleId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setLinkRoleId(nextId);
+                  const nextRole = roles.find((r) => r.id === nextId);
+                  if (isSectionRestrictedStudentRole(nextRole?.name)) {
+                    setLinkScopeType("SECTION");
+                    if (!linkScopeId && sections[0]) {
+                      setLinkScopeId(sections[0].id);
+                    }
+                  }
+                }}
                 className="mt-1 w-full text-xs"
               >
                 {roles
@@ -588,8 +625,12 @@ export function MembersManager({
                 }
                 className="mt-1 w-full text-xs"
               >
-                <option value="SECTION">Section</option>
-                <option value="ORG">Whole Organization</option>
+                <option value="SECTION" disabled={sections.length === 0}>
+                  Section{sections.length === 0 ? " (none yet)" : ""}
+                </option>
+                <option value="ORG" disabled={linkRequiresSection}>
+                  Whole Organization{linkRequiresSection ? " (not allowed)" : ""}
+                </option>
               </StudioSelect>
             </div>
             {linkScopeType === "SECTION" && (
@@ -600,13 +641,18 @@ export function MembersManager({
                 <StudioSelect
                   value={linkScopeId}
                   onChange={(e) => setLinkScopeId(e.target.value)}
+                  disabled={sections.length === 0}
                   className="mt-1 w-full text-xs"
                 >
-                  {sections.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
+                  {sections.length === 0 ? (
+                    <option value="">No sections created yet</option>
+                  ) : (
+                    sections.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))
+                  )}
                 </StudioSelect>
               </div>
             )}
@@ -735,7 +781,17 @@ export function MembersManager({
                 <label className="block text-xs font-medium">Role</label>
                 <StudioSelect
                   value={emailRoleId}
-                  onChange={(e) => setEmailRoleId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setEmailRoleId(nextId);
+                    const nextRole = roles.find((r) => r.id === nextId);
+                    if (isSectionRestrictedStudentRole(nextRole?.name)) {
+                      setEmailScopeType("SECTION");
+                      if (!emailScopeId && sections[0]) {
+                        setEmailScopeId(sections[0].id);
+                      }
+                    }
+                  }}
                   className="mt-1 w-full text-xs"
                 >
                   {roles
@@ -763,7 +819,9 @@ export function MembersManager({
                   <option value="SECTION" disabled={sections.length === 0}>
                     Section{sections.length === 0 ? " (none yet)" : ""}
                   </option>
-                  <option value="ORG">Whole Organization</option>
+                  <option value="ORG" disabled={emailRequiresSection}>
+                    Whole Organization{emailRequiresSection ? " (not allowed)" : ""}
+                  </option>
                 </StudioSelect>
               </div>
               {emailScopeType === "SECTION" && (
@@ -791,7 +849,9 @@ export function MembersManager({
 
             {emailScopeType === "SECTION" && sections.length === 0 && (
               <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
-                No sections have been created yet. Switch Scope to Whole Organization or add sections under Structure first.
+                {emailRequiresSection
+                  ? "No sections have been created yet. Create a Section under Structure before inviting Student or CR members."
+                  : "No sections have been created yet. Switch Scope to Whole Organization or add sections under Structure first."}
               </p>
             )}
 
