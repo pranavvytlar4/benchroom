@@ -17,7 +17,8 @@ describe("RBAC default roles and scoped permission evaluation", () => {
     expect(names).toEqual([
       "Owner",
       "Admin",
-      "Principal / Dean",
+      "Director",
+      "Dean",
       "HOD",
       "Faculty",
       "Class Teacher",
@@ -252,7 +253,8 @@ describe("RBAC default roles and scoped permission evaluation", () => {
     expect(allowedRoles).toEqual(["Owner", "Admin", "HOD"]);
 
     for (const restrictedRoleName of [
-      "Principal / Dean",
+      "Director",
+      "Dean",
       "Faculty",
       "Class Teacher",
       "Coordinator",
@@ -268,7 +270,8 @@ describe("RBAC default roles and scoped permission evaluation", () => {
   it("evaluates multi-department faculty authority and clamps Faculty out of ORG governance scope", () => {
     expect(isOrgGovernanceRole("Owner")).toBe(true);
     expect(isOrgGovernanceRole("Admin")).toBe(true);
-    expect(isOrgGovernanceRole("Principal / Dean")).toBe(true);
+    expect(isOrgGovernanceRole("Director")).toBe(true);
+    expect(isOrgGovernanceRole("Dean")).toBe(true);
     expect(isOrgGovernanceRole("Faculty")).toBe(false);
     expect(isOrgGovernanceRole("HOD")).toBe(false);
     expect(isOrgGovernanceRole("Class Teacher")).toBe(false);

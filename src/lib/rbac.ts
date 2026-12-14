@@ -53,8 +53,20 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     permissions: [...PERMISSION_KEYS],
   },
   {
-    name: "Principal / Dean",
+    name: "Director",
     description: "View everything across the organization and approve content",
+    scopeType: "ORG",
+    permissions: [
+      "VIEW_CONTENT",
+      "APPROVE_CONTENT",
+      "ADD_PROJECT",
+      "CREATE_SHARE_LINKS",
+    ],
+  },
+  {
+    name: "Dean",
+    description:
+      "Oversee academics, departments, and content approval across the organization",
     scopeType: "ORG",
     permissions: [
       "VIEW_CONTENT",
@@ -300,6 +312,8 @@ export function canDeleteProjectRecord(params: {
 export const FACULTY_AND_STAFF_ROLES = new Set([
   "Owner",
   "Admin",
+  "Director",
+  "Dean",
   "Principal / Dean",
   "HOD",
   "Faculty",
@@ -332,6 +346,8 @@ export function isSectionRestrictedStudentRole(
 export const ORG_GOVERNANCE_ROLES = new Set([
   "Owner",
   "Admin",
+  "Director",
+  "Dean",
   "Principal / Dean",
 ]);
 

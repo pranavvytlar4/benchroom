@@ -48,7 +48,13 @@ const removeDepartmentFacultySchema = z
     message: "Specify an inviteId or membershipId to remove.",
   });
 
-const PROTECTED_ORG_ROLES = new Set(["Owner", "Admin", "Principal / Dean"]);
+const PROTECTED_ORG_ROLES = new Set([
+  "Owner",
+  "Admin",
+  "Director",
+  "Dean",
+  "Principal / Dean",
+]);
 
 function sanitizeUsernameBase(raw: string): string {
   const cleaned = raw
@@ -723,7 +729,7 @@ export async function DELETE(
       ) {
         throw new AppError(
           400,
-          "Organization Owner, Admin, and Principal memberships cannot be removed here."
+          "Organization Owner, Admin, Director, and Dean memberships cannot be removed here."
         );
       }
 

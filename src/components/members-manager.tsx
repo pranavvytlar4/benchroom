@@ -1121,7 +1121,7 @@ export function MembersManager({
                   disabled={!linkAllowsOrgScope}
                 >
                   Whole Organization
-                  {!linkAllowsOrgScope ? " (Admin/Principal only)" : ""}
+                  {!linkAllowsOrgScope ? " (Admin/Director/Dean only)" : ""}
                 </option>
               </StudioSelect>
             </div>
@@ -1356,7 +1356,7 @@ export function MembersManager({
                     disabled={!emailAllowsOrgScope}
                   >
                     Whole Organization
-                    {!emailAllowsOrgScope ? " (Admin/Principal only)" : ""}
+                    {!emailAllowsOrgScope ? " (Admin/Director/Dean only)" : ""}
                   </option>
                 </StudioSelect>
               </div>
