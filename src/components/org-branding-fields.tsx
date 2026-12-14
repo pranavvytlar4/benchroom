@@ -53,7 +53,7 @@ function BrandingAssetSlot({
               className="shrink-0"
             />
           ) : (
-            <div className="h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-line-strong/60">
+            <div className="h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-line-strong/60 sm:w-28">
               <OrgBanner
                 bannerUrl={previewUrl}
                 organizationName={organizationName || "Organization"}
@@ -216,12 +216,12 @@ export function OrgBrandingFields({
         <OrgBanner
           bannerUrl={effectiveBannerPreview}
           organizationName={displayOrgName}
-          className="h-28 sm:h-32"
+          className="h-44 sm:h-56 md:h-64"
         >
           {!effectiveBannerPreview && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4">
               <span className="rounded-full border border-line bg-bg-elev/75 px-3 py-1 font-mono text-[11px] text-ink-muted backdrop-blur-sm">
-                No custom banner set · 1200 × 360 recommended
+                No custom banner set · 1600 × 520 recommended
               </span>
             </div>
           )}
@@ -232,7 +232,7 @@ export function OrgBrandingFields({
             name={displayOrgName}
             logoUrl={effectiveLogoPreview}
             size="lg"
-            className="relative z-20 -mt-8 border-4 border-bg-elev bg-bg-elev shadow-lg"
+            className="relative z-20 -mt-10 border-4 border-bg-elev bg-bg-elev shadow-lg sm:-mt-12"
           />
           <div className="min-w-0 pt-2.5">
             <p className="truncate text-base font-semibold text-ink">
@@ -271,7 +271,7 @@ export function OrgBrandingFields({
         <BrandingAssetSlot
           kind="banner"
           label="Organization Banner"
-          hint="Wide cover PNG, JPG, WEBP, or GIF (1200×360)"
+          hint="Wide cover PNG, JPG, WEBP, or GIF (1600×520+)"
           organizationName={displayOrgName}
           previewUrl={effectiveBannerPreview}
           urlValue={bannerInputUrl}

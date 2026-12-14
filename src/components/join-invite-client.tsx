@@ -84,7 +84,7 @@ export function JoinInviteClient({
         <OrgBanner
           bannerUrl={organizationBannerUrl}
           organizationName={organizationName}
-          className="h-28"
+          className="h-40 sm:h-48"
         />
       )}
       <form onSubmit={handleAccept} className="space-y-4 p-6">
@@ -98,7 +98,7 @@ export function JoinInviteClient({
             size={organizationBannerUrl ? "lg" : "md"}
             className={
               organizationBannerUrl
-                ? "relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-lg"
+                ? "relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-lg sm:-mt-16"
                 : ""
             }
           />

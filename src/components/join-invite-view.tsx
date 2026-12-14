@@ -35,7 +35,7 @@ function GooglePromptCard({
         <OrgBanner
           bannerUrl={bannerUrl}
           organizationName={organizationName}
-          className="h-24"
+          className="h-36 sm:h-44"
         />
       )}
       <div className="space-y-5 p-7">
@@ -48,7 +48,7 @@ function GooglePromptCard({
                 size="md"
                 className={
                   bannerUrl
-                    ? "relative z-10 -mt-12 border-4 border-bg-elev shadow-md"
+                    ? "relative z-10 -mt-12 border-4 border-bg-elev shadow-md sm:-mt-14"
                     : ""
                 }
               />

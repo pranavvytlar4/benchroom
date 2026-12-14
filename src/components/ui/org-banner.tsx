@@ -15,7 +15,7 @@ interface OrgBannerProps {
 export function OrgBanner({
   bannerUrl,
   organizationName,
-  className = "h-28 sm:h-36",
+  className = "h-44 sm:h-56",
   children,
 }: OrgBannerProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);

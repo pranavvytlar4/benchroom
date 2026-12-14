@@ -189,7 +189,7 @@ async function DashboardView() {
                 <OrgBanner
                   bannerUrl={orgBannerUrl}
                   organizationName={activeMembership.organization.name}
-                  className="h-32 sm:h-40"
+                  className="h-48 sm:h-64 md:h-72"
                 />
               )}
               <div className="p-6">
@@ -201,7 +201,7 @@ async function DashboardView() {
                       size="lg"
                       className={
                         orgBannerUrl
-                          ? "relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-lg"
+                          ? "relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-lg sm:-mt-16"
                           : ""
                       }
                     />
