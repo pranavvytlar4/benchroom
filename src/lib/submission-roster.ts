@@ -28,6 +28,23 @@ export interface SubmissionRosterMatch {
   createdAt: string;
   href: string;
   teamRole?: "LEAD" | "MEMBER" | null;
+  githubUrl?: string | null;
+  websiteUrl?: string | null;
+  domain?: string | null;
+  teamMembersLabel?: string | null;
+}
+
+export interface AutoFillChecklistRecord {
+  sno: number;
+  name: string;
+  rollNo: string;
+  teamName: string;
+  title: string;
+  submittedDate: string;
+  githubUrl: string;
+  websiteUrl: string;
+  status: string;
+  section: string;
 }
 
 export interface SubmissionRosterInput {
@@ -190,6 +207,69 @@ export function escapeCsvCell(value: string | number | null | undefined): string
 }
 
 /**
+ * Builds structured checklist records tailored for auto-filling uploaded documents.
+ * - PPT: Name, Roll No, Title, Date of Submitted (1 row per student)
+ * - PROJECT: Name of Team, Title, Date of Submitted, GitHub Link, Website Link (grouped per project team when submitted)
+ */
+export function buildChecklistAutoFillRecords(params: {
+  kind: "PPT" | "PROJECT";
+  rows: ReadonlyArray<StudentChecklistRow>;
+  onlySubmitted?: boolean;
+  groupProjectsByTeam?: boolean;
+}): AutoFillChecklistRecord[] {
+  const {
+    kind,
+    rows,
+    onlySubmitted = true,
+    groupProjectsByTeam = kind === "PROJECT",
+  } = params;
+  const filteredRows = onlySubmitted ? rows.filter((r) => r.submitted) : rows;
+
+  const output: AutoFillChecklistRecord[] = [];
+  const seenProjectSubmissionIds = new Set<string>();
+
+  for (const row of filteredRows) {
+    const latest = row.latestSubmission;
+    if (
+      kind === "PROJECT" &&
+      groupProjectsByTeam &&
+      row.submitted &&
+      latest?.submissionId
+    ) {
+      if (seenProjectSubmissionIds.has(latest.submissionId)) {
+        continue;
+      }
+      seenProjectSubmissionIds.add(latest.submissionId);
+    }
+
+    const fallbackMemberLabel = row.student.rollNumber
+      ? `${row.student.name} (${row.student.rollNumber})`
+      : row.student.name;
+
+    const statusText = row.submitted
+      ? "Submitted"
+      : row.student.isPendingInvite
+        ? "Pending Signup"
+        : "Not Submitted";
+
+    output.push({
+      sno: output.length + 1,
+      name: row.student.name,
+      rollNo: row.student.rollNumber ?? "",
+      teamName: latest?.teamMembersLabel?.trim() || fallbackMemberLabel,
+      title: latest?.title ?? "",
+      submittedDate: latest ? formatCsvTimestamp(latest.createdAt) : "",
+      githubUrl: latest?.githubUrl?.trim() || "",
+      websiteUrl: latest?.websiteUrl?.trim() || "",
+      status: statusText,
+      section: row.sectionLabels.join(" | "),
+    });
+  }
+
+  return output;
+}
+
+/**
  * Serializes section submission checklist rows into UTF-8 CSV with Excel BOM.
  */
 export function buildSubmissionChecklistCsv(params: {
@@ -208,7 +288,10 @@ export function buildSubmissionChecklistCsv(params: {
           "Submission Status",
           "Team Role",
           "Project Count",
+          "Team Members",
           "Latest Project Title",
+          "GitHub Link",
+          "Website Link",
           "Project Details",
           "Project Status",
           "Submitted Date",
@@ -256,7 +339,10 @@ export function buildSubmissionChecklistCsv(params: {
         ? [
             latest?.teamRole ?? "",
             row.submissionCount,
+            latest?.teamMembersLabel ?? "",
             latest?.title ?? "",
+            latest?.githubUrl ?? "",
+            latest?.websiteUrl ?? "",
             latest?.detailLabel ?? "",
             latest?.statusLabel ?? "",
             submittedDate,

@@ -87,6 +87,7 @@ export interface ProjectCardItem {
   uploaderRole: string | null;
   participantUserIds?: string[];
   teamRolesByUserId?: Record<string, "LEAD" | "MEMBER">;
+  teamMembersLabel?: string | null;
   reports: SubmissionReportItem[];
   createdAt: string;
   updatedAt?: string;
@@ -258,6 +259,14 @@ export function ProjectsManager({
               : proj.status,
             createdAt: proj.createdAt,
             href: `/projects/${proj.id}`,
+            githubUrl: proj.githubUrl,
+            websiteUrl: proj.demoUrl,
+            domain: proj.domain,
+            teamMembersLabel:
+              proj.teamMembersLabel ||
+              (proj.uploaderRollNumber
+                ? `${proj.uploaderName} (${proj.uploaderRollNumber})`
+                : proj.uploaderName),
           },
         })),
     [projects, statusFilter]
@@ -834,7 +843,7 @@ export function ProjectsManager({
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-muted">
-                  Demo Link (Optional)
+                  Website / Demo Link (Optional)
                 </label>
                 <input
                   type="url"
@@ -1551,7 +1560,7 @@ export function ProjectsManager({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-ink-muted">
-                    Demo URL
+                    Website / Demo URL
                   </label>
                   <input
                     type="url"

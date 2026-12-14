@@ -1,14 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   CheckCircle2,
   Clock,
   Download,
   ExternalLink,
+  FileText,
+  FileUp,
+  GitBranch,
+  Globe,
+  Loader2,
   Search,
+  Sparkles,
   Users,
+  X,
 } from "lucide-react";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { UploadedAt } from "@/components/uploaded-at";
@@ -17,6 +25,13 @@ import type {
   SectionHierarchyOption,
 } from "@/lib/academic-hierarchy";
 import {
+  autoFillChecklistDocument,
+  DOCUMENT_AUTOFILL_ACCEPT,
+  triggerBinaryDownload,
+  type AutoFillDocumentResult,
+} from "@/lib/document-autofill";
+import {
+  buildChecklistAutoFillRecords,
   buildRosterCsvFilename,
   buildSectionSubmissionChecklist,
   buildSubmissionChecklistCsv,
@@ -46,6 +61,13 @@ export function SubmissionRosterPanel({
     "ALL" | "SUBMITTED" | "NOT_SUBMITTED"
   >("ALL");
   const [studentQuery, setStudentQuery] = useState("");
+  const [autoFillSubmittedOnly, setAutoFillSubmittedOnly] = useState(true);
+  const [isDraggingDoc, setIsDraggingDoc] = useState(false);
+  const [isAutoFilling, setIsAutoFilling] = useState(false);
+  const [autoFillError, setAutoFillError] = useState<string | null>(null);
+  const [lastAutoFill, setLastAutoFill] =
+    useState<AutoFillDocumentResult | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const checklist = useMemo(
     () =>
@@ -89,6 +111,56 @@ export function SubmissionRosterPanel({
     }
     return "All Authorized Sections";
   }, [sections, scopeFilter]);
+
+  const autoFillRecords = useMemo(
+    () =>
+      buildChecklistAutoFillRecords({
+        kind,
+        rows: checklist.rows,
+        onlySubmitted: autoFillSubmittedOnly,
+        groupProjectsByTeam: true,
+      }),
+    [kind, checklist.rows, autoFillSubmittedOnly]
+  );
+
+  async function processEmptyDocument(file: File) {
+    setAutoFillError(null);
+
+    if (autoFillRecords.length === 0) {
+      setAutoFillError(
+        autoFillSubmittedOnly
+          ? `No submitted ${kind === "PPT" ? "PPT" : "project"} records found in this section selection. Switch to "Include not submitted" if you want all listed students filled.`
+          : "No students match this section filter yet."
+      );
+      return;
+    }
+
+    setIsAutoFilling(true);
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await autoFillChecklistDocument({
+        fileBytes: new Uint8Array(arrayBuffer),
+        fileName: file.name,
+        kind,
+        scopeHeading: `${kind === "PPT" ? "PPT" : "Project"} Submission Checklist — ${scopeHeading}`,
+        records: autoFillRecords,
+      });
+      setLastAutoFill(result);
+      triggerBinaryDownload(
+        result.outputFileName,
+        result.bytes,
+        result.mimeType
+      );
+    } catch (error) {
+      setAutoFillError(
+        error instanceof Error
+          ? error.message
+          : "Could not auto-fill the uploaded document."
+      );
+    } finally {
+      setIsAutoFilling(false);
+    }
+  }
 
   function handleDownloadCsv(
     exportStatus: "ALL" | "SUBMITTED" | "NOT_SUBMITTED" = statusFilter
@@ -136,6 +208,19 @@ export function SubmissionRosterPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={DOCUMENT_AUTOFILL_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) {
+                void processEmptyDocument(file);
+              }
+            }}
+          />
           <Link
             href={
               scopeFilter.sectionId
@@ -147,6 +232,19 @@ export function SubmissionRosterPanel({
             <Users className="h-3.5 w-3.5" />
             Manage Section Students
           </Link>
+          <button
+            type="button"
+            disabled={isAutoFilling || autoFillRecords.length === 0}
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/12 px-3.5 py-2 text-xs font-semibold text-accent transition hover:bg-accent/20 disabled:opacity-50"
+          >
+            {isAutoFilling ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FileUp className="h-3.5 w-3.5" />
+            )}
+            Add Empty Document
+          </button>
           <button
             type="button"
             disabled={visibleRows.length === 0}
@@ -202,6 +300,144 @@ export function SubmissionRosterPanel({
             />
           </div>
         </div>
+      </div>
+
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDraggingDoc(true);
+        }}
+        onDragLeave={() => setIsDraggingDoc(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDraggingDoc(false);
+          const file = e.dataTransfer.files?.[0];
+          if (file) {
+            void processEmptyDocument(file);
+          }
+        }}
+        className={`mt-4 rounded-xl border border-dashed p-3.5 transition ${
+          isDraggingDoc
+            ? "border-accent bg-accent/10"
+            : "border-line bg-bg-subtle/40"
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sparkles className="h-3.5 w-3.5 text-accent" />
+              <p className="text-xs font-semibold text-ink">
+                Auto-Fill Empty Document
+              </p>
+              <span className="rounded-md border border-line bg-bg px-2 py-0.5 font-mono text-[10px] text-ink-muted">
+                .docx · .xlsx · .csv · .txt · .md
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] text-ink-muted">
+              Drop or upload a blank or header-template document and the site
+              automatically fills{" "}
+              {kind === "PPT" ? (
+                <span className="font-medium text-ink">
+                  Name, Roll No, Title, and Date of Submitted
+                </span>
+              ) : (
+                <span className="font-medium text-ink">
+                  Name of Team, Title, Date of Submitted, GitHub Link, and
+                  Website Link (when available)
+                </span>
+              )}{" "}
+              ({autoFillRecords.length}{" "}
+              {kind === "PROJECT" ? "team/project" : "student"} row
+              {autoFillRecords.length === 1 ? "" : "s"} ready).
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-bg px-2.5 py-1.5 text-[11px] font-medium text-ink-muted transition hover:text-ink">
+              <input
+                type="checkbox"
+                checked={autoFillSubmittedOnly}
+                onChange={(e) => setAutoFillSubmittedOnly(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-line accent-accent"
+              />
+              Submitted only
+            </label>
+            <button
+              type="button"
+              disabled={isAutoFilling || autoFillRecords.length === 0}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-bg-elev px-3 py-1.5 text-xs font-semibold text-ink ring-1 ring-line transition hover:border-accent/40 hover:ring-accent/40 disabled:opacity-50"
+            >
+              {isAutoFilling ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+              ) : (
+                <FileText className="h-3.5 w-3.5 text-accent" />
+              )}
+              {isAutoFilling ? "Filling..." : "Select & Auto-Fill"}
+            </button>
+          </div>
+        </div>
+
+        {autoFillError && (
+          <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-400">
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span className="flex-1">{autoFillError}</span>
+            <button
+              type="button"
+              onClick={() => setAutoFillError(null)}
+              className="text-red-300 hover:text-white"
+              aria-label="Dismiss auto-fill error"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {lastAutoFill && !autoFillError && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-300">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              <span>
+                Filled{" "}
+                <strong className="font-semibold text-white">
+                  {lastAutoFill.filledRowCount}
+                </strong>{" "}
+                row{lastAutoFill.filledRowCount === 1 ? "" : "s"} into{" "}
+                <span className="font-mono text-white">
+                  {lastAutoFill.outputFileName}
+                </span>
+                {lastAutoFill.matchedTemplateHeaders
+                  ? " (matched your document headers)"
+                  : ` (${lastAutoFill.columnHeaders.join(", ")})`}
+                .
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  triggerBinaryDownload(
+                    lastAutoFill.outputFileName,
+                    lastAutoFill.bytes,
+                    lastAutoFill.mimeType
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-400/40 bg-emerald-500/20 px-2 py-1 font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
+              >
+                <Download className="h-3 w-3" />
+                Download Again
+              </button>
+              <button
+                type="button"
+                onClick={() => setLastAutoFill(null)}
+                className="text-emerald-300/80 hover:text-white"
+                aria-label="Dismiss confirmation"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -330,6 +566,11 @@ export function SubmissionRosterPanel({
                             <span>{latest.title}</span>
                             <ExternalLink className="h-3 w-3 shrink-0" />
                           </Link>
+                          {kind === "PROJECT" && latest.teamMembersLabel && (
+                            <p className="mt-0.5 text-[11px] font-medium text-ink">
+                              Team: {latest.teamMembersLabel}
+                            </p>
+                          )}
                           <p className="mt-0.5 text-[11px] text-ink-muted">
                             {latest.teamRole ? `${latest.teamRole} · ` : ""}
                             {latest.detailLabel} · {latest.statusLabel} ·{" "}
@@ -338,6 +579,33 @@ export function SubmissionRosterPanel({
                               ? ` (+${row.submissionCount - 1} more)`
                               : ""}
                           </p>
+                          {kind === "PROJECT" &&
+                            (latest.githubUrl || latest.websiteUrl) && (
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                {latest.githubUrl && (
+                                  <a
+                                    href={latest.githubUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-md border border-line bg-bg-subtle px-2 py-0.5 text-[10px] font-medium text-ink transition hover:border-accent/40 hover:text-accent"
+                                  >
+                                    <GitBranch className="h-3 w-3" />
+                                    GitHub
+                                  </a>
+                                )}
+                                {latest.websiteUrl && (
+                                  <a
+                                    href={latest.websiteUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-md border border-line bg-bg-subtle px-2 py-0.5 text-[10px] font-medium text-accent transition hover:border-accent/40"
+                                  >
+                                    <Globe className="h-3 w-3" />
+                                    Website
+                                  </a>
+                                )}
+                              </div>
+                            )}
                         </div>
                       ) : (
                         <span className="text-[11px] text-ink-muted">

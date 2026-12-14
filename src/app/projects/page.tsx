@@ -94,7 +94,21 @@ async function ProjectsView() {
               },
               members: {
                 where: { status: { in: ["ACCEPTED", "INVITED"] } },
-                select: { userId: true, role: true, status: true },
+                select: {
+                  userId: true,
+                  role: true,
+                  status: true,
+                  user: {
+                    select: {
+                      id: true,
+                      name: true,
+                      memberships: {
+                        where: { organizationId: orgId },
+                        select: { rollNumber: true },
+                      },
+                    },
+                  },
+                },
               },
             },
           }),
@@ -135,11 +149,32 @@ async function ProjectsView() {
           const teamRolesByUserId: Record<string, "LEAD" | "MEMBER"> = {
             [p.createdById]: "LEAD",
           };
+          const uploaderMembership = p.createdBy.memberships[0];
+          const teamMemberEntries = new Map<
+            string,
+            { name: string; rollNumber: string | null; role: "LEAD" | "MEMBER" }
+          >();
+          teamMemberEntries.set(p.createdById, {
+            name: p.createdBy.name,
+            rollNumber: uploaderMembership?.rollNumber ?? null,
+            role: "LEAD",
+          });
           for (const m of p.members) {
             if (m.status === "ACCEPTED") {
               teamRolesByUserId[m.userId] = m.role;
+              teamMemberEntries.set(m.userId, {
+                name: m.user.name,
+                rollNumber: m.user.memberships[0]?.rollNumber ?? null,
+                role: m.role,
+              });
             }
           }
+          const orderedTeamMembers = Array.from(teamMemberEntries.values()).sort(
+            (a, b) => (a.role === b.role ? 0 : a.role === "LEAD" ? -1 : 1)
+          );
+          const teamMembersLabel = orderedTeamMembers
+            .map((m) => (m.rollNumber ? `${m.name} (${m.rollNumber})` : m.name))
+            .join(", ");
           const participantUserIds = Object.keys(teamRolesByUserId);
           const targetHierarchy = {
             organizationId: orgId,
@@ -170,8 +205,6 @@ async function ProjectsView() {
             target: targetHierarchy,
             isAssignedMentor: p.mentorId === user.id,
           });
-
-          const uploaderMembership = p.createdBy.memberships[0];
 
           return {
             id: p.id,
@@ -214,6 +247,7 @@ async function ProjectsView() {
             uploaderRole: uploaderMembership?.role.name ?? null,
             participantUserIds,
             teamRolesByUserId,
+            teamMembersLabel,
             reports: p.reports.map((r) => ({
               id: r.id,
               reason: r.reason,

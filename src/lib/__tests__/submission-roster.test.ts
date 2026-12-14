@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SectionHierarchyOption } from "@/lib/academic-hierarchy";
 import {
+  buildChecklistAutoFillRecords,
   buildRosterCsvFilename,
   buildSectionSubmissionChecklist,
   buildSubmissionChecklistCsv,
@@ -230,5 +231,134 @@ describe("section submission roster and CSV export", () => {
         statusFilter: "NOT_SUBMITTED",
       })
     ).toBe("project-submissions-2025-2029-2nd-year-a-not_submitted.csv");
+  });
+
+  it("builds PPT and deduplicated Project records for document auto-fill", () => {
+    const pptSummary = buildSectionSubmissionChecklist({
+      students: STUDENTS.slice(1, 3),
+      sections: SECTIONS,
+      scopeFilter: {
+        batchId: "batch-2025",
+        yearId: "yr-2",
+        sectionId: "sec-a",
+      },
+      submissions: [
+        {
+          participantUserIds: ["u-1"],
+          match: {
+            submissionId: "ppt-10",
+            title: "Neural Networks Seminar",
+            sectionId: "sec-a",
+            detailLabel: "nn.pptx (v1)",
+            statusLabel: "Active",
+            createdAt: "2026-12-10T09:30:00.000Z",
+            href: "/ppt/ppt-10",
+          },
+        },
+      ],
+    });
+
+    const pptSubmittedOnly = buildChecklistAutoFillRecords({
+      kind: "PPT",
+      rows: pptSummary.rows,
+      onlySubmitted: true,
+    });
+    expect(pptSubmittedOnly).toHaveLength(1);
+    expect(pptSubmittedOnly[0]).toMatchObject({
+      sno: 1,
+      name: "Meera Nair",
+      rollNo: "22CSE01",
+      title: "Neural Networks Seminar",
+      status: "Submitted",
+    });
+    expect(pptSubmittedOnly[0].submittedDate).toContain("2026");
+
+    const pptWithMissing = buildChecklistAutoFillRecords({
+      kind: "PPT",
+      rows: pptSummary.rows,
+      onlySubmitted: false,
+    });
+    expect(pptWithMissing).toHaveLength(2);
+    expect(pptWithMissing[1]).toMatchObject({
+      name: "Arun Rao",
+      rollNo: "22CSE02",
+      title: "",
+      submittedDate: "",
+      status: "Not Submitted",
+    });
+
+    const projectSummary = buildSectionSubmissionChecklist({
+      students: STUDENTS,
+      sections: SECTIONS,
+      scopeFilter: {
+        batchId: "batch-2025",
+        yearId: "yr-2",
+        sectionId: "sec-a",
+      },
+      submissions: [
+        {
+          participantUserIds: ["u-1", "u-10"],
+          teamRolesByUserId: { "u-1": "LEAD", "u-10": "MEMBER" },
+          match: {
+            submissionId: "proj-team-1",
+            title: "Smart Grid Monitor",
+            sectionId: "sec-a",
+            detailLabel: "IoT · Team of 2",
+            statusLabel: "SUBMITTED",
+            createdAt: "2026-12-11T10:15:00.000Z",
+            href: "/projects/proj-team-1",
+            githubUrl: "https://github.com/org/smart-grid",
+            websiteUrl: "https://smart-grid.example.com",
+            teamMembersLabel: "Meera Nair (22CSE01), Zoya Khan (22CSE10)",
+          },
+        },
+        {
+          participantUserIds: ["u-2"],
+          teamRolesByUserId: { "u-2": "LEAD" },
+          match: {
+            submissionId: "proj-cli-2",
+            title: "Compiler Pass CLI",
+            sectionId: "sec-a",
+            detailLabel: "Systems · Team of 1",
+            statusLabel: "APPROVED",
+            createdAt: "2026-12-12T08:00:00.000Z",
+            href: "/projects/proj-cli-2",
+            githubUrl: "https://github.com/org/compiler-cli",
+            websiteUrl: null,
+            teamMembersLabel: "Arun Rao (22CSE02)",
+          },
+        },
+      ],
+    });
+
+    const projectRecords = buildChecklistAutoFillRecords({
+      kind: "PROJECT",
+      rows: projectSummary.rows,
+      onlySubmitted: true,
+      groupProjectsByTeam: true,
+    });
+
+    // Meera + Zoya share proj-team-1, so grouped output has 2 projects rather than 3 student rows.
+    expect(projectRecords).toHaveLength(2);
+    expect(projectRecords[0]).toMatchObject({
+      teamName: "Meera Nair (22CSE01), Zoya Khan (22CSE10)",
+      title: "Smart Grid Monitor",
+      githubUrl: "https://github.com/org/smart-grid",
+      websiteUrl: "https://smart-grid.example.com",
+    });
+    expect(projectRecords[1]).toMatchObject({
+      teamName: "Arun Rao (22CSE02)",
+      title: "Compiler Pass CLI",
+      githubUrl: "https://github.com/org/compiler-cli",
+      websiteUrl: "",
+    });
+
+    const projectCsv = buildSubmissionChecklistCsv({
+      kind: "PROJECT",
+      rows: projectSummary.rows,
+    });
+    expect(projectCsv).toContain("Team Members,Latest Project Title,GitHub Link,Website Link");
+    expect(projectCsv).toContain("https://github.com/org/smart-grid");
+    expect(projectCsv).toContain("https://smart-grid.example.com");
   });
 });
