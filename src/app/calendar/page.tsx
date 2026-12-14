@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CalendarDays, Download, ExternalLink } from "lucide-react";
+import { CalendarDays, Download, ExternalLink, FileText } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
-import type { ScheduleEntry } from "@/components/schedules-manager";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { buildGoogleCalendarUrl } from "@/lib/ics";
+import { parseScheduleData } from "@/lib/schedule-document";
 import {
   buildHierarchicalResourceWhere,
   scopeProfileFromActiveMembership,
@@ -31,9 +31,15 @@ async function CalendarView() {
           },
         });
 
+        const docSchedules = schedules
+          .map((sch) => ({
+            sch,
+            parsed: parseScheduleData(sch.data),
+          }))
+          .filter((item) => Boolean(item.parsed.document));
+
         const events = schedules.flatMap((sch) => {
-          const data = (sch.data ?? {}) as { entries?: ScheduleEntry[] };
-          const entries = Array.isArray(data.entries) ? data.entries : [];
+          const { entries } = parseScheduleData(sch.data);
           const semesterLabel =
             sch.semester?.label ?? formatSemesterLabel(sch.semesterNumber);
           return entries.map((entry, idx) => ({
@@ -55,26 +61,58 @@ async function CalendarView() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="text-2xl font-bold tracking-tight">
-                  Unified Academic Calendar
+                  Schedule Timeline
                 </h1>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  All class slots, exam dates, and project review milestones in
-                  one timeline.
+                  Schedule documents, class slots, exam dates, and project review
+                  milestones.
                 </p>
               </div>
               <Link
                 href="/schedules"
                 className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
               >
-                Manage Schedules
+                Open Schedule Manager
               </Link>
             </div>
 
-            {events.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-                No schedule events posted yet.
+            {docSchedules.length > 0 && (
+              <div className="space-y-2.5">
+                <h2 className="text-sm font-semibold">Schedule Documents</h2>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {docSchedules.map(({ sch, parsed }) => (
+                    <Link
+                      key={sch.id}
+                      href={`/schedules/${sch.id}`}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 hover:border-indigo-400 dark:border-slate-800 dark:bg-slate-900"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+                          <FileText className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">
+                            {sch.title}
+                          </p>
+                          <p className="truncate font-mono text-xs text-slate-500">
+                            {parsed.document?.fileName}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs font-semibold text-indigo-600">
+                        View →
+                      </span>
+                    </Link>
+                  ))}
+                </div>
               </div>
-            ) : (
+            )}
+
+            {events.length === 0 && docSchedules.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+                No schedule events or documents posted yet.
+              </div>
+            ) : events.length > 0 ? (
               <div className="space-y-3">
                 {events.map((ev, i) => (
                   <div
@@ -130,7 +168,7 @@ async function CalendarView() {
                   </div>
                 ))}
               </div>
-            )}
+            ) : null}
           </div>
         );
       }}

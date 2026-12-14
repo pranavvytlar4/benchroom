@@ -3,7 +3,8 @@ export type UploadKind =
   | ContentKind
   | "PROJECT_FILE"
   | "PROJECT_PPT"
-  | "PROJECT_REPORT";
+  | "PROJECT_REPORT"
+  | "SCHEDULE_DOCUMENT";
 
 export const ALLOWED_EXTENSIONS_BY_TYPE: Record<ContentKind, readonly string[]> = {
   NOTE: ["pdf", "docx", "md", "png", "jpg", "jpeg", "webp"],
@@ -19,6 +20,18 @@ export const ALLOWED_EXTENSIONS_BY_UPLOAD_KIND: Record<
   PROJECT_FILE: ["zip", "pdf", "docx", "ppt", "pptx", "txt", "md"],
   PROJECT_PPT: ["ppt", "pptx", "pdf"],
   PROJECT_REPORT: ["pdf", "docx", "txt", "md"],
+  SCHEDULE_DOCUMENT: [
+    "pdf",
+    "docx",
+    "xlsx",
+    "ppt",
+    "pptx",
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "txt",
+  ],
 };
 
 export const ALLOWED_MIME_PREFIXES_OR_TYPES = new Set([

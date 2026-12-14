@@ -309,14 +309,14 @@ async function DashboardView() {
                     <div className="flex items-center gap-2">
                       <CalendarDays className="h-4 w-4 text-accent-2" />
                       <h2 className="text-sm font-semibold text-ink">
-                        Schedules
+                        Schedule
                       </h2>
                     </div>
                     <Link
-                      href="/calendar"
+                      href="/schedules"
                       className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition hover:text-ink"
                     >
-                      Calendar
+                      All schedules
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>

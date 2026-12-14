@@ -1,22 +1,25 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { canManageScheduleRecord, parseScheduleData, serializeScheduleData } from "@/lib/schedule-document";
 import {
   buildHierarchicalResourceWhere,
   scopeProfileFromMemberCtx,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { parseSemesterQueryParam } from "@/lib/semesters";
+import { validateContentUpload } from "@/lib/upload-rules";
 import { semesterNumberSchema } from "@/lib/validators";
-import { handleApiError } from "@/server/errors";
+import { parseOrgSettings } from "@/server/active-context";
+import { AppError, handleApiError } from "@/server/errors";
 import { notifyScopeMembers } from "@/server/notifications";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
-  requireScopedPermission,
   resolveNodeHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
 import { resolveResourceSemester } from "@/server/semesters";
+import { resolveDownloadUrl } from "@/server/storage";
 
 const scheduleEntrySchema = z.object({
   id: z.string().optional(),
@@ -29,6 +32,13 @@ const scheduleEntrySchema = z.object({
   facultyName: z.string().optional(),
   room: z.string().optional(),
   syllabusLink: z.string().optional(),
+});
+
+const scheduleDocumentSchema = z.object({
+  fileUrl: z.string().trim().min(1).max(600),
+  fileName: z.string().trim().min(1).max(200),
+  mimeType: z.string().trim().max(150).default("application/octet-stream"),
+  fileSizeBytes: z.coerce.number().int().positive(),
 });
 
 const createScheduleSchema = z.object({
@@ -45,7 +55,17 @@ const createScheduleSchema = z.object({
     .enum(["SECTION", "DEPARTMENT", "ORGANIZATION"])
     .default("SECTION"),
   entries: z.array(scheduleEntrySchema).default([]),
+  document: scheduleDocumentSchema.nullable().optional(),
 });
+
+function isValidOrgStorageUrl(orgId: string, fileUrl: string): boolean {
+  return (
+    fileUrl.startsWith(`local://orgs/${orgId}/`) ||
+    fileUrl.startsWith(`s3://orgs/${orgId}/`) ||
+    fileUrl.startsWith("https://") ||
+    fileUrl.startsWith("http://")
+  );
+}
 
 export async function GET(
   request: Request,
@@ -81,17 +101,38 @@ export async function GET(
       include: {
         createdBy: { select: { id: true, name: true, username: true } },
         subject: { select: { id: true, name: true, code: true } },
+        semester: { select: { label: true } },
+        department: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            regulation: { select: { name: true } },
+          },
+        },
         section: {
           select: {
             id: true,
             name: true,
+            yearId: true,
             year: {
               select: {
+                id: true,
                 label: true,
+                batchId: true,
                 batch: {
                   select: {
+                    id: true,
                     name: true,
-                    department: { select: { code: true } },
+                    departmentId: true,
+                    department: {
+                      select: {
+                        id: true,
+                        code: true,
+                        name: true,
+                        regulation: { select: { name: true } },
+                      },
+                    },
                   },
                 },
               },
@@ -101,7 +142,22 @@ export async function GET(
       },
     });
 
-    return NextResponse.json({ schedules });
+    return NextResponse.json({
+      schedules: schedules.map((s) => {
+        const parsed = parseScheduleData(s.data);
+        return {
+          ...s,
+          entries: parsed.entries,
+          document: parsed.document
+            ? {
+                ...parsed.document,
+                previewUrl: resolveDownloadUrl(parsed.document.fileUrl),
+                downloadUrl: resolveDownloadUrl(parsed.document.fileUrl, 300, true),
+              }
+            : null,
+        };
+      }),
+    });
   } catch (err) {
     return handleApiError(err);
   }
@@ -121,9 +177,79 @@ export async function POST(
       body.nodeLevel,
       body.nodeId
     );
-    await requireScopedPermission(user.id, orgId, "MANAGE_SCHEDULES", hierarchy);
+    const memberCtx = await requireOrgMember(user.id, orgId);
+    if (
+      !canManageScheduleRecord({
+        roleName: memberCtx.roleName,
+        authority: memberCtx.authority,
+        target: hierarchy,
+        userId: user.id,
+        createdById: user.id,
+      })
+    ) {
+      throw new AppError(
+        403,
+        "Only faculty, coordinators, HOD, or Admin within scope can post schedules."
+      );
+    }
+
+    if (
+      memberCtx.authority.scopeType !== "ORG" &&
+      body.visibility === "ORGANIZATION"
+    ) {
+      throw new AppError(
+        403,
+        "Only organization-scoped admins can publish schedules with Organization visibility."
+      );
+    }
+
+    if (!body.document && body.entries.length === 0) {
+      throw new AppError(
+        400,
+        "Upload a schedule document or add at least one schedule row."
+      );
+    }
 
     const prisma = getPrisma();
+    if (body.document) {
+      if (!isValidOrgStorageUrl(orgId, body.document.fileUrl)) {
+        throw new AppError(400, "Invalid uploaded document reference.");
+      }
+      const org = await prisma.organization.findUniqueOrThrow({
+        where: { id: orgId },
+        select: { settings: true },
+      });
+      const settings = parseOrgSettings(org.settings);
+      const validation = validateContentUpload({
+        contentType: "SCHEDULE_DOCUMENT",
+        fileName: body.document.fileName,
+        mimeType: body.document.mimeType,
+        sizeBytes: body.document.fileSizeBytes,
+        maxUploadMb: settings.maxUploadMb,
+      });
+      if (!validation.valid) {
+        throw new AppError(400, validation.error);
+      }
+    }
+
+    if (body.subjectId && hierarchy.sectionId) {
+      const validSubject = await prisma.subject.findFirst({
+        where: {
+          id: body.subjectId,
+          organizationId: orgId,
+          sectionId: hierarchy.sectionId,
+          archivedAt: null,
+        },
+        select: { id: true },
+      });
+      if (!validSubject) {
+        throw new AppError(
+          400,
+          "Selected subject does not belong to the chosen section."
+        );
+      }
+    }
+
     const { semesterNumber, semesterId } = await resolveResourceSemester(prisma, {
       organizationId: orgId,
       subjectId: body.subjectId,
@@ -148,8 +274,50 @@ export async function POST(
         sectionId: hierarchy.sectionId ?? null,
         subjectId: body.subjectId || null,
         visibility: body.visibility,
-        data: { entries: body.entries },
+        data: serializeScheduleData(body.entries, body.document ?? null),
         createdById: user.id,
+      },
+      include: {
+        createdBy: { select: { id: true, name: true, username: true } },
+        subject: { select: { id: true, name: true, code: true } },
+        semester: { select: { label: true } },
+        department: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            regulation: { select: { name: true } },
+          },
+        },
+        section: {
+          select: {
+            id: true,
+            name: true,
+            yearId: true,
+            year: {
+              select: {
+                id: true,
+                label: true,
+                batchId: true,
+                batch: {
+                  select: {
+                    id: true,
+                    name: true,
+                    departmentId: true,
+                    department: {
+                      select: {
+                        id: true,
+                        code: true,
+                        name: true,
+                        regulation: { select: { name: true } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -161,7 +329,9 @@ export async function POST(
       departmentId: hierarchy.departmentId,
       type: "SCHEDULE_UPDATED",
       title: `New ${schedule.type.toLowerCase()} schedule: ${schedule.title}`,
-      body: `${user.name || user.email} posted an updated schedule.`,
+      body: body.document
+        ? `${user.name || user.email} posted schedule document "${body.document.fileName}".`
+        : `${user.name || user.email} posted an updated schedule.`,
       linkUrl: `/schedules/${schedule.id}`,
     });
 
@@ -171,10 +341,34 @@ export async function POST(
       action: "SCHEDULE_CREATED",
       targetType: "Schedule",
       targetId: schedule.id,
-      metadata: { type: schedule.type, title: schedule.title },
+      metadata: {
+        type: schedule.type,
+        title: schedule.title,
+        hasDocument: Boolean(body.document),
+      },
     });
 
-    return NextResponse.json({ schedule }, { status: 201 });
+    const parsed = parseScheduleData(schedule.data);
+    return NextResponse.json(
+      {
+        schedule: {
+          ...schedule,
+          entries: parsed.entries,
+          document: parsed.document
+            ? {
+                ...parsed.document,
+                previewUrl: resolveDownloadUrl(parsed.document.fileUrl),
+                downloadUrl: resolveDownloadUrl(
+                  parsed.document.fileUrl,
+                  300,
+                  true
+                ),
+              }
+            : null,
+        },
+      },
+      { status: 201 }
+    );
   } catch (err) {
     return handleApiError(err);
   }

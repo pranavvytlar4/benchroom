@@ -28,6 +28,7 @@ const presignSchema = z.object({
     "PROJECT_FILE",
     "PROJECT_PPT",
     "PROJECT_REPORT",
+    "SCHEDULE_DOCUMENT",
   ]),
   fileName: z.string().trim().min(1).max(200),
   mimeType: z.string().trim().max(150).default("application/octet-stream"),
@@ -72,17 +73,22 @@ export async function POST(
       );
     }
     const allowed =
-      body.contentType === "PPT" ||
-      body.contentType === "PROJECT_FILE" ||
-      body.contentType === "PROJECT_PPT" ||
-      body.contentType === "PROJECT_REPORT"
-        ? canSubmitPptRecord(memberCtx.authority, hierarchy)
-        : hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy);
+      body.contentType === "SCHEDULE_DOCUMENT"
+        ? isFaculty &&
+          hasScopedPermission(memberCtx.authority, "MANAGE_SCHEDULES", hierarchy)
+        : body.contentType === "PPT" ||
+            body.contentType === "PROJECT_FILE" ||
+            body.contentType === "PROJECT_PPT" ||
+            body.contentType === "PROJECT_REPORT"
+          ? canSubmitPptRecord(memberCtx.authority, hierarchy)
+          : hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy);
 
     if (!allowed) {
       throw new AppError(
         403,
-        "You do not have permission to upload files in this scope."
+        body.contentType === "SCHEDULE_DOCUMENT"
+          ? "Only faculty can upload schedule documents in this scope."
+          : "You do not have permission to upload files in this scope."
       );
     }
 

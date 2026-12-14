@@ -1,18 +1,20 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, ExternalLink } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
-import type { ScheduleEntry } from "@/components/schedules-manager";
-import { ShareButton } from "@/components/share-button";
+import { ScheduleDetailClient } from "@/components/schedule-detail-client";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { buildGoogleCalendarUrl } from "@/lib/ics";
+import type { MembershipAuthority } from "@/lib/rbac";
+import {
+  canManageScheduleRecord,
+  parseScheduleData,
+} from "@/lib/schedule-document";
 import {
   canAccessScopedResource,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { formatSemesterLabel } from "@/server/semesters";
+import { resolveDownloadUrl } from "@/server/storage";
 
 async function ScheduleDetailView({
   params,
@@ -23,139 +25,125 @@ async function ScheduleDetailView({
 
   return (
     <WorkspaceShell>
-      {async ({ activeMembership, organizationSettings }) => {
+      {async ({ user, activeMembership, organizationSettings, permissions }) => {
         const prisma = getPrisma();
+        const orgId = activeMembership.organization.id;
         const schedule = await prisma.schedule.findFirst({
           where: {
             id,
-            organizationId: activeMembership.organization.id,
+            organizationId: orgId,
             archivedAt: null,
           },
           include: {
             createdBy: { select: { name: true, username: true } },
             subject: { select: { id: true, name: true } },
             semester: { select: { label: true } },
+            department: {
+              select: {
+                id: true,
+                code: true,
+                name: true,
+                regulation: { select: { id: true, name: true } },
+              },
+            },
+            section: {
+              include: {
+                year: {
+                  include: {
+                    batch: {
+                      include: {
+                        department: { include: { regulation: true } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
         });
         if (!schedule) notFound();
 
         const scope = scopeProfileFromActiveMembership(activeMembership);
-        if (
-          !canAccessScopedResource(scope, {
-            organizationId: schedule.organizationId,
-            regulationId: schedule.regulationId,
-            yearId: schedule.yearId,
-            departmentId: schedule.departmentId,
-            sectionId: schedule.sectionId,
-          })
-        ) {
+        const targetHierarchy = {
+          organizationId: schedule.organizationId,
+          regulationId:
+            schedule.regulationId ??
+            schedule.section?.year.batch.department.regulation.id ??
+            schedule.department?.regulation.id ??
+            null,
+          departmentId:
+            schedule.departmentId ??
+            schedule.section?.year.batch.department.id ??
+            null,
+          batchId: schedule.batchId ?? schedule.section?.year.batch.id ?? null,
+          yearId: schedule.yearId ?? schedule.section?.year.id ?? null,
+          sectionId: schedule.sectionId,
+        };
+
+        if (!canAccessScopedResource(scope, targetHierarchy)) {
           notFound();
         }
 
-        const data = (schedule.data ?? {}) as { entries?: ScheduleEntry[] };
-        const entries = Array.isArray(data.entries) ? data.entries : [];
+        const memberAuthority: MembershipAuthority = {
+          organizationId: orgId,
+          scopeType: scope.scopeType,
+          scopeId: scope.scopeId,
+          extraSectionIds: activeMembership.memberSections.map(
+            (ms) => ms.section.id
+          ),
+          permissions,
+        };
+
+        const canManage = canManageScheduleRecord({
+          roleName: activeMembership.role.name,
+          authority: memberAuthority,
+          target: targetHierarchy,
+          userId: user.id,
+          createdById: schedule.createdById,
+        });
+
+        const parsed = parseScheduleData(schedule.data);
+        const sectionLabel = schedule.section
+          ? `${schedule.section.year.batch.department.regulation.name} → ${schedule.section.year.batch.department.code} → ${schedule.section.year.batch.name} → ${schedule.section.year.label} → ${schedule.section.name}`
+          : schedule.department
+            ? `Department: ${schedule.department.regulation.name} → ${schedule.department.code} — ${schedule.department.name}`
+            : null;
 
         return (
-          <div className="space-y-6">
-            <Link
-              href="/schedules"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back to Schedules
-            </Link>
-
-            <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                    {schedule.type}
-                  </span>
-                  {(schedule.semester?.label ??
-                    formatSemesterLabel(schedule.semesterNumber)) && (
-                    <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
-                      {schedule.semester?.label ??
-                        formatSemesterLabel(schedule.semesterNumber)}
-                    </span>
-                  )}
-                </div>
-                <h1 className="mt-2 text-2xl font-bold">{schedule.title}</h1>
-                {schedule.description && (
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                    {schedule.description}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <a
-                  href={`/api/schedules/${schedule.id}/ics`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white dark:bg-slate-100 dark:text-slate-900"
-                >
-                  <Download className="h-3.5 w-3.5" /> Export .ics
-                </a>
-                <ShareButton
-                  organizationId={activeMembership.organization.id}
-                  targetType="SCHEDULE"
-                  targetId={schedule.id}
-                  permanentPath={`/schedules/${schedule.id}`}
-                  allowPublicShareLinks={
-                    organizationSettings.allowPublicShareLinks
+          <ScheduleDetailClient
+            initialSchedule={{
+              id: schedule.id,
+              organizationId: schedule.organizationId,
+              nodeLevel: schedule.nodeLevel,
+              sectionId: schedule.sectionId,
+              departmentId: targetHierarchy.departmentId,
+              type: schedule.type,
+              title: schedule.title,
+              description: schedule.description,
+              sectionLabel,
+              subjectName: schedule.subject?.name ?? null,
+              semesterNumber: schedule.semesterNumber,
+              semesterLabel:
+                schedule.semester?.label ??
+                formatSemesterLabel(schedule.semesterNumber),
+              createdByName: schedule.createdBy.name,
+              entries: parsed.entries,
+              document: parsed.document
+                ? {
+                    ...parsed.document,
+                    previewUrl: resolveDownloadUrl(parsed.document.fileUrl),
+                    downloadUrl: resolveDownloadUrl(
+                      parsed.document.fileUrl,
+                      300,
+                      true
+                    ),
                   }
-                />
-              </div>
-            </div>
-
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800">
-                    <th className="py-2 pr-4">Item / Subject</th>
-                    <th className="py-2 pr-4">Day</th>
-                    <th className="py-2 pr-4">Period / Time</th>
-                    <th className="py-2 pr-4">Room / Venue</th>
-                    <th className="py-2 text-right">Google Calendar</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {entries.map((entry, idx) => (
-                    <tr key={entry.id ?? idx}>
-                      <td className="py-3 pr-4 font-medium">{entry.title}</td>
-                      <td className="py-3 pr-4 text-slate-500">
-                        {entry.day || "—"}
-                      </td>
-                      <td className="py-3 pr-4 text-slate-500">
-                        {entry.period ||
-                          (entry.startIso
-                            ? new Date(entry.startIso).toLocaleString()
-                            : "—")}
-                      </td>
-                      <td className="py-3 pr-4 text-slate-500">
-                        {entry.room || "—"}
-                      </td>
-                      <td className="py-3 text-right">
-                        {entry.startIso && (
-                          <a
-                            href={buildGoogleCalendarUrl({
-                              uid: `${schedule.id}-${idx}`,
-                              title: entry.title,
-                              location: entry.room,
-                              startIso: entry.startIso,
-                              endIso: entry.endIso,
-                            })}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
-                          >
-                            Add <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                : null,
+            }}
+            canManage={canManage}
+            allowPublicShareLinks={organizationSettings.allowPublicShareLinks}
+            maxUploadMb={organizationSettings.maxUploadMb}
+          />
         );
       }}
     </WorkspaceShell>

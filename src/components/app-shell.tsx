@@ -183,8 +183,8 @@ export function AppShell({
       visible: true,
     },
     {
-      href: "/calendar",
-      label: "Calendar",
+      href: "/schedules",
+      label: "Schedule",
       group: "Workspace",
       iconName: "calendar",
       visible: true,
@@ -249,6 +249,13 @@ export function AppShell({
 
   function isActivePath(href: string) {
     if (href === "/dashboard") return pathname === "/dashboard";
+    if (href === "/schedules") {
+      return (
+        pathname === "/schedules" ||
+        pathname.startsWith("/schedules/") ||
+        pathname.startsWith("/calendar")
+      );
+    }
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
