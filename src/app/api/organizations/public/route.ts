@@ -1,5 +1,6 @@
 import { connection, NextResponse } from "next/server";
 import { getEnvStatus } from "@/lib/env";
+import { resolveOrgBrandingDisplayUrl } from "@/lib/org-branding";
 import { getPrisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -16,6 +17,8 @@ export async function GET() {
         id: true,
         name: true,
         slug: true,
+        logoUrl: true,
+        bannerUrl: true,
         settings: true,
         regulations: {
           where: { archivedAt: null },
@@ -73,6 +76,12 @@ export async function GET() {
           id: org.id,
           name: org.name,
           slug: org.slug,
+          logoUrl: resolveOrgBrandingDisplayUrl(org.id, org.logoUrl, "logo"),
+          bannerUrl: resolveOrgBrandingDisplayUrl(
+            org.id,
+            org.bannerUrl,
+            "banner"
+          ),
           allowedEmailDomains: settings.allowedEmailDomains ?? [],
           inviteOnly: Boolean(settings.inviteOnly),
           regulations: org.regulations,

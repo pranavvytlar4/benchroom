@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
+import { resolveOrgBrandingDisplayUrl } from "@/lib/org-branding";
 import {
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
@@ -41,7 +42,16 @@ async function findInviteByToken(token: string) {
   const link = await prisma.inviteLink.findUnique({
     where: { token },
     include: {
-      organization: { select: { id: true, name: true, slug: true, settings: true } },
+      organization: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          logoUrl: true,
+          bannerUrl: true,
+          settings: true,
+        },
+      },
       role: { select: { id: true, name: true, scopeType: true } },
     },
   });
@@ -52,7 +62,16 @@ async function findInviteByToken(token: string) {
   const emailInvite = await prisma.emailInvite.findUnique({
     where: { token },
     include: {
-      organization: { select: { id: true, name: true, slug: true, settings: true } },
+      organization: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          logoUrl: true,
+          bannerUrl: true,
+          settings: true,
+        },
+      },
       role: { select: { id: true, name: true, scopeType: true } },
     },
   });
@@ -92,6 +111,16 @@ export async function GET(
               ? "This invite link has reached its maximum uses."
               : null,
         organizationName: inv.organization.name,
+        organizationLogoUrl: resolveOrgBrandingDisplayUrl(
+          inv.organization.id,
+          inv.organization.logoUrl,
+          "logo"
+        ),
+        organizationBannerUrl: resolveOrgBrandingDisplayUrl(
+          inv.organization.id,
+          inv.organization.bannerUrl,
+          "banner"
+        ),
         roleName: inv.role.name,
         scopeType: inv.scopeType,
         label: inv.label,
@@ -115,6 +144,16 @@ export async function GET(
               : null,
       invitedEmailHint: emailInv.email,
       organizationName: emailInv.organization.name,
+      organizationLogoUrl: resolveOrgBrandingDisplayUrl(
+        emailInv.organization.id,
+        emailInv.organization.logoUrl,
+        "logo"
+      ),
+      organizationBannerUrl: resolveOrgBrandingDisplayUrl(
+        emailInv.organization.id,
+        emailInv.organization.bannerUrl,
+        "banner"
+      ),
       roleName: emailInv.role.name,
       scopeType: emailInv.scopeType,
     });

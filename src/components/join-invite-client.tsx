@@ -3,11 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, GraduationCap, Loader2 } from "lucide-react";
+import { OrgBanner } from "@/components/ui/org-banner";
+import { OrgLogo } from "@/components/ui/org-logo";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 
 interface JoinInviteClientProps {
   token: string;
   organizationName: string;
+  organizationLogoUrl?: string | null;
+  organizationBannerUrl?: string | null;
   roleName: string;
   scopeType: string;
   needsUsername: boolean;
@@ -18,6 +22,8 @@ interface JoinInviteClientProps {
 export function JoinInviteClient({
   token,
   organizationName,
+  organizationLogoUrl = null,
+  organizationBannerUrl = null,
   roleName,
   scopeType,
   needsUsername,
@@ -73,12 +79,32 @@ export function JoinInviteClient({
   }
 
   return (
-    <SpotlightCard beam className="p-6">
-      <form onSubmit={handleAccept} className="space-y-4">
+    <SpotlightCard beam className="overflow-hidden">
+      {organizationBannerUrl && (
+        <OrgBanner
+          bannerUrl={organizationBannerUrl}
+          organizationName={organizationName}
+          className="h-28"
+        />
+      )}
+      <form onSubmit={handleAccept} className="space-y-4 p-6">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
-          <GraduationCap className="h-5 w-5" />
-        </div>
+        {organizationLogoUrl ? (
+          <OrgLogo
+            name={organizationName}
+            logoUrl={organizationLogoUrl}
+            size="md"
+            className={
+              organizationBannerUrl
+                ? "relative z-10 -mt-10 h-12 w-12 border-2 border-bg-elev shadow-md"
+                : ""
+            }
+          />
+        ) : (
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <GraduationCap className="h-5 w-5" />
+          </div>
+        )}
         <div>
           <h1 className="text-lg font-bold">Join {organizationName}</h1>
           <p className="text-xs text-slate-500">

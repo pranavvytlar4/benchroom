@@ -178,6 +178,7 @@ model Organization {
   name      String
   slug      String   @unique
   logoUrl   String?  @map("logo_url")
+  bannerUrl String?  @map("banner_url")
   ownerId   String   @map("owner_id")
   settings  Json     @default("{\"allowedEmailDomains\":[],\"inviteOnly\":false,\"allowPublicShareLinks\":false,\"defaultMaxTeamSize\":4,\"maxUploadMb\":25}")
   createdAt DateTime @default(now()) @map("created_at")

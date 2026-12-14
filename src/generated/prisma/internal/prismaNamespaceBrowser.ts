@@ -124,6 +124,7 @@ export const OrganizationScalarFieldEnum = {
   name: 'name',
   slug: 'slug',
   logoUrl: 'logoUrl',
+  bannerUrl: 'bannerUrl',
   ownerId: 'ownerId',
   settings: 'settings',
   createdAt: 'createdAt',

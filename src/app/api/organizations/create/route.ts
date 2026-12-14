@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
+import { optionalHttpUrlSchema } from "@/lib/validators";
 import { ACTIVE_ORG_COOKIE } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import { createOrganizationWithInitialTree } from "@/server/organizations";
@@ -9,6 +10,8 @@ import { requireAuthenticatedUser } from "@/server/rbac";
 
 const setupOrgSchema = z.object({
   organizationName: z.string().trim().min(3).max(100),
+  logoUrl: optionalHttpUrlSchema.max(500).optional(),
+  bannerUrl: optionalHttpUrlSchema.max(500).optional(),
   regulationName: z.string().trim().min(2).max(64).optional(),
   departmentName: z.string().trim().min(2).max(80).optional(),
   departmentCode: z.string().trim().min(2).max(16).optional(),
@@ -128,6 +131,8 @@ export async function POST(request: Request) {
       return createOrganizationWithInitialTree(tx, {
         name: data.organizationName,
         ownerId: user.id,
+        logoUrl: data.logoUrl?.trim() || null,
+        bannerUrl: data.bannerUrl?.trim() || null,
         regulationName: data.regulationName,
         departmentName: data.departmentName,
         departmentCode: data.departmentCode,

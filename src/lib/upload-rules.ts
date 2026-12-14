@@ -4,7 +4,17 @@ export type UploadKind =
   | "PROJECT_FILE"
   | "PROJECT_PPT"
   | "PROJECT_REPORT"
-  | "SCHEDULE_DOCUMENT";
+  | "SCHEDULE_DOCUMENT"
+  | "ORG_LOGO"
+  | "ORG_BANNER";
+
+export const ORG_IMAGE_EXTENSIONS = [
+  "png",
+  "jpg",
+  "jpeg",
+  "webp",
+  "gif",
+] as const;
 
 export const ALLOWED_EXTENSIONS_BY_TYPE: Record<ContentKind, readonly string[]> = {
   NOTE: ["pdf", "docx", "md", "png", "jpg", "jpeg", "webp"],
@@ -32,6 +42,8 @@ export const ALLOWED_EXTENSIONS_BY_UPLOAD_KIND: Record<
     "webp",
     "txt",
   ],
+  ORG_LOGO: ORG_IMAGE_EXTENSIONS,
+  ORG_BANNER: ORG_IMAGE_EXTENSIONS,
 };
 
 export const ALLOWED_MIME_PREFIXES_OR_TYPES = new Set([
@@ -49,6 +61,7 @@ export const ALLOWED_MIME_PREFIXES_OR_TYPES = new Set([
   "image/png",
   "image/jpeg",
   "image/webp",
+  "image/gif",
 ]);
 
 export function sanitizeFileName(name: string): string {

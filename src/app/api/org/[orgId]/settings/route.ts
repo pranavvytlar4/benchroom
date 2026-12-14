@@ -2,6 +2,10 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
+import {
+  isValidOrgBrandingUrl,
+  resolveOrgBrandingDisplayUrl,
+} from "@/lib/org-branding";
 import { canDeleteOrganizationRecord } from "@/lib/rbac";
 import { ACTIVE_ORG_COOKIE, parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
@@ -14,6 +18,8 @@ import {
 
 const updateSettingsSchema = z.object({
   name: z.string().trim().min(3).max(100).optional(),
+  logoUrl: z.string().trim().max(500).nullable().optional(),
+  bannerUrl: z.string().trim().max(500).nullable().optional(),
   allowedEmailDomains: z.array(z.string().trim().toLowerCase()).optional(),
   inviteOnly: z.boolean().optional(),
   allowPublicShareLinks: z.boolean().optional(),
@@ -33,7 +39,14 @@ export async function GET(
     const prisma = getPrisma();
     const org = await prisma.organization.findUnique({
       where: { id: orgId },
-      select: { id: true, name: true, slug: true, settings: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        logoUrl: true,
+        bannerUrl: true,
+        settings: true,
+      },
     });
     if (!org) throw new AppError(404, "Organization not found.");
 
@@ -42,6 +55,14 @@ export async function GET(
         id: org.id,
         name: org.name,
         slug: org.slug,
+        logoUrl: org.logoUrl,
+        bannerUrl: org.bannerUrl,
+        logoDisplayUrl: resolveOrgBrandingDisplayUrl(org.id, org.logoUrl, "logo"),
+        bannerDisplayUrl: resolveOrgBrandingDisplayUrl(
+          org.id,
+          org.bannerUrl,
+          "banner"
+        ),
         settings: parseOrgSettings(org.settings),
       },
     });
@@ -62,6 +83,19 @@ export async function PATCH(
     });
 
     const body = updateSettingsSchema.parse(await request.json());
+    if (!isValidOrgBrandingUrl(orgId, body.logoUrl)) {
+      throw new AppError(
+        400,
+        "Invalid organization logo URL. Upload an image file or provide an http(s) image URL."
+      );
+    }
+    if (!isValidOrgBrandingUrl(orgId, body.bannerUrl)) {
+      throw new AppError(
+        400,
+        "Invalid organization banner URL. Upload an image file or provide an http(s) image URL."
+      );
+    }
+
     const prisma = getPrisma();
     const org = await prisma.organization.findUnique({ where: { id: orgId } });
     if (!org) throw new AppError(404, "Organization not found.");
@@ -78,10 +112,17 @@ export async function PATCH(
       maxUploadMb: body.maxUploadMb ?? current.maxUploadMb,
     };
 
+    const nextLogoUrl =
+      body.logoUrl !== undefined ? body.logoUrl?.trim() || null : undefined;
+    const nextBannerUrl =
+      body.bannerUrl !== undefined ? body.bannerUrl?.trim() || null : undefined;
+
     const updated = await prisma.organization.update({
       where: { id: orgId },
       data: {
         ...(body.name ? { name: body.name } : {}),
+        ...(nextLogoUrl !== undefined ? { logoUrl: nextLogoUrl } : {}),
+        ...(nextBannerUrl !== undefined ? { bannerUrl: nextBannerUrl } : {}),
         settings: nextSettings,
       },
     });
@@ -92,7 +133,13 @@ export async function PATCH(
       action: "ORG_SETTINGS_UPDATED",
       targetType: "Organization",
       targetId: orgId,
-      metadata: nextSettings,
+      metadata: {
+        ...nextSettings,
+        ...(nextLogoUrl !== undefined ? { logoUpdated: Boolean(nextLogoUrl) } : {}),
+        ...(nextBannerUrl !== undefined
+          ? { bannerUpdated: Boolean(nextBannerUrl) }
+          : {}),
+      },
     });
 
     return NextResponse.json({
@@ -100,6 +147,18 @@ export async function PATCH(
         id: updated.id,
         name: updated.name,
         slug: updated.slug,
+        logoUrl: updated.logoUrl,
+        bannerUrl: updated.bannerUrl,
+        logoDisplayUrl: resolveOrgBrandingDisplayUrl(
+          updated.id,
+          updated.logoUrl,
+          "logo"
+        ),
+        bannerDisplayUrl: resolveOrgBrandingDisplayUrl(
+          updated.id,
+          updated.bannerUrl,
+          "banner"
+        ),
         settings: nextSettings,
       },
     });

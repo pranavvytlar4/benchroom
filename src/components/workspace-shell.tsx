@@ -1,5 +1,6 @@
 import { signOutAction } from "@/app/actions/auth";
 import { AppShell } from "@/components/app-shell";
+import { resolveOrgBrandingDisplayUrl } from "@/lib/org-branding";
 import { isFacultyOrStaffRole } from "@/lib/rbac";
 import { getActivePageContext } from "@/server/active-context";
 
@@ -26,6 +27,11 @@ export async function WorkspaceShell({
       }}
       activeOrgId={ctx.activeMembership.organization.id}
       activeOrgName={ctx.activeMembership.organization.name}
+      activeOrgLogoUrl={resolveOrgBrandingDisplayUrl(
+        ctx.activeMembership.organization.id,
+        ctx.activeMembership.organization.logoUrl,
+        "logo"
+      )}
       organizations={ctx.user.memberships.map((m) => ({
         id: m.organization.id,
         name: m.organization.name,

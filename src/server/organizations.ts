@@ -183,6 +183,8 @@ export async function syncPlatformOwnerInTransaction(
 export interface CreateOrganizationTreeInput {
   name: string;
   ownerId: string;
+  logoUrl?: string | null;
+  bannerUrl?: string | null;
   regulationName?: string;
   departmentName?: string;
   departmentCode?: string;
@@ -237,6 +239,8 @@ export async function createOrganizationWithInitialTree(
     data: {
       name: input.name.trim(),
       slug,
+      logoUrl: input.logoUrl ?? null,
+      bannerUrl: input.bannerUrl ?? null,
       ownerId: resolvedOrgOwnerId,
       settings: {
         allowedEmailDomains: input.allowedEmailDomains ?? [],

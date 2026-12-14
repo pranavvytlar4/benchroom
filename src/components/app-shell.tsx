@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
+import { OrgLogo } from "@/components/ui/org-logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -43,6 +44,7 @@ interface AppShellProps {
   };
   activeOrgId: string;
   activeOrgName: string;
+  activeOrgLogoUrl?: string | null;
   organizations?: OrgOption[];
   unreadNotifications?: number;
   permissions?: string[];
@@ -107,6 +109,7 @@ export function AppShell({
   user,
   activeOrgId,
   activeOrgName,
+  activeOrgLogoUrl = null,
   organizations = [],
   unreadNotifications = 0,
   permissions = [],
@@ -291,32 +294,41 @@ export function AppShell({
         </div>
 
         {/* Organization Switcher */}
-        <div className="rounded-xl border border-line bg-bg-subtle/60 p-2">
-          <label
-            htmlFor="org-switcher"
-            className="block px-1 font-mono text-[10px] uppercase tracking-wider text-ink-muted"
-          >
-            Organization
-          </label>
-          {organizations.length > 1 ? (
-            <StudioSelect
-              id="org-switcher"
-              value={activeOrgId}
-              disabled={switchingOrg}
-              onChange={(e) => handleOrgSwitch(e.target.value)}
-              className="mt-1 w-full text-xs font-semibold"
-            >
-              {organizations.map((org) => (
-                <option key={org.id} value={org.id}>
-                  {org.name}
-                </option>
-              ))}
-            </StudioSelect>
-          ) : (
-            <p className="mt-0.5 truncate px-1 text-xs font-semibold text-ink">
-              {activeOrgName}
-            </p>
-          )}
+        <div className="rounded-xl border border-line bg-bg-subtle/60 p-2.5">
+          <div className="flex items-center gap-2.5">
+            <OrgLogo
+              name={activeOrgName}
+              logoUrl={activeOrgLogoUrl}
+              size="sm"
+            />
+            <div className="min-w-0 flex-1">
+              <label
+                htmlFor="org-switcher"
+                className="block font-mono text-[10px] uppercase tracking-wider text-ink-muted"
+              >
+                Organization
+              </label>
+              {organizations.length > 1 ? (
+                <StudioSelect
+                  id="org-switcher"
+                  value={activeOrgId}
+                  disabled={switchingOrg}
+                  onChange={(e) => handleOrgSwitch(e.target.value)}
+                  className="mt-1 w-full text-xs font-semibold"
+                >
+                  {organizations.map((org) => (
+                    <option key={org.id} value={org.id}>
+                      {org.name}
+                    </option>
+                  ))}
+                </StudioSelect>
+              ) : (
+                <p className="mt-0.5 truncate text-xs font-semibold text-ink">
+                  {activeOrgName}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Navigation Links */}
@@ -449,6 +461,11 @@ export function AppShell({
                 >
                   <Menu className="h-4 w-4" />
                 </button>
+                <OrgLogo
+                  name={activeOrgName}
+                  logoUrl={activeOrgLogoUrl}
+                  size="xs"
+                />
                 <span className="truncate text-xs font-medium text-ink-muted">
                   {activeOrgName}
                 </span>

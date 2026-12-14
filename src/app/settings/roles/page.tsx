@@ -4,6 +4,7 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { RolesManager } from "@/components/roles-manager";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { getPrisma } from "@/lib/prisma";
+import { resolveOrgBrandingDisplayUrl } from "@/lib/org-branding";
 import {
   canDeleteOrganizationRecord,
   isPlatformOwnerEmail,
@@ -58,6 +59,18 @@ async function RolesView() {
           <RolesManager
             organizationId={activeMembership.organization.id}
             organizationName={activeMembership.organization.name}
+            initialLogoUrl={activeMembership.organization.logoUrl ?? ""}
+            initialBannerUrl={activeMembership.organization.bannerUrl ?? ""}
+            initialLogoDisplayUrl={resolveOrgBrandingDisplayUrl(
+              activeMembership.organization.id,
+              activeMembership.organization.logoUrl,
+              "logo"
+            )}
+            initialBannerDisplayUrl={resolveOrgBrandingDisplayUrl(
+              activeMembership.organization.id,
+              activeMembership.organization.bannerUrl,
+              "banner"
+            )}
             initialRoles={orderedRoles.map((r) => ({
               id: r.id,
               name: r.name,

@@ -33,6 +33,7 @@ export async function fetchDashboardContext(userId: string) {
               name: true,
               slug: true,
               logoUrl: true,
+              bannerUrl: true,
               settings: true,
             },
           },

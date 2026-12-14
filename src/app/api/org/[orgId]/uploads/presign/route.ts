@@ -29,6 +29,8 @@ const presignSchema = z.object({
     "PROJECT_PPT",
     "PROJECT_REPORT",
     "SCHEDULE_DOCUMENT",
+    "ORG_LOGO",
+    "ORG_BANNER",
   ]),
   fileName: z.string().trim().min(1).max(200),
   mimeType: z.string().trim().max(150).default("application/octet-stream"),
@@ -56,24 +58,31 @@ export async function POST(
     }
 
     const body = presignSchema.parse(await request.json());
-    const hierarchy = await resolveNodeHierarchy(
-      orgId,
-      body.nodeLevel,
-      body.nodeId
-    );
+    const isOrgBranding =
+      body.contentType === "ORG_LOGO" || body.contentType === "ORG_BANNER";
+    const hierarchy = isOrgBranding
+      ? { organizationId: orgId }
+      : await resolveNodeHierarchy(orgId, body.nodeLevel, body.nodeId);
     const memberCtx = await requireOrgMember(user.id, orgId);
     const isFaculty = isFacultyOrStaffRole(
       memberCtx.roleName,
       memberCtx.authority.permissions
     );
-    if (!isFaculty && (body.nodeLevel !== "SECTION" || !hierarchy.sectionId)) {
+    if (
+      !isOrgBranding &&
+      !isFaculty &&
+      (body.nodeLevel !== "SECTION" || !hierarchy.sectionId)
+    ) {
       throw new AppError(
         403,
         "Students can only upload files within their assigned section."
       );
     }
-    const allowed =
-      body.contentType === "SCHEDULE_DOCUMENT"
+    const allowed = isOrgBranding
+      ? hasScopedPermission(memberCtx.authority, "MANAGE_ROLES", {
+          organizationId: orgId,
+        })
+      : body.contentType === "SCHEDULE_DOCUMENT"
         ? isFaculty &&
           hasScopedPermission(memberCtx.authority, "MANAGE_SCHEDULES", hierarchy)
         : body.contentType === "PPT" ||
@@ -86,9 +95,11 @@ export async function POST(
     if (!allowed) {
       throw new AppError(
         403,
-        body.contentType === "SCHEDULE_DOCUMENT"
-          ? "Only faculty can upload schedule documents in this scope."
-          : "You do not have permission to upload files in this scope."
+        isOrgBranding
+          ? "Only organization admins can upload organization logo or banner assets."
+          : body.contentType === "SCHEDULE_DOCUMENT"
+            ? "Only faculty can upload schedule documents in this scope."
+            : "You do not have permission to upload files in this scope."
       );
     }
 

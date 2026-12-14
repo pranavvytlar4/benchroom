@@ -68,9 +68,11 @@ export async function GET(request: Request) {
                     ? "image/jpeg"
                     : ext === "webp"
                       ? "image/webp"
-                      : ext === "md" || ext === "txt"
-                        ? "text/plain; charset=utf-8"
-                        : "application/octet-stream";
+                      : ext === "gif"
+                        ? "image/gif"
+                        : ext === "md" || ext === "txt"
+                          ? "text/plain; charset=utf-8"
+                          : "application/octet-stream";
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,

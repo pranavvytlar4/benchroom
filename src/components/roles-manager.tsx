@@ -7,13 +7,20 @@ import {
   ArrowDown,
   ArrowUp,
   GripVertical,
+  Image as ImageIcon,
   Plus,
   Save,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { OrgBrandingFields } from "@/components/org-branding-fields";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { StudioSelect } from "@/components/ui/studio-select";
+import { uploadOrgFile } from "@/lib/client-upload";
+import {
+  normalizeOptionalImageUrl,
+  resolveOrgBrandingDisplayUrl,
+} from "@/lib/org-branding";
 import { reorderRoleList } from "@/lib/rbac";
 import type { OrgSettingsShape } from "@/server/active-context";
 
@@ -31,6 +38,10 @@ interface RoleRecord {
 interface RolesManagerProps {
   organizationId: string;
   organizationName?: string;
+  initialLogoUrl?: string;
+  initialBannerUrl?: string;
+  initialLogoDisplayUrl?: string | null;
+  initialBannerDisplayUrl?: string | null;
   initialRoles: RoleRecord[];
   availablePermissions: readonly string[];
   initialSettings: OrgSettingsShape;
@@ -41,6 +52,10 @@ interface RolesManagerProps {
 export function RolesManager({
   organizationId,
   organizationName = "",
+  initialLogoUrl = "",
+  initialBannerUrl = "",
+  initialLogoDisplayUrl = null,
+  initialBannerDisplayUrl = null,
   initialRoles,
   availablePermissions,
   initialSettings,
@@ -52,6 +67,18 @@ export function RolesManager({
   const [roles, setRoles] = useState(initialRoles);
   const [orgName, setOrgName] = useState(organizationName);
   const [savedOrgName, setSavedOrgName] = useState(organizationName);
+  const [logoUrl, setLogoUrl] = useState(initialLogoUrl);
+  const [bannerUrl, setBannerUrl] = useState(initialBannerUrl);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(
+    initialLogoDisplayUrl
+  );
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState<string | null>(
+    initialBannerDisplayUrl
+  );
+  const [uploadingAsset, setUploadingAsset] = useState<
+    "logo" | "banner" | null
+  >(null);
+  const [savingBranding, setSavingBranding] = useState(false);
   const [deletingOrg, setDeletingOrg] = useState(false);
   const [settings, setSettings] = useState(initialSettings);
   const [domainsText, setDomainsText] = useState(
@@ -222,6 +249,112 @@ export function RolesManager({
     router.refresh();
   }
 
+  async function persistBrandingPatch(payload: {
+    logoUrl?: string | null;
+    bannerUrl?: string | null;
+  }) {
+    const res = await fetch(`/api/org/${organizationId}/settings`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.error || "Unable to save organization branding.");
+    }
+    const nextLogoRaw = json.organization?.logoUrl ?? "";
+    const nextBannerRaw = json.organization?.bannerUrl ?? "";
+    setLogoUrl(nextLogoRaw);
+    setBannerUrl(nextBannerRaw);
+    setLogoPreviewUrl(
+      json.organization?.logoDisplayUrl ??
+        resolveOrgBrandingDisplayUrl(organizationId, nextLogoRaw, "logo")
+    );
+    setBannerPreviewUrl(
+      json.organization?.bannerDisplayUrl ??
+        resolveOrgBrandingDisplayUrl(organizationId, nextBannerRaw, "banner")
+    );
+  }
+
+  async function handleUploadBrandingFile(
+    kind: "logo" | "banner",
+    file: File
+  ) {
+    setError(null);
+    setMessage(null);
+    setUploadingAsset(kind);
+    try {
+      const uploaded = await uploadOrgFile({
+        organizationId,
+        contentType: kind === "logo" ? "ORG_LOGO" : "ORG_BANNER",
+        file,
+        nodeLevel: "ORG",
+        nodeId: organizationId,
+      });
+      await persistBrandingPatch(
+        kind === "logo"
+          ? { logoUrl: uploaded.fileUrl }
+          : { bannerUrl: uploaded.fileUrl }
+      );
+      setMessage(
+        kind === "logo"
+          ? "Organization logo uploaded and saved."
+          : "Organization banner uploaded and saved."
+      );
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to upload branding asset."
+      );
+    } finally {
+      setUploadingAsset(null);
+    }
+  }
+
+  async function handleClearBranding(kind: "logo" | "banner") {
+    setError(null);
+    setMessage(null);
+    setSavingBranding(true);
+    try {
+      await persistBrandingPatch(
+        kind === "logo" ? { logoUrl: null } : { bannerUrl: null }
+      );
+      setMessage(
+        kind === "logo"
+          ? "Organization logo removed."
+          : "Organization banner removed."
+      );
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to remove asset."
+      );
+    } finally {
+      setSavingBranding(false);
+    }
+  }
+
+  async function handleSaveBranding(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+    setSavingBranding(true);
+    try {
+      await persistBrandingPatch({
+        logoUrl: normalizeOptionalImageUrl(logoUrl) || null,
+        bannerUrl: normalizeOptionalImageUrl(bannerUrl) || null,
+      });
+      setMessage("Organization logo and banner updated.");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to save branding."
+      );
+    } finally {
+      setSavingBranding(false);
+    }
+  }
+
   async function handleDeleteOrganization() {
     const targetName = savedOrgName.trim() || orgName.trim();
     const typed = await dialog.prompt({
@@ -281,6 +414,72 @@ export function RolesManager({
           {message}
         </div>
       )}
+
+      <form
+        id="organization-branding"
+        onSubmit={handleSaveBranding}
+        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ImageIcon className="h-5 w-5 text-accent" />
+            <div>
+              <h2 className="text-base font-semibold">
+                Organization Branding
+              </h2>
+              <p className="text-xs text-slate-500">
+                Upload or link a college logo and banner displayed on the
+                dashboard, sidebar, and invitation pages.
+              </p>
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={savingBranding || uploadingAsset !== null}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" />
+            {savingBranding ? "Saving..." : "Save Branding"}
+          </button>
+        </div>
+
+        <OrgBrandingFields
+          organizationName={orgName || savedOrgName}
+          logoInputUrl={logoUrl}
+          bannerInputUrl={bannerUrl}
+          logoPreviewUrl={logoPreviewUrl}
+          bannerPreviewUrl={bannerPreviewUrl}
+          uploadingLogo={uploadingAsset === "logo"}
+          uploadingBanner={uploadingAsset === "banner"}
+          disabled={savingBranding}
+          onLogoUrlChange={(next) => {
+            setLogoUrl(next);
+            const normalized = normalizeOptionalImageUrl(next);
+            setLogoPreviewUrl(
+              normalized.startsWith("http://") ||
+                normalized.startsWith("https://")
+                ? normalized
+                : null
+            );
+          }}
+          onBannerUrlChange={(next) => {
+            setBannerUrl(next);
+            const normalized = normalizeOptionalImageUrl(next);
+            setBannerPreviewUrl(
+              normalized.startsWith("http://") ||
+                normalized.startsWith("https://")
+                ? normalized
+                : null
+            );
+          }}
+          onSelectLogoFile={(file) => void handleUploadBrandingFile("logo", file)}
+          onSelectBannerFile={(file) =>
+            void handleUploadBrandingFile("banner", file)
+          }
+          onClearLogo={() => void handleClearBranding("logo")}
+          onClearBanner={() => void handleClearBranding("banner")}
+        />
+      </form>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2">
