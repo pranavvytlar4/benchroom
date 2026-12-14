@@ -9,6 +9,7 @@ import {
   isPlatformOwnerEmail,
   isPlatformOwnerOnlyRecord,
   PERMISSION_KEYS,
+  sortRolesByPosition,
 } from "@/lib/rbac";
 import { memberAuthorityFromActiveMembership } from "@/lib/scope-filters";
 
@@ -24,7 +25,7 @@ async function RolesView() {
         const [roles, org] = await Promise.all([
           prisma.role.findMany({
             where: { organizationId: activeMembership.organization.id },
-            orderBy: [{ isDefault: "desc" }, { name: "asc" }],
+            orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
             include: {
               permissions: { select: { permissionKey: true } },
               _count: { select: { memberships: true } },
@@ -47,19 +48,22 @@ async function RolesView() {
         });
 
         const viewerIsOwner = isPlatformOwnerEmail(user.email);
-        const visibleRoles = viewerIsOwner
-          ? roles
-          : roles.filter((r) => !isPlatformOwnerOnlyRecord({ roleName: r.name }));
+        const orderedRoles = sortRolesByPosition(
+          viewerIsOwner
+            ? roles
+            : roles.filter((r) => !isPlatformOwnerOnlyRecord({ roleName: r.name }))
+        );
 
         return (
           <RolesManager
             organizationId={activeMembership.organization.id}
             organizationName={activeMembership.organization.name}
-            initialRoles={visibleRoles.map((r) => ({
+            initialRoles={orderedRoles.map((r) => ({
               id: r.id,
               name: r.name,
               description: r.description,
               scopeType: r.scopeType,
+              sortOrder: r.sortOrder,
               isDefault: r.isDefault,
               memberCount: r._count.memberships,
               permissions: r.permissions.map((p) => p.permissionKey),

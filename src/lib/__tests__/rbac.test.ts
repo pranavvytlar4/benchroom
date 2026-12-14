@@ -3,6 +3,7 @@ import {
   canDeleteOrganizationRecord,
   canDeleteProjectRecord,
   DEFAULT_ROLES,
+  getDefaultRoleSortOrder,
   hasScopedPermission,
   isBroaderOrEqualScope,
   isDepartmentWideRole,
@@ -10,21 +11,23 @@ import {
   isPlatformOwnerEmail,
   isPlatformOwnerOnlyRecord,
   OWNER_EMAIL,
+  reorderRoleList,
   resolveEffectiveMemberScope,
+  sortRolesByPosition,
 } from "@/lib/rbac";
 
 describe("RBAC default roles and scoped permission evaluation", () => {
-  it("defines separate Owner and Admin default college roles", () => {
+  it("defines separate Owner and Admin default college roles in institutional hierarchy order", () => {
     const names = DEFAULT_ROLES.map((r) => r.name);
     expect(names).toEqual([
       "Owner",
-      "Admin",
       "Director",
       "Dean",
+      "Admin",
       "HOD",
-      "Faculty",
-      "Class Teacher",
       "Coordinator",
+      "Class Teacher",
+      "Faculty",
       "CR",
       "Student",
       "Guest",
@@ -402,5 +405,38 @@ describe("RBAC default roles and scoped permission evaluation", () => {
     expect(isPlatformOwnerOnlyRecord({ roleName: "Admin", email: "  VytlaPranav@gmail.com " })).toBe(true);
     expect(isPlatformOwnerOnlyRecord({ roleName: "Admin", email: "principal@college.edu" })).toBe(false);
     expect(isPlatformOwnerOnlyRecord({ roleName: "Faculty", email: "fac@college.edu" })).toBe(false);
+  });
+
+  it("sorts roles by persisted position and reorders positions accurately", () => {
+    expect(getDefaultRoleSortOrder("Director")).toBe(1);
+    expect(getDefaultRoleSortOrder("Admin")).toBe(3);
+    expect(getDefaultRoleSortOrder("Custom Role")).toBe(100);
+
+    const unsorted = [
+      { id: "r-stu", name: "Student", sortOrder: 9 },
+      { id: "r-hod", name: "HOD", sortOrder: 4 },
+      { id: "r-dir", name: "Director", sortOrder: 1 },
+      { id: "r-cust", name: "Placement Officer", sortOrder: 2 },
+    ];
+    expect(sortRolesByPosition(unsorted).map((r) => r.name)).toEqual([
+      "Director",
+      "Placement Officer",
+      "HOD",
+      "Student",
+    ]);
+
+    const ordered = sortRolesByPosition(unsorted);
+    expect(reorderRoleList(ordered, "r-stu", 1).map((r) => r.name)).toEqual([
+      "Director",
+      "Student",
+      "Placement Officer",
+      "HOD",
+    ]);
+    expect(reorderRoleList(ordered, "r-dir", 99).map((r) => r.name)).toEqual([
+      "Placement Officer",
+      "HOD",
+      "Student",
+      "Director",
+    ]);
   });
 });

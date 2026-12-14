@@ -2595,6 +2595,7 @@ export const RoleScalarFieldEnum = {
   description: 'description',
   scopeType: 'scopeType',
   isDefault: 'isDefault',
+  sortOrder: 'sortOrder',
   createdAt: 'createdAt'
 } as const
 

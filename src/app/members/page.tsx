@@ -5,6 +5,7 @@ import { WorkspaceShell } from "@/components/workspace-shell";
 import {
   isPlatformOwnerEmail,
   isPlatformOwnerOnlyRecord,
+  sortRolesByPosition,
 } from "@/lib/rbac";
 import {
   buildMembershipScopeWhere,
@@ -72,8 +73,8 @@ async function MembersView({
             }),
             prisma.role.findMany({
               where: { organizationId: orgId },
-              orderBy: [{ isDefault: "desc" }, { name: "asc" }],
-              select: { id: true, name: true, scopeType: true },
+              orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+              select: { id: true, name: true, scopeType: true, sortOrder: true },
             }),
             getOrganizationSections(orgId, scope),
             getScopedDepartments(orgId, scope),
@@ -123,9 +124,11 @@ async function MembersView({
                   email: m.user.email,
                 })
             );
-        const visibleRoles = viewerIsOwner
-          ? roles
-          : roles.filter((r) => !isPlatformOwnerOnlyRecord({ roleName: r.name }));
+        const visibleRoles = sortRolesByPosition(
+          viewerIsOwner
+            ? roles
+            : roles.filter((r) => !isPlatformOwnerOnlyRecord({ roleName: r.name }))
+        );
 
         return (
           <MembersManager

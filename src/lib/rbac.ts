@@ -43,11 +43,12 @@ export interface DefaultRoleDefinition {
   name: string;
   description: string;
   scopeType: ScopeLevel;
+  sortOrder: number;
   permissions: PermissionKey[];
 }
 
 /**
- * Default degree-college roles and permission matrix from Requirements Doc (Pages 1-2).
+ * Default degree-college roles ordered by institutional hierarchy position (Owner → Guest).
  */
 export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
   {
@@ -55,18 +56,14 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     description:
       "Exclusive owner role reserved solely for vytlapranav@gmail.com",
     scopeType: "ORG",
-    permissions: [...PERMISSION_KEYS],
-  },
-  {
-    name: "Admin",
-    description: "Full control, roles, regulations, and members across the organization",
-    scopeType: "ORG",
+    sortOrder: 0,
     permissions: [...PERMISSION_KEYS],
   },
   {
     name: "Director",
     description: "View everything across the organization and approve content",
     scopeType: "ORG",
+    sortOrder: 1,
     permissions: [
       "VIEW_CONTENT",
       "APPROVE_CONTENT",
@@ -79,6 +76,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     description:
       "Oversee academics, departments, and content approval across the organization",
     scopeType: "ORG",
+    sortOrder: 2,
     permissions: [
       "VIEW_CONTENT",
       "APPROVE_CONTENT",
@@ -87,9 +85,17 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     ],
   },
   {
+    name: "Admin",
+    description: "Full control, roles, regulations, and members across the organization",
+    scopeType: "ORG",
+    sortOrder: 3,
+    permissions: [...PERMISSION_KEYS],
+  },
+  {
     name: "HOD",
     description: "Manage own department, faculty, sections, and department content",
     scopeType: "DEPARTMENT",
+    sortOrder: 4,
     permissions: [
       "MANAGE_STRUCTURE",
       "INVITE_MEMBERS",
@@ -104,11 +110,13 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     ],
   },
   {
-    name: "Faculty",
-    description: "Upload notes, PPTs, schedules, invite section members, and review projects",
-    scopeType: "SECTION",
+    name: "Coordinator",
+    description: "Coordinate department/batch schedules, events, and submissions",
+    scopeType: "DEPARTMENT",
+    sortOrder: 5,
     permissions: [
       "INVITE_MEMBERS",
+      "MANAGE_MEMBERS",
       "UPLOAD_CONTENT",
       "MANAGE_SCHEDULES",
       "ADD_PROJECT",
@@ -120,6 +128,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     name: "Class Teacher",
     description: "Manage class section members, schedules, and section content",
     scopeType: "SECTION",
+    sortOrder: 6,
     permissions: [
       "INVITE_MEMBERS",
       "MANAGE_MEMBERS",
@@ -131,12 +140,12 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     ],
   },
   {
-    name: "Coordinator",
-    description: "Coordinate department/batch schedules, events, and submissions",
-    scopeType: "DEPARTMENT",
+    name: "Faculty",
+    description: "Upload notes, PPTs, schedules, invite section members, and review projects",
+    scopeType: "SECTION",
+    sortOrder: 7,
     permissions: [
       "INVITE_MEMBERS",
-      "MANAGE_MEMBERS",
       "UPLOAD_CONTENT",
       "MANAGE_SCHEDULES",
       "ADD_PROJECT",
@@ -148,6 +157,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     name: "CR",
     description: "Class Representative: post announcements, schedules, and add notes",
     scopeType: "SECTION",
+    sortOrder: 8,
     permissions: [
       "UPLOAD_CONTENT",
       "MANAGE_SCHEDULES",
@@ -160,15 +170,67 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     name: "Student",
     description: "View section content, add projects, and join project teams",
     scopeType: "SECTION",
+    sortOrder: 9,
     permissions: ["VIEW_CONTENT", "ADD_PROJECT", "CREATE_SHARE_LINKS"],
   },
   {
     name: "Guest",
     description: "Read-only access through shared links",
     scopeType: "SECTION",
+    sortOrder: 10,
     permissions: ["VIEW_CONTENT"],
   },
 ];
+
+const DEFAULT_ROLE_SORT_ORDER_MAP = new Map(
+  DEFAULT_ROLES.map((r) => [r.name, r.sortOrder])
+);
+
+export function getDefaultRoleSortOrder(roleName: string): number {
+  return DEFAULT_ROLE_SORT_ORDER_MAP.get(roleName) ?? 100;
+}
+
+/**
+ * Sorts roles by persisted position (sortOrder ascending), using hierarchy default rank
+ * then alphabetical name as deterministic tie-breakers.
+ */
+export function sortRolesByPosition<
+  T extends { name: string; sortOrder?: number | null },
+>(roles: ReadonlyArray<T>): T[] {
+  return [...roles].sort((a, b) => {
+    const orderA = a.sortOrder ?? getDefaultRoleSortOrder(a.name);
+    const orderB = b.sortOrder ?? getDefaultRoleSortOrder(b.name);
+    if (orderA !== orderB) {
+      return orderA - orderB;
+    }
+    const defaultA = getDefaultRoleSortOrder(a.name);
+    const defaultB = getDefaultRoleSortOrder(b.name);
+    if (defaultA !== defaultB) {
+      return defaultA - defaultB;
+    }
+    return a.name.localeCompare(b.name);
+  });
+}
+
+/**
+ * Reorders an array of roles by moving `roleId` to `targetIndex` (0-based),
+ * keeping fixed roles (e.g. Owner) anchored at their locked slots if requested.
+ */
+export function reorderRoleList<T extends { id: string }>(
+  roles: ReadonlyArray<T>,
+  roleId: string,
+  targetIndex: number
+): T[] {
+  const fromIndex = roles.findIndex((r) => r.id === roleId);
+  if (fromIndex < 0) return [...roles];
+  const clampedTarget = Math.max(0, Math.min(roles.length - 1, targetIndex));
+  if (fromIndex === clampedTarget) return [...roles];
+
+  const copy = [...roles];
+  const [moved] = copy.splice(fromIndex, 1);
+  copy.splice(clampedTarget, 0, moved);
+  return copy;
+}
 
 const SCOPE_RANK: Record<ScopeLevel, number> = {
   ORG: 6,

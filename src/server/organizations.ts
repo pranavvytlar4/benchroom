@@ -55,12 +55,14 @@ export async function seedDefaultRolesForOrganization(
         description: roleDef.description,
         scopeType: roleDef.scopeType,
         isDefault: true,
+        ...(roleDef.name === "Owner" ? { sortOrder: 0 } : {}),
       },
       create: {
         organizationId,
         name: roleDef.name,
         description: roleDef.description,
         scopeType: roleDef.scopeType,
+        sortOrder: roleDef.sortOrder,
         isDefault: true,
       },
     });
@@ -115,6 +117,7 @@ export async function syncPlatformOwnerInTransaction(
         description: ownerDef.description,
         scopeType: "ORG",
         isDefault: true,
+        sortOrder: 0,
       },
       create: {
         organizationId: org.id,
@@ -122,6 +125,7 @@ export async function syncPlatformOwnerInTransaction(
         description: ownerDef.description,
         scopeType: "ORG",
         isDefault: true,
+        sortOrder: 0,
       },
     });
 
