@@ -153,6 +153,8 @@ async function SchedulesView() {
                     }
                   : null,
                 createdByName: s.createdBy.name,
+                createdAt: s.createdAt.toISOString(),
+                updatedAt: s.updatedAt.toISOString(),
                 canEdit: canEditOrDelete,
                 canDelete: canEditOrDelete,
               };

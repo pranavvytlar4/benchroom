@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookOpen, FileText, Loader2, Presentation, Search, Upload } from "lucide-react";
 import { ShareButton } from "@/components/share-button";
+import { UploadedAt } from "@/components/uploaded-at";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
@@ -36,6 +37,7 @@ export interface ContentCardItem {
   sectionLabel: string | null;
   uploaderName: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 interface SectionOption {
@@ -227,6 +229,7 @@ export function ContentLibrary({
             sections.find((s) => s.id === created.sectionId)?.label ?? null,
           uploaderName: "You",
           createdAt: created.createdAt,
+          updatedAt: created.updatedAt,
         },
         ...prev,
       ]);
@@ -619,6 +622,13 @@ export function ContentLibrary({
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-ink-muted">
+                    Uploaded by{" "}
+                    <span className="font-semibold text-ink">
+                      {item.uploaderName}
+                    </span>{" "}
+                    · <UploadedAt value={item.createdAt} />
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
                     {item.fileName} · {(item.fileSizeBytes / 1024).toFixed(0)} KB ·{" "}
                     {item.downloadCount} downloads
                   </p>

@@ -201,6 +201,8 @@ export async function ProjectDetailShell({
               uploaderUsername: project.createdBy.username,
               uploaderRollNumber:
                 project.createdBy.memberships[0]?.rollNumber ?? null,
+              createdAt: project.createdAt.toISOString(),
+              updatedAt: project.updatedAt.toISOString(),
             }}
             initialMembers={project.members.map((m) => ({
               id: m.id,

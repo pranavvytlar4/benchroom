@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { ShareButton } from "@/components/share-button";
+import { UploadedAt } from "@/components/uploaded-at";
 import {
   SubmissionReportModal,
   type SubmissionReportItem,
@@ -80,6 +81,7 @@ export interface PptCardItem {
   canReport: boolean;
   reports: SubmissionReportItem[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 interface SubjectOption {
@@ -396,6 +398,7 @@ export function PptManager({
           canReport: isFaculty,
           reports: [],
           createdAt: created.createdAt,
+          updatedAt: created.updatedAt,
         },
         ...prev,
       ]);
@@ -493,6 +496,7 @@ export function PptManager({
                 fileName: updated.fileName,
                 mimeType: updated.mimeType,
                 fileSizeBytes: updated.fileSizeBytes,
+                updatedAt: updated.updatedAt,
               }
             : row
         )
@@ -1069,7 +1073,7 @@ export function PptManager({
                       </td>
 
                       <td className="px-4 py-3.5 align-top font-mono text-[11px] text-ink-muted">
-                        {new Date(item.createdAt).toLocaleDateString()}
+                        <UploadedAt value={item.createdAt} />
                       </td>
 
                       <td className="px-4 py-3.5 align-top">
@@ -1160,8 +1164,8 @@ export function PptManager({
                     {item.uploaderRollNumber
                       ? ` (${item.uploaderRollNumber})`
                       : ""}{" "}
-                    · {item.fileName} · {(item.fileSizeBytes / 1024).toFixed(0)}{" "}
-                    KB
+                    · <UploadedAt value={item.createdAt} /> · {item.fileName} ·{" "}
+                    {(item.fileSizeBytes / 1024).toFixed(0)} KB
                   </p>
 
                   {item.description && (

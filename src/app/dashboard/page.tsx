@@ -12,6 +12,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { UploadedAt } from "@/components/uploaded-at";
 import { BlurText } from "@/components/ui/blur-shiny-text";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { WorkspaceShell } from "@/components/workspace-shell";
@@ -99,6 +100,7 @@ async function DashboardView() {
               title: true,
               domain: true,
               status: true,
+              createdAt: true,
             },
           }),
           scope.scopeType === "DEPARTMENT" && scope.scopeId
@@ -289,7 +291,8 @@ async function DashboardView() {
                             <p className="mt-0.5 truncate text-xs text-ink-muted">
                               {item.subject?.name || "General"}
                               {item.semesterNumber ? ` · Sem ${item.semesterNumber}` : ""}
-                              {item.unitTag ? ` · ${item.unitTag}` : ""}
+                              {item.unitTag ? ` · ${item.unitTag}` : ""} ·{" "}
+                              <UploadedAt value={item.createdAt} showTime={false} />
                             </p>
                           </div>
                           <span className="shrink-0 rounded-full border border-line bg-bg-subtle px-2.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted">
@@ -338,7 +341,7 @@ async function DashboardView() {
                             </span>
                             <span className="shrink-0 font-mono text-[10px] text-ink-muted">
                               {sch.semesterNumber ? `Sem ${sch.semesterNumber} · ` : ""}
-                              {sch.type}
+                              {sch.type} · <UploadedAt value={sch.createdAt} showTime={false} />
                             </span>
                           </Link>
                         </li>
@@ -381,7 +384,8 @@ async function DashboardView() {
                                 {proj.title}
                               </p>
                               <p className="truncate text-xs text-ink-muted">
-                                {proj.domain}
+                                {proj.domain} ·{" "}
+                                <UploadedAt value={proj.createdAt} showTime={false} />
                               </p>
                             </div>
                             <span className="shrink-0 rounded-full border border-line bg-bg-elev px-2 py-0.5 font-mono text-[10px] text-ink-muted">

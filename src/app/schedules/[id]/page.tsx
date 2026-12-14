@@ -127,6 +127,8 @@ async function ScheduleDetailView({
                 schedule.semester?.label ??
                 formatSemesterLabel(schedule.semesterNumber),
               createdByName: schedule.createdBy.name,
+              createdAt: schedule.createdAt.toISOString(),
+              updatedAt: schedule.updatedAt.toISOString(),
               entries: parsed.entries,
               document: parsed.document
                 ? {

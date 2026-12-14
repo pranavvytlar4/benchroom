@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BookOpen, Calendar, FolderGit2 } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { UploadedAt } from "@/components/uploaded-at";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import {
   canAccessScopedResource,
@@ -165,7 +166,8 @@ async function SubjectDetailView({
                             <p className="font-medium">{item.title}</p>
                             <p className="text-xs text-slate-500">
                               {item.type} {item.unitTag ? `· ${item.unitTag}` : ""} ·{" "}
-                              {item.uploader.name}
+                              {item.uploader.name} ·{" "}
+                              <UploadedAt value={item.createdAt} />
                             </p>
                           </div>
                           <span className="text-xs text-indigo-600">Open →</span>
@@ -196,7 +198,11 @@ async function SubjectDetailView({
                           href={`/schedules/${s.id}`}
                           className="block rounded-xl border border-slate-100 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800"
                         >
-                          {s.title} ({s.type})
+                          {s.title} ({s.type}) ·{" "}
+                          <UploadedAt
+                            value={s.createdAt}
+                            className="text-xs text-slate-500"
+                          />
                         </Link>
                       ))
                     )}
@@ -222,7 +228,11 @@ async function SubjectDetailView({
                           href={`/projects/${p.id}`}
                           className="block rounded-xl border border-slate-100 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800"
                         >
-                          {p.title} ({p.status})
+                          {p.title} ({p.status}) ·{" "}
+                          <UploadedAt
+                            value={p.createdAt}
+                            className="text-xs text-slate-500"
+                          />
                         </Link>
                       ))
                     )}

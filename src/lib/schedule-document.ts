@@ -24,6 +24,7 @@ export type ScheduleDocumentMeta = {
   fileName: string;
   mimeType: string;
   fileSizeBytes: number;
+  uploadedAt?: string;
 };
 
 export type ParsedScheduleData = {
@@ -82,6 +83,9 @@ export function parseScheduleData(raw: unknown): ParsedScheduleData {
         ? rawDoc.mimeType.trim()
         : "application/octet-stream",
       fileSizeBytes: rawDoc.fileSizeBytes,
+      ...(isNonEmptyString(rawDoc.uploadedAt)
+        ? { uploadedAt: rawDoc.uploadedAt.trim() }
+        : {}),
     };
   }
 

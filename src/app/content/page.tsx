@@ -86,6 +86,7 @@ async function ContentView() {
                 : null,
               uploaderName: i.uploader.name,
               createdAt: i.createdAt.toISOString(),
+              updatedAt: i.updatedAt.toISOString(),
             }))}
             sections={sections.map((s) => ({
               id: s.id,

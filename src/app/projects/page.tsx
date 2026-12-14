@@ -229,6 +229,7 @@ async function ProjectsView() {
               resolvedBy: r.resolvedBy,
             })),
             createdAt: p.createdAt.toISOString(),
+            updatedAt: p.updatedAt.toISOString(),
           };
         });
 

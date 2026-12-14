@@ -18,6 +18,7 @@ import {
 import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { ScheduleDocumentViewer } from "@/components/schedule-document-preview";
 import { ShareButton } from "@/components/share-button";
+import { UploadedAt } from "@/components/uploaded-at";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
@@ -67,6 +68,8 @@ export interface ScheduleCardItem {
       })
     | null;
   createdByName: string;
+  createdAt: string;
+  updatedAt?: string;
   canEdit: boolean;
   canDelete: boolean;
 }
@@ -292,6 +295,8 @@ export function SchedulesManager({
       } | null;
       subject?: { id: string; name: string } | null;
       createdBy?: { name: string } | null;
+      createdAt?: string;
+      updatedAt?: string;
       entries?: ScheduleEntry[];
       document?:
         | (ScheduleDocumentMeta & {
@@ -331,6 +336,8 @@ export function SchedulesManager({
       entries: Array.isArray(sch.entries) ? sch.entries : [],
       document: sch.document ?? null,
       createdByName: sch.createdBy?.name ?? "You",
+      createdAt: sch.createdAt ?? new Date().toISOString(),
+      updatedAt: sch.updatedAt,
       canEdit: canManageSchedules,
       canDelete: canManageSchedules,
     };
@@ -1039,7 +1046,8 @@ export function SchedulesManager({
                   <p className="mt-1 text-xs text-ink-muted">
                     {sch.sectionLabel || "Organization-wide"}
                     {sch.subjectName ? ` · ${sch.subjectName}` : ""} · by{" "}
-                    {sch.createdByName}
+                    {sch.createdByName}{" "}
+                    <UploadedAt value={sch.createdAt} prefix="· Posted" />
                   </p>
                   {sch.description && (
                     <p className="mt-1.5 text-xs text-ink-muted">
@@ -1104,7 +1112,15 @@ export function SchedulesManager({
                       </p>
                       <p className="text-[11px] text-ink-muted">
                         Schedule Document ·{" "}
-                        {formatFileSize(sch.document.fileSizeBytes)}
+                        {formatFileSize(sch.document.fileSizeBytes)}{" "}
+                        <UploadedAt
+                          value={
+                            sch.document.uploadedAt ??
+                            sch.updatedAt ??
+                            sch.createdAt
+                          }
+                          prefix="· Uploaded"
+                        />
                       </p>
                     </div>
                   </div>

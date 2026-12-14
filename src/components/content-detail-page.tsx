@@ -155,6 +155,8 @@ export async function ContentDetailPageShell({
               semesterLabel:
                 item.semester?.label ?? formatSemesterLabel(item.semesterNumber),
               previewUrl: resolveDownloadUrl(item.fileUrl),
+              createdAt: item.createdAt.toISOString(),
+              updatedAt: item.updatedAt.toISOString(),
               versions: item.versions.map((v) => ({
                 id: v.id,
                 versionNumber: v.versionNumber,

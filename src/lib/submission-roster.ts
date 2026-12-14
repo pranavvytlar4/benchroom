@@ -3,6 +3,7 @@ import {
   type AcademicScopeSelection,
   type SectionHierarchyOption,
 } from "@/lib/academic-hierarchy";
+import { formatCsvTimestamp } from "@/lib/date-format";
 
 export interface SectionStudentRosterEntry {
   id: string;
@@ -233,7 +234,7 @@ export function buildSubmissionChecklistCsv(params: {
         : "Not Submitted";
     const latest = row.latestSubmission;
     const submittedDate = latest
-      ? new Date(latest.createdAt).toLocaleDateString("en-CA")
+      ? formatCsvTimestamp(latest.createdAt)
       : "";
     const sectionText = row.sectionLabels.join(" | ");
     const baseCols = [

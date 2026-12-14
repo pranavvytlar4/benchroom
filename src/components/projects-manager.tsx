@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { ShareButton } from "@/components/share-button";
+import { UploadedAt } from "@/components/uploaded-at";
 import {
   SubmissionReportModal,
   type SubmissionReportItem,
@@ -88,6 +89,7 @@ export interface ProjectCardItem {
   teamRolesByUserId?: Record<string, "LEAD" | "MEMBER">;
   reports: SubmissionReportItem[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 interface SubjectOption {
@@ -437,6 +439,7 @@ export function ProjectsManager({
           teamRolesByUserId: p.createdById ? { [p.createdById]: "LEAD" } : {},
           reports: [],
           createdAt: p.createdAt,
+          updatedAt: p.updatedAt,
         },
         ...prev,
       ]);
@@ -583,6 +586,7 @@ export function ProjectsManager({
                 reportFileName: updated.reportFileName,
                 status: updated.status,
                 visibility: updated.visibility,
+                updatedAt: updated.updatedAt,
               }
             : row
         )
@@ -1138,6 +1142,7 @@ export function ProjectsManager({
                   <th className="px-4 py-3 font-semibold">Uploaded By &amp; Team</th>
                   <th className="px-4 py-3 font-semibold">Files &amp; Code</th>
                   <th className="px-4 py-3 font-semibold">Status &amp; Reports</th>
+                  <th className="px-4 py-3 font-semibold">Submitted</th>
                   <th className="px-4 py-3 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
@@ -1250,6 +1255,10 @@ export function ProjectsManager({
                         </div>
                       </td>
 
+                      <td className="px-4 py-3.5 align-top font-mono text-[11px] text-ink-muted">
+                        <UploadedAt value={proj.createdAt} />
+                      </td>
+
                       <td className="px-4 py-3.5 align-top">
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
                           <Link
@@ -1344,7 +1353,8 @@ export function ProjectsManager({
                     {proj.uploaderRollNumber
                       ? ` (${proj.uploaderRollNumber})`
                       : ""}{" "}
-                    · {proj.domain} · {proj.sectionLabel}
+                    · <UploadedAt value={proj.createdAt} /> · {proj.domain} ·{" "}
+                    {proj.sectionLabel}
                     {proj.mentorName ? ` · Mentor: ${proj.mentorName}` : ""}
                   </p>
                   <p className="mt-2 line-clamp-2 text-xs text-ink-muted">

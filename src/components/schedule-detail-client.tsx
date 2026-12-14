@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { ScheduleDocumentViewer } from "@/components/schedule-document-preview";
 import { ShareButton } from "@/components/share-button";
+import { UploadedAt } from "@/components/uploaded-at";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
@@ -42,6 +43,8 @@ interface ScheduleDetailItem {
   semesterNumber: number | null;
   semesterLabel: string | null;
   createdByName: string;
+  createdAt: string;
+  updatedAt?: string;
   entries: ScheduleEntry[];
   document:
     | (ScheduleDocumentMeta & {
@@ -152,6 +155,7 @@ export function ScheduleDetailClient({
         semesterLabel: json.schedule.semester?.label ?? prev.semesterLabel,
         entries: json.schedule.entries ?? cleanedEntries,
         document: json.schedule.document ?? null,
+        updatedAt: json.schedule.updatedAt ?? prev.updatedAt,
       }));
       setEditing(false);
       setReplacementFile(null);
@@ -231,7 +235,15 @@ export function ScheduleDetailClient({
             <p className="mt-1 text-xs text-ink-muted">
               {schedule.sectionLabel || "Organization-wide"}
               {schedule.subjectName ? ` · ${schedule.subjectName}` : ""} · Posted by{" "}
-              {schedule.createdByName}
+              {schedule.createdByName}{" "}
+              <UploadedAt value={schedule.createdAt} prefix="on" />
+              {schedule.updatedAt &&
+                schedule.updatedAt !== schedule.createdAt && (
+                  <>
+                    {" "}
+                    · <UploadedAt value={schedule.updatedAt} prefix="Updated" />
+                  </>
+                )}
             </p>
             {schedule.description && (
               <p className="mt-2 text-sm text-ink-muted">
@@ -532,7 +544,15 @@ export function ScheduleDetailClient({
               Schedule Document
             </h2>
             <span className="font-mono text-xs text-ink-muted">
-              {formatFileSize(schedule.document.fileSizeBytes)}
+              {formatFileSize(schedule.document.fileSizeBytes)}{" "}
+              <UploadedAt
+                value={
+                  schedule.document.uploadedAt ??
+                  schedule.updatedAt ??
+                  schedule.createdAt
+                }
+                prefix="· Uploaded"
+              />
             </span>
           </div>
           <ScheduleDocumentViewer

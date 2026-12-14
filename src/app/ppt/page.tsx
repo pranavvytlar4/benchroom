@@ -195,6 +195,7 @@ async function PptView() {
               resolvedBy: r.resolvedBy,
             })),
             createdAt: i.createdAt.toISOString(),
+            updatedAt: i.updatedAt.toISOString(),
           };
         });
 

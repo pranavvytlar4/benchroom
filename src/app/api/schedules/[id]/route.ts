@@ -42,6 +42,7 @@ const scheduleDocumentSchema = z.object({
   fileName: z.string().trim().min(1).max(200),
   mimeType: z.string().trim().max(150).default("application/octet-stream"),
   fileSizeBytes: z.coerce.number().int().positive(),
+  uploadedAt: z.string().optional(),
 });
 
 const updateScheduleSchema = z.object({
@@ -279,7 +280,10 @@ export async function PATCH(
       if (!validation.valid) {
         throw new AppError(400, validation.error);
       }
-      nextDocument = body.document;
+      nextDocument = {
+        ...body.document,
+        uploadedAt: body.document.uploadedAt || new Date().toISOString(),
+      };
     }
 
     const nextEntries =

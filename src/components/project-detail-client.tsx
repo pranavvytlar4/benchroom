@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { PptxSlideViewer } from "@/components/pptx-slide-viewer";
 import { ShareButton } from "@/components/share-button";
+import { UploadedAt } from "@/components/uploaded-at";
 import type { SubmissionReportItem } from "@/components/submission-report-modal";
 import { SubmissionReportsPanel } from "@/components/submission-reports-panel";
 import { FileDropzone } from "@/components/ui/file-dropzone";
@@ -99,6 +100,8 @@ interface ProjectDetailClientProps {
     uploaderName: string;
     uploaderUsername: string | null;
     uploaderRollNumber: string | null;
+    createdAt: string;
+    updatedAt?: string;
   };
   initialMembers: TeamMemberRow[];
   initialComments: ReviewCommentRow[];
@@ -563,6 +566,13 @@ export function ProjectDetailClient({
             {project.uploaderRollNumber
               ? ` (${project.uploaderRollNumber})`
               : ""}{" "}
+            <UploadedAt value={project.createdAt} prefix="on" />
+            {project.updatedAt && project.updatedAt !== project.createdAt && (
+              <>
+                {" "}
+                · <UploadedAt value={project.updatedAt} prefix="Updated" />
+              </>
+            )}{" "}
             · {editDomain} · {project.sectionLabel}
             {project.subjectName ? ` · ${project.subjectName}` : ""}
             {project.mentorName ? ` · Mentor: ${project.mentorName}` : ""}
@@ -862,9 +872,21 @@ export function ProjectDetailClient({
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-4 rounded-2xl border border-line bg-bg-elev p-5">
-              <h2 className="text-base font-semibold text-ink">
-                Project Deliverables &amp; Downloads
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-ink">
+                  Project Deliverables &amp; Downloads
+                </h2>
+                <span className="text-[11px] text-ink-muted">
+                  Uploaded <UploadedAt value={project.createdAt} />
+                  {project.updatedAt &&
+                    project.updatedAt !== project.createdAt && (
+                      <>
+                        {" "}
+                        · Updated <UploadedAt value={project.updatedAt} />
+                      </>
+                    )}
+                </span>
+              </div>
               {isAcceptedMember && (
                 <div>
                   <label className="block text-xs font-medium text-ink-muted">

@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
+import { UploadedAt } from "@/components/uploaded-at";
 import type {
   AcademicScopeSelection,
   SectionHierarchyOption,
@@ -332,7 +333,7 @@ export function SubmissionRosterPanel({
                           <p className="mt-0.5 text-[11px] text-ink-muted">
                             {latest.teamRole ? `${latest.teamRole} · ` : ""}
                             {latest.detailLabel} · {latest.statusLabel} ·{" "}
-                            {new Date(latest.createdAt).toLocaleDateString()}
+                            <UploadedAt value={latest.createdAt} />
                             {row.submissionCount > 1
                               ? ` (+${row.submissionCount - 1} more)`
                               : ""}

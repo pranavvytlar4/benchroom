@@ -30,6 +30,17 @@ describe("schedule documents and role access", () => {
     });
 
     expect(parseScheduleData(null)).toEqual({ entries: [], document: null });
+
+    const withTimestamp = serializeScheduleData([], {
+      fileUrl: "local://orgs/org_1/exam.pdf",
+      fileName: "Exam.pdf",
+      mimeType: "application/pdf",
+      fileSizeBytes: 12000,
+      uploadedAt: "2026-12-14T09:27:00.000Z",
+    });
+    expect(parseScheduleData(withTimestamp).document?.uploadedAt).toBe(
+      "2026-12-14T09:27:00.000Z"
+    );
   });
 
   it("validates allowed schedule document file types", () => {

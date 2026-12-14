@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { PptxSlideViewer } from "@/components/pptx-slide-viewer";
 import { ShareButton } from "@/components/share-button";
+import { UploadedAt } from "@/components/uploaded-at";
 import type { SubmissionReportItem } from "@/components/submission-report-modal";
 import { SubmissionReportsPanel } from "@/components/submission-reports-panel";
 import {
@@ -60,6 +61,8 @@ interface ContentDetailViewProps {
     subjectName: string | null;
     semesterLabel?: string | null;
     previewUrl: string;
+    createdAt: string;
+    updatedAt?: string;
     versions: VersionRow[];
     reports: SubmissionReportItem[];
   };
@@ -271,7 +274,14 @@ export function ContentDetailView({
             >
               {item.uploaderName}
             </Link>
-            {item.uploaderRollNumber ? ` (${item.uploaderRollNumber})` : ""}
+            {item.uploaderRollNumber ? ` (${item.uploaderRollNumber})` : ""}{" "}
+            <UploadedAt value={item.createdAt} prefix="on" />
+            {item.updatedAt && item.updatedAt !== item.createdAt && (
+              <>
+                {" "}
+                · <UploadedAt value={item.updatedAt} prefix="Updated" />
+              </>
+            )}
             {item.subjectId && item.subjectName && (
               <>
                 {" "}
@@ -486,7 +496,7 @@ export function ContentDetailView({
                   v{v.versionNumber}
                 </span>{" "}
                 · {v.fileName} · {(v.fileSizeBytes / 1024).toFixed(1)} KB · by{" "}
-                {v.uploaderName}
+                {v.uploaderName} · <UploadedAt value={v.createdAt} />
               </div>
               {canDownload && (
                 <a

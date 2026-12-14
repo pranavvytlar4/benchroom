@@ -39,6 +39,7 @@ const scheduleDocumentSchema = z.object({
   fileName: z.string().trim().min(1).max(200),
   mimeType: z.string().trim().max(150).default("application/octet-stream"),
   fileSizeBytes: z.coerce.number().int().positive(),
+  uploadedAt: z.string().optional(),
 });
 
 const createScheduleSchema = z.object({
@@ -274,7 +275,15 @@ export async function POST(
         sectionId: hierarchy.sectionId ?? null,
         subjectId: body.subjectId || null,
         visibility: body.visibility,
-        data: serializeScheduleData(body.entries, body.document ?? null),
+        data: serializeScheduleData(
+          body.entries,
+          body.document
+            ? {
+                ...body.document,
+                uploadedAt: body.document.uploadedAt || new Date().toISOString(),
+              }
+            : null
+        ),
         createdById: user.id,
       },
       include: {
