@@ -2,9 +2,11 @@
 
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { Sparkles } from "lucide-react";
+import { LandingAnimatedStage } from "@/components/landing-animated-stage";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
-import { BlurText } from "@/components/ui/blur-shiny-text";
+import { BlurText, ShinyText } from "@/components/ui/blur-shiny-text";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface LandingShowcaseProps {
@@ -25,13 +27,20 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
     >
       <AuroraBackground className="flex min-h-screen flex-col justify-between">
         {/* Outer Edge Header Navigation */}
-        <header className="sticky top-0 z-30 w-full px-5 pt-5 sm:px-10">
+        <motion.header
+          initial={prefersReduced ? false : { opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="sticky top-0 z-30 w-full px-5 pt-5 sm:px-10"
+        >
           <div className="flex items-center justify-between">
             <a
               href="#top"
-              className="flex items-center gap-3 text-ink transition-opacity hover:opacity-85"
+              className="group flex items-center gap-3 text-ink transition-opacity hover:opacity-90"
             >
-              <BenchroomLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+              <span className="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3">
+                <BenchroomLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+              </span>
               <span className="text-lg font-semibold tracking-tight sm:text-xl">
                 Benchroom
               </span>
@@ -41,14 +50,26 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
               <ThemeToggle />
             </div>
           </div>
-        </header>
+        </motion.header>
 
-        {/* Simple Centered Minimalist Stage */}
+        {/* Simple Centered Studio Stage with Live Animated Preview */}
         <main
           id="main-content"
-          className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6 sm:py-24"
+          className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-12 text-center sm:px-6 sm:py-16"
         >
-          <div className="mx-auto max-w-2xl space-y-6">
+          <div className="mx-auto max-w-2xl space-y-5">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-elev/80 px-3.5 py-1.5 text-xs shadow-sm backdrop-blur-sm"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-accent" />
+              <ShinyText className="font-medium">
+                Academic Workspace · Notes, PPTs, Schedules &amp; Projects
+              </ShinyText>
+            </motion.div>
+
             <BlurText
               as="h1"
               text="Class notes, schedules, and team projects."
@@ -67,12 +88,14 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
-              className="pt-2"
+              transition={{ duration: 0.5, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="pt-1"
             >
               {authSlot}
             </motion.div>
           </div>
+
+          <LandingAnimatedStage />
         </main>
 
         {/* Studio Footer */}
