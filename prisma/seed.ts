@@ -51,14 +51,14 @@ async function main() {
         },
       },
       update: {
-        roleId: map["Owner / Admin"],
+        roleId: map["Admin"],
         scopeType: "ORG",
         scopeId: org.id,
       },
       create: {
         userId: adminUser.id,
         organizationId: org.id,
-        roleId: map["Owner / Admin"],
+        roleId: map["Admin"],
         scopeType: "ORG",
         scopeId: org.id,
         status: "ACTIVE",

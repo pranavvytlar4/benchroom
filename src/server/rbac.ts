@@ -3,6 +3,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import {
   hasScopedPermission,
+  isPlatformOwnerEmail,
+  PERMISSION_KEYS,
   resolveEffectiveMemberScope,
   type MembershipAuthority,
   type PermissionKey,
@@ -65,11 +67,14 @@ export async function requireOrgMember(
     throw new AppError(403, "You are not an active member of this organization.");
   }
 
+  const ownerLocked = isPlatformOwnerEmail(membership.user.email);
   const effective = resolveEffectiveMemberScope({
-    roleName: membership.role.name,
+    email: membership.user.email,
+    roleName: ownerLocked ? "Owner" : membership.role.name,
     scopeType: membership.scopeType,
     scopeId: membership.scopeId,
     sectionId: membership.sectionId,
+    organizationId,
   });
 
   return {
@@ -80,14 +85,18 @@ export async function requireOrgMember(
     membershipId: membership.id,
     organizationId,
     roleId: membership.role.id,
-    roleName: membership.role.name,
-    sectionId: membership.sectionId,
+    roleName: ownerLocked ? "Owner" : membership.role.name,
+    sectionId: ownerLocked ? null : membership.sectionId,
     authority: {
       organizationId,
       scopeType: effective.scopeType,
       scopeId: effective.scopeId,
-      extraSectionIds: membership.memberSections.map((ms) => ms.sectionId),
-      permissions: membership.role.permissions.map((p) => p.permissionKey),
+      extraSectionIds: ownerLocked
+        ? []
+        : membership.memberSections.map((ms) => ms.sectionId),
+      permissions: ownerLocked
+        ? [...PERMISSION_KEYS]
+        : membership.role.permissions.map((p) => p.permissionKey),
     },
   };
 }

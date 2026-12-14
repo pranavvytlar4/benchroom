@@ -16,6 +16,7 @@ import {
 } from "@/lib/validators";
 import { ACTIVE_ORG_COOKIE, parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
+import { syncPlatformOwnerInTransaction } from "@/server/organizations";
 import { requireAuthenticatedUser, writeAuditLog } from "@/server/rbac";
 
 async function setActiveOrgCookie(organizationId: string) {
@@ -150,8 +151,10 @@ export async function POST(
     const now = new Date();
     const org = found.invite.organization;
     const settings = parseOrgSettings(org.settings);
+    const isOwnerEmail = isPlatformOwnerEmail(dbUser.email);
 
     if (
+      !isOwnerEmail &&
       !isEmailAllowedForOrg(dbUser.email, settings.allowedEmailDomains)
     ) {
       throw new AppError(
@@ -160,10 +163,7 @@ export async function POST(
       );
     }
 
-    if (
-      found.invite.role.name === "Owner" &&
-      !isPlatformOwnerEmail(dbUser.email)
-    ) {
+    if (found.invite.role.name === "Owner" && !isOwnerEmail) {
       throw new AppError(
         403,
         `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
@@ -191,6 +191,11 @@ export async function POST(
     });
 
     if (existingMembership?.status === "ACTIVE") {
+      if (isOwnerEmail) {
+        await prisma.$transaction(async (tx) => {
+          await syncPlatformOwnerInTransaction(tx, dbUser.id);
+        });
+      }
       await setActiveOrgCookie(org.id);
       return NextResponse.json({
         ok: true,
@@ -249,7 +254,8 @@ export async function POST(
       }
     }
 
-    const isStudentRole = isSectionRestrictedStudentRole(found.invite.role.name);
+    const isStudentRole =
+      !isOwnerEmail && isSectionRestrictedStudentRole(found.invite.role.name);
     const normalizedRoll =
       isStudentRole && body.rollNumber
         ? normalizeRollNumber(body.rollNumber)
@@ -286,7 +292,11 @@ export async function POST(
     }
 
     let sectionId: string | null = null;
-    if (found.invite.scopeType === "SECTION" && found.invite.scopeId) {
+    if (
+      !isOwnerEmail &&
+      found.invite.scopeType === "SECTION" &&
+      found.invite.scopeId
+    ) {
       const targetSection = await prisma.section.findFirst({
         where: {
           id: found.invite.scopeId,
@@ -358,57 +368,61 @@ export async function POST(
         },
       });
 
-      const membership = await tx.membership.upsert({
-        where: {
-          userId_organizationId: {
+      if (isOwnerEmail) {
+        await syncPlatformOwnerInTransaction(tx, dbUser.id);
+      } else {
+        const membership = await tx.membership.upsert({
+          where: {
+            userId_organizationId: {
+              userId: dbUser.id,
+              organizationId: org.id,
+            },
+          },
+          update: {
+            roleId: found.invite.roleId,
+            scopeType: isStudentRole ? "SECTION" : found.invite.scopeType,
+            scopeId: isStudentRole ? sectionId : (found.invite.scopeId ?? org.id),
+            sectionId,
+            ...(normalizedRoll ? { rollNumber: normalizedRoll } : {}),
+            ...(body.employeeId ? { employeeId: body.employeeId } : {}),
+            status: "ACTIVE",
+          },
+          create: {
             userId: dbUser.id,
             organizationId: org.id,
+            roleId: found.invite.roleId,
+            scopeType: isStudentRole ? "SECTION" : found.invite.scopeType,
+            scopeId: isStudentRole ? sectionId : (found.invite.scopeId ?? org.id),
+            sectionId,
+            rollNumber: normalizedRoll,
+            employeeId: body.employeeId || null,
+            status: "ACTIVE",
           },
-        },
-        update: {
-          roleId: found.invite.roleId,
-          scopeType: isStudentRole ? "SECTION" : found.invite.scopeType,
-          scopeId: isStudentRole ? sectionId : (found.invite.scopeId ?? org.id),
-          sectionId,
-          ...(normalizedRoll ? { rollNumber: normalizedRoll } : {}),
-          ...(body.employeeId ? { employeeId: body.employeeId } : {}),
-          status: "ACTIVE",
-        },
-        create: {
-          userId: dbUser.id,
-          organizationId: org.id,
-          roleId: found.invite.roleId,
-          scopeType: isStudentRole ? "SECTION" : found.invite.scopeType,
-          scopeId: isStudentRole ? sectionId : (found.invite.scopeId ?? org.id),
-          sectionId,
-          rollNumber: normalizedRoll,
-          employeeId: body.employeeId || null,
-          status: "ACTIVE",
-        },
-      });
+        });
 
-      if (
-        sectionId &&
-        (isStudentRole ||
-          found.invite.role.name.toLowerCase().includes("faculty"))
-      ) {
-        await tx.memberSection.upsert({
-          where: {
-            membershipId_sectionId: {
+        if (
+          sectionId &&
+          (isStudentRole ||
+            found.invite.role.name.toLowerCase().includes("faculty"))
+        ) {
+          await tx.memberSection.upsert({
+            where: {
+              membershipId_sectionId: {
+                membershipId: membership.id,
+                sectionId,
+              },
+            },
+            update: {},
+            create: {
               membershipId: membership.id,
               sectionId,
             },
-          },
-          update: {},
-          create: {
-            membershipId: membership.id,
-            sectionId,
-          },
-        });
-      } else if (!sectionId) {
-        await tx.memberSection.deleteMany({
-          where: { membershipId: membership.id },
-        });
+          });
+        } else if (!sectionId) {
+          await tx.memberSection.deleteMany({
+            where: { membershipId: membership.id },
+          });
+        }
       }
     });
 

@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  isPlatformOwnerEmail,
-  OWNER_EMAIL,
-  PERMISSION_KEYS,
-} from "@/lib/rbac";
+import { OWNER_EMAIL, PERMISSION_KEYS } from "@/lib/rbac";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
 import {
@@ -43,21 +39,28 @@ export async function PATCH(
       throw new AppError(404, "Role not found.");
     }
 
-    if (role.name === "Owner" && !isPlatformOwnerEmail(user.email)) {
+    if (role.name === "Owner") {
       throw new AppError(
         403,
-        `Only ${OWNER_EMAIL} can modify the Owner role.`
+        `The Owner role is permanently locked for ${OWNER_EMAIL} with full ORG permissions and cannot be modified.`
+      );
+    }
+
+    if (body.name && body.name.trim().toLowerCase() === "owner") {
+      throw new AppError(
+        403,
+        `The Owner role name is permanently reserved for ${OWNER_EMAIL}.`
       );
     }
 
     if (
-      (role.name === "Owner" || role.name === "Admin") &&
+      role.name === "Admin" &&
       body.permissions &&
       !body.permissions.includes("MANAGE_ROLES")
     ) {
       throw new AppError(
         400,
-        `${role.name} must retain MANAGE_ROLES permission.`
+        "Admin must retain MANAGE_ROLES permission."
       );
     }
 
@@ -129,8 +132,8 @@ export async function DELETE(
     });
 
     if (!role) throw new AppError(404, "Role not found.");
-    if (role.isDefault) {
-      throw new AppError(400, "Default roles cannot be deleted.");
+    if (role.isDefault || role.name === "Owner") {
+      throw new AppError(400, "Default and Owner roles cannot be deleted.");
     }
     if (role._count.memberships > 0) {
       throw new AppError(

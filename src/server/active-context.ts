@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSafeSession } from "@/auth";
 import { getPrisma } from "@/lib/prisma";
+import { isPlatformOwnerEmail, PERMISSION_KEYS } from "@/lib/rbac";
 import { ensureUserProvisioned } from "@/server/auto-provision";
 import {
   fetchDashboardContext,
@@ -55,7 +56,32 @@ export const getActivePageContext = cache(
     ]);
 
     let user = initialUser;
-    if (!user || !user.onboardingCompleted || user.memberships.length === 0) {
+    const ownerNeedsSync =
+      Boolean(user && isPlatformOwnerEmail(user.email)) &&
+      (() => {
+        if (!user) return false;
+        return user.memberships.some(
+          (m) =>
+            m.role.name !== "Owner" ||
+            m.scopeType !== "ORG" ||
+            m.scopeId !== m.organization.id ||
+            m.section !== null ||
+            m.memberSections.length > 0 ||
+            m.role.permissions.length < PERMISSION_KEYS.length
+        );
+      })();
+
+    const ownerMissingOrg =
+      Boolean(user && isPlatformOwnerEmail(user.email)) &&
+      (await prisma.organization.count()) !== (user?.memberships.length ?? 0);
+
+    if (
+      !user ||
+      !user.onboardingCompleted ||
+      user.memberships.length === 0 ||
+      ownerNeedsSync ||
+      ownerMissingOrg
+    ) {
       await ensureUserProvisioned(session.user.id);
       user = await fetchDashboardContext(session.user.id);
     }

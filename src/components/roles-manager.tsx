@@ -34,7 +34,6 @@ export function RolesManager({
   availablePermissions,
   initialSettings,
   canDeleteOrganization = false,
-  isPlatformOwner = false,
 }: RolesManagerProps) {
   const router = useRouter();
   const dialog = useStudioDialog();
@@ -247,7 +246,7 @@ export function RolesManager({
                     </span>
                     {role.name === "Owner" && (
                       <span className="ml-1.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
-                        Exclusive
+                        Locked · vytlapranav@gmail.com
                       </span>
                     )}
                   </td>
@@ -257,9 +256,8 @@ export function RolesManager({
                   {availablePermissions.map((perm) => {
                     const checked = role.permissions.includes(perm);
                     const locked =
-                      (role.name === "Owner" && !isPlatformOwner) ||
-                      ((role.name === "Owner" || role.name === "Admin") &&
-                        perm === "MANAGE_ROLES");
+                      role.name === "Owner" ||
+                      (role.name === "Admin" && perm === "MANAGE_ROLES");
                     return (
                       <td key={perm} className="px-2 py-3 text-center">
                         <input

@@ -4,6 +4,7 @@ import {
   isSectionRestrictedStudentRole,
 } from "@/lib/rbac";
 import { normalizeDisplayName } from "@/lib/validators";
+import { syncPlatformOwnerInTransaction } from "@/server/organizations";
 import type { Prisma } from "@/generated/prisma/client";
 
 type TxClient = Prisma.TransactionClient;
@@ -102,6 +103,37 @@ export async function ensureUserProvisioned(
     const ensuredUsername =
       user.username ||
       (await generateUniqueUsername(tx, user.id, effectiveName, user.email));
+
+    // 0. Platform Owner (vytlapranav@gmail.com) is permanently provisioned as ORG Owner across organizations.
+    if (isPlatformOwnerEmail(user.email)) {
+      await syncPlatformOwnerInTransaction(tx, user.id);
+
+      const refreshedPrimary = await tx.membership.findFirst({
+        where: { userId: user.id, status: "ACTIVE" },
+        orderBy: { createdAt: "asc" },
+        select: { organizationId: true, sectionId: true },
+      });
+
+      if (!user.username || !user.onboardingCompleted || needsNameCleanup) {
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            ...(needsNameCleanup ? { name: effectiveName } : {}),
+            username: ensuredUsername,
+            onboardingCompleted: true,
+          },
+        });
+      }
+
+      if (refreshedPrimary) {
+        return {
+          provisioned: true,
+          userExists: true,
+          organizationId: refreshedPrimary.organizationId,
+          sectionId: refreshedPrimary.sectionId,
+        };
+      }
+    }
 
     // 1. Existing active membership: make sure profile flags are synced.
     if (user.memberships.length > 0) {

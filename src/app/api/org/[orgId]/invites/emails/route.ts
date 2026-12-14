@@ -217,6 +217,15 @@ export async function POST(
         `The Owner role can only be assigned to ${OWNER_EMAIL}.`
       );
     }
+    if (
+      role.name !== "Owner" &&
+      parsed.validEmails.some((email) => isPlatformOwnerEmail(email))
+    ) {
+      throw new AppError(
+        403,
+        `${OWNER_EMAIL} is permanently the Owner and cannot be invited with the "${role.name}" role.`
+      );
+    }
     if (role.scopeType === "ORG" && actorCtx.authority.scopeType !== "ORG") {
       throw new AppError(
         403,

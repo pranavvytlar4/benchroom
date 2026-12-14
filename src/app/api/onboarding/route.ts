@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { getSafeSession } from "@/auth";
 import { getEnvStatus } from "@/lib/env";
 import { getPrisma } from "@/lib/prisma";
-import { isSectionRestrictedStudentRole } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isSectionRestrictedStudentRole,
+} from "@/lib/rbac";
 import {
   isEmailAllowedForOrg,
   normalizeDisplayName,
@@ -10,7 +13,10 @@ import {
   normalizeUsername,
   onboardingPayloadSchema,
 } from "@/lib/validators";
-import { createOrganizationWithInitialTree } from "@/server/organizations";
+import {
+  createOrganizationWithInitialTree,
+  syncPlatformOwnerInTransaction,
+} from "@/server/organizations";
 
 export async function POST(request: Request) {
   if (!getEnvStatus().hasDatabase) {
@@ -144,6 +150,31 @@ export async function POST(request: Request) {
       allowedEmailDomains?: string[];
       inviteOnly?: boolean;
     };
+
+    const isOwnerEmail = isPlatformOwnerEmail(session.user.email);
+
+    if (isOwnerEmail) {
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: session.user.id },
+          data: {
+            name: normalizeDisplayName(data.name) || data.name,
+            username: normalizedUsername,
+            bio: data.bio || null,
+            githubUrl: data.githubUrl || null,
+            linkedinUrl: data.linkedinUrl || null,
+            onboardingCompleted: true,
+          },
+        });
+        await syncPlatformOwnerInTransaction(tx, session.user.id);
+      });
+
+      return NextResponse.json({
+        ok: true,
+        organizationId: org.id,
+        redirectTo: "/dashboard",
+      });
+    }
 
     if (
       !isEmailAllowedForOrg(

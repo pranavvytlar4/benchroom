@@ -7,6 +7,7 @@ import {
   isBroaderOrEqualScope,
   isPlatformOwnerEmail,
   OWNER_EMAIL,
+  resolveEffectiveMemberScope,
 } from "@/lib/rbac";
 
 describe("RBAC default roles and scoped permission evaluation", () => {
@@ -26,6 +27,20 @@ describe("RBAC default roles and scoped permission evaluation", () => {
     expect(isPlatformOwnerEmail(OWNER_EMAIL)).toBe(true);
     expect(isPlatformOwnerEmail("VytlaPranav@gmail.com ")).toBe(true);
     expect(isPlatformOwnerEmail("other@gmail.com")).toBe(false);
+
+    expect(
+      resolveEffectiveMemberScope({
+        email: OWNER_EMAIL,
+        roleName: "Student",
+        scopeType: "SECTION",
+        scopeId: "sec_a",
+        sectionId: "sec_a",
+        organizationId: "org_1",
+      })
+    ).toEqual({
+      scopeType: "ORG",
+      scopeId: "org_1",
+    });
   });
 
   it("grants Admin organization-wide access across any department or section", () => {

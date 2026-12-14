@@ -115,7 +115,6 @@ export function MembersManager({
   initialEmailInvites,
   canInvite,
   canManageMembers,
-  isPlatformOwner = false,
   defaultTab = "members",
   defaultSectionFilter = "",
 }: MembersManagerProps) {
@@ -731,7 +730,10 @@ export function MembersManager({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredMembers.map((m) => (
+                {filteredMembers.map((m) => {
+                  const isLockedOwner =
+                    m.roleName === "Owner" || isPlatformOwnerEmail(m.email);
+                  return (
                   <tr key={m.id}>
                     <td className="px-4 py-3">
                       <Link
@@ -748,7 +750,11 @@ export function MembersManager({
                       {m.rollNumber || m.employeeId || "—"}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
-                      {isSectionRestrictedStudentRole(m.roleName) ? (
+                      {isLockedOwner ? (
+                        <span className="font-medium text-amber-600 dark:text-amber-300">
+                          Whole Organization (Locked)
+                        </span>
+                      ) : isSectionRestrictedStudentRole(m.roleName) ? (
                         canManageMembers && sections.length > 0 ? (
                           <StudioSelect
                             aria-label={`Assign section for ${m.name}`}
@@ -773,9 +779,7 @@ export function MembersManager({
                         ) : (
                           m.sectionLabel || "No section assigned"
                         )
-                      ) : canManageMembers &&
-                        m.roleName !== "Owner" &&
-                        departments.length > 0 ? (
+                      ) : canManageMembers && departments.length > 0 ? (
                         <StudioSelect
                           aria-label={`Assign scope for ${m.name}`}
                           value={
@@ -818,8 +822,7 @@ export function MembersManager({
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      {canManageMembers &&
-                      (m.roleName !== "Owner" || isPlatformOwner) ? (
+                      {canManageMembers && !isLockedOwner ? (
                         <StudioSelect
                           value={m.roleId}
                           onChange={(e) =>
@@ -830,8 +833,7 @@ export function MembersManager({
                           {roles
                             .filter(
                               (r) =>
-                                (r.name !== "Owner" ||
-                                  isPlatformOwnerEmail(m.email)) &&
+                                r.name !== "Owner" &&
                                 (canTargetOrgScope ||
                                   r.scopeType !== "ORG" ||
                                   r.id === m.roleId)
@@ -843,13 +845,20 @@ export function MembersManager({
                             ))}
                         </StudioSelect>
                       ) : (
-                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                          {m.roleName}
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            isLockedOwner
+                              ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                              : "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                          }`}
+                        >
+                          {isLockedOwner ? "Owner (Locked)" : m.roleName}
                         </span>
                       )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

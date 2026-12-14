@@ -304,14 +304,25 @@ export function isSectionRestrictedStudentRole(
 
 /**
  * Clamps Student and CR roles to strictly SECTION scope so broader
- * membership scope metadata cannot leak cross-section or org-wide access.
+ * membership scope metadata cannot leak cross-section or org-wide access,
+ * and keeps the platform Owner email permanently bound to ORG scope.
  */
 export function resolveEffectiveMemberScope(params: {
+  email?: string | null;
   roleName?: string | null;
   scopeType: ScopeLevel;
   scopeId?: string | null;
   sectionId?: string | null;
+  organizationId?: string | null;
 }): { scopeType: ScopeLevel; scopeId: string | null } {
+  if (isPlatformOwnerEmail(params.email)) {
+    return {
+      scopeType: "ORG",
+      scopeId:
+        params.organizationId ??
+        (params.scopeType === "ORG" ? (params.scopeId ?? null) : null),
+    };
+  }
   if (isSectionRestrictedStudentRole(params.roleName)) {
     return {
       scopeType: "SECTION",

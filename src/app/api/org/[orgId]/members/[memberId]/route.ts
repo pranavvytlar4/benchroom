@@ -43,10 +43,10 @@ export async function PATCH(
     });
     if (!target) throw new AppError(404, "Member not found.");
 
-    if (target.role.name === "Owner" && !isPlatformOwnerEmail(user.email)) {
+    if (target.role.name === "Owner" || isPlatformOwnerEmail(target.user.email)) {
       throw new AppError(
         403,
-        `Only ${OWNER_EMAIL} can modify the Owner membership.`
+        `The Owner account (${OWNER_EMAIL}) is permanently locked with ORG scope and cannot be modified, demoted, or suspended.`
       );
     }
 

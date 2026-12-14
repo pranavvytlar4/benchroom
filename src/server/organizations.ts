@@ -1,5 +1,10 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { DEFAULT_ROLES, isPlatformOwnerEmail } from "@/lib/rbac";
+import {
+  DEFAULT_ROLES,
+  isPlatformOwnerEmail,
+  OWNER_EMAIL,
+  PERMISSION_KEYS,
+} from "@/lib/rbac";
 import { slugifyOrgName } from "@/lib/validators";
 import { AppError } from "@/server/errors";
 import { ensureSemestersForYear } from "@/server/semesters";
@@ -55,6 +60,97 @@ export async function seedDefaultRolesForOrganization(
   return roleIdByName;
 }
 
+/**
+ * Ensures the platform Owner account (vytlapranav@gmail.com) permanently holds
+ * an active ORG-scoped Owner membership and intact full-permission Owner role
+ * across every organization in the database.
+ */
+export async function syncPlatformOwnerInTransaction(
+  tx: TxClient,
+  ownerUserId: string
+) {
+  const ownerDef = DEFAULT_ROLES.find((r) => r.name === "Owner")!;
+  const orgs = await tx.organization.findMany({
+    select: { id: true, ownerId: true },
+  });
+
+  for (const org of orgs) {
+    if (org.ownerId !== ownerUserId) {
+      await tx.organization.update({
+        where: { id: org.id },
+        data: { ownerId: ownerUserId },
+      });
+    }
+
+    const ownerRole = await tx.role.upsert({
+      where: {
+        organizationId_name: {
+          organizationId: org.id,
+          name: "Owner",
+        },
+      },
+      update: {
+        description: ownerDef.description,
+        scopeType: "ORG",
+        isDefault: true,
+      },
+      create: {
+        organizationId: org.id,
+        name: "Owner",
+        description: ownerDef.description,
+        scopeType: "ORG",
+        isDefault: true,
+      },
+    });
+
+    await tx.rolePermission.createMany({
+      data: PERMISSION_KEYS.map((permissionKey) => ({
+        roleId: ownerRole.id,
+        permissionKey,
+      })),
+      skipDuplicates: true,
+    });
+
+    const membership = await tx.membership.upsert({
+      where: {
+        userId_organizationId: {
+          userId: ownerUserId,
+          organizationId: org.id,
+        },
+      },
+      update: {
+        roleId: ownerRole.id,
+        scopeType: "ORG",
+        scopeId: org.id,
+        sectionId: null,
+        status: "ACTIVE",
+      },
+      create: {
+        userId: ownerUserId,
+        organizationId: org.id,
+        roleId: ownerRole.id,
+        scopeType: "ORG",
+        scopeId: org.id,
+        sectionId: null,
+        status: "ACTIVE",
+      },
+    });
+
+    await tx.memberSection.deleteMany({
+      where: { membershipId: membership.id },
+    });
+
+    await tx.emailInvite.updateMany({
+      where: {
+        organizationId: org.id,
+        email: { equals: OWNER_EMAIL, mode: "insensitive" },
+        status: { in: ["PENDING", "FAILED"] },
+      },
+      data: { status: "ACCEPTED" },
+    });
+  }
+}
+
 export interface CreateOrganizationTreeInput {
   name: string;
   ownerId: string;
@@ -91,6 +187,15 @@ export async function createOrganizationWithInitialTree(
     );
   }
 
+  const platformOwner = isPlatformOwnerEmail(creator.email)
+    ? null
+    : await tx.user.findFirst({
+        where: { email: { equals: OWNER_EMAIL, mode: "insensitive" } },
+        select: { id: true },
+      });
+
+  const resolvedOrgOwnerId = platformOwner?.id ?? input.ownerId;
+
   const baseSlug = slugifyOrgName(input.name) || "college";
   let slug = baseSlug;
   let suffix = 1;
@@ -103,7 +208,7 @@ export async function createOrganizationWithInitialTree(
     data: {
       name: input.name.trim(),
       slug,
-      ownerId: input.ownerId,
+      ownerId: resolvedOrgOwnerId,
       settings: {
         allowedEmailDomains: input.allowedEmailDomains ?? [],
         inviteOnly: false,
@@ -179,6 +284,33 @@ export async function createOrganizationWithInitialTree(
       status: "ACTIVE",
     },
   });
+
+  if (platformOwner && platformOwner.id !== input.ownerId) {
+    await tx.membership.upsert({
+      where: {
+        userId_organizationId: {
+          userId: platformOwner.id,
+          organizationId: organization.id,
+        },
+      },
+      update: {
+        roleId: roleMap["Owner"],
+        scopeType: "ORG",
+        scopeId: organization.id,
+        sectionId: null,
+        status: "ACTIVE",
+      },
+      create: {
+        userId: platformOwner.id,
+        organizationId: organization.id,
+        roleId: roleMap["Owner"],
+        scopeType: "ORG",
+        scopeId: organization.id,
+        sectionId: null,
+        status: "ACTIVE",
+      },
+    });
+  }
 
   await tx.auditLog.create({
     data: {

@@ -78,6 +78,15 @@ export async function POST(
         `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
       );
     }
+    if (
+      invite.role.name !== "Owner" &&
+      isPlatformOwnerEmail(invite.email)
+    ) {
+      throw new AppError(
+        403,
+        `${OWNER_EMAIL} is permanently the Owner and cannot be invited with the "${invite.role.name}" role.`
+      );
+    }
 
     const token = generateRandomToken(20);
     const baseUrl = getAppBaseUrl();

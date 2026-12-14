@@ -5,6 +5,7 @@ import { getPrisma } from "@/lib/prisma";
 import {
   hasScopedPermission,
   isFacultyOrStaffRole,
+  isPlatformOwnerEmail,
   type ScopeHierarchy,
 } from "@/lib/rbac";
 import { generateRandomToken } from "@/lib/tokens";
@@ -311,6 +312,10 @@ export async function POST(
     const deliveryResults: EmailSendResult[] = [];
 
     for (const email of parsed.validEmails) {
+      if (isPlatformOwnerEmail(email)) {
+        skippedProtected.push(email);
+        continue;
+      }
       if (!isEmailAllowedForOrg(email, departmentMeta.allowedEmailDomains)) {
         skippedDomain.push(email);
         continue;
@@ -586,6 +591,7 @@ export async function DELETE(
           userId: true,
           scopeType: true,
           scopeId: true,
+          user: { select: { email: true } },
           role: { select: { name: true } },
           section: {
             select: {
@@ -620,6 +626,7 @@ export async function DELETE(
 
       if (
         target.userId === departmentMeta.organizationOwnerId ||
+        isPlatformOwnerEmail(target.user.email) ||
         PROTECTED_ORG_ROLES.has(target.role.name)
       ) {
         throw new AppError(

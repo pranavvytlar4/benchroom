@@ -4,6 +4,7 @@ import { parseBulkEmails } from "@/lib/email-parser";
 import { getPrisma } from "@/lib/prisma";
 import {
   hasScopedPermission,
+  isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
   type ScopeHierarchy,
 } from "@/lib/rbac";
@@ -312,6 +313,10 @@ export async function POST(
     const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
 
     for (const email of parsed.validEmails) {
+      if (isPlatformOwnerEmail(email)) {
+        skippedStaff.push(email);
+        continue;
+      }
       if (!isEmailAllowedForOrg(email, sectionMeta.allowedEmailDomains)) {
         skippedDomain.push(email);
         continue;
@@ -589,6 +594,7 @@ export async function DELETE(
           id: true,
           userId: true,
           sectionId: true,
+          user: { select: { email: true } },
           role: { select: { name: true } },
         },
       });
@@ -598,6 +604,7 @@ export async function DELETE(
       }
       if (
         target.userId === sectionMeta.organizationOwnerId ||
+        isPlatformOwnerEmail(target.user.email) ||
         !isSectionRestrictedStudentRole(target.role.name)
       ) {
         throw new AppError(400, "Only Student and CR memberships can be removed here.");
