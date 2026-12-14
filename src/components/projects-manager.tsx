@@ -111,6 +111,7 @@ interface ProjectsManagerProps {
   sectionStudents?: SectionStudentRosterEntry[];
   canSubmit: boolean;
   isFaculty: boolean;
+  canPublishOrgWide?: boolean;
   allowPublicShareLinks: boolean;
   maxUploadMb: number;
 }
@@ -125,6 +126,7 @@ export function ProjectsManager({
   sectionStudents = [],
   canSubmit,
   isFaculty,
+  canPublishOrgWide = false,
   allowPublicShareLinks,
   maxUploadMb,
 }: ProjectsManagerProps) {
@@ -996,9 +998,11 @@ export function ProjectsManager({
                   {isFaculty && (
                     <>
                       <option value="DEPARTMENT">Visible to Department</option>
-                      <option value="ORGANIZATION">
-                        Visible to Organization
-                      </option>
+                      {canPublishOrgWide && (
+                        <option value="ORGANIZATION">
+                          Visible to Organization
+                        </option>
+                      )}
                     </>
                   )}
                   <option value="TEAM_ONLY">Team only</option>
@@ -1606,7 +1610,9 @@ export function ProjectsManager({
                     {isFaculty && (
                       <>
                         <option value="DEPARTMENT">Department</option>
-                        <option value="ORGANIZATION">Organization</option>
+                        {canPublishOrgWide && (
+                          <option value="ORGANIZATION">Organization</option>
+                        )}
                       </>
                     )}
                     <option value="TEAM_ONLY">Team only</option>

@@ -190,6 +190,15 @@ export async function POST(
         "Students can only publish items with Section visibility."
       );
     }
+    if (
+      memberCtx.authority.scopeType !== "ORG" &&
+      body.visibility === "ORGANIZATION"
+    ) {
+      throw new AppError(
+        403,
+        "Only organization-scoped admins can publish items with Organization visibility."
+      );
+    }
 
     const canUpload =
       body.type === "PPT"

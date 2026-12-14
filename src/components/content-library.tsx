@@ -58,6 +58,7 @@ interface ContentLibraryProps {
   subjects: SubjectOption[];
   canUpload: boolean;
   isFaculty?: boolean;
+  canPublishOrgWide?: boolean;
   allowPublicShareLinks: boolean;
   maxUploadMb: number;
 }
@@ -69,6 +70,7 @@ export function ContentLibrary({
   subjects,
   canUpload,
   isFaculty = false,
+  canPublishOrgWide = false,
   allowPublicShareLinks,
   maxUploadMb,
 }: ContentLibraryProps) {
@@ -459,7 +461,9 @@ export function ContentLibrary({
                     {isFaculty && (
                       <>
                         <option value="DEPARTMENT">Department</option>
-                        <option value="ORGANIZATION">Organization</option>
+                        {canPublishOrgWide && (
+                          <option value="ORGANIZATION">Organization</option>
+                        )}
                       </>
                     )}
                   </StudioSelect>

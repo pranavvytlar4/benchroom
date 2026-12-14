@@ -135,6 +135,17 @@ export function SubmissionRosterPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={
+              scopeFilter.sectionId
+                ? `/members?tab=students&sectionId=${scopeFilter.sectionId}`
+                : "/members?tab=students"
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-bg-subtle px-3 py-2 text-xs font-medium text-ink transition hover:border-accent/40"
+          >
+            <Users className="h-3.5 w-3.5" />
+            Manage Section Students
+          </Link>
           <button
             type="button"
             disabled={visibleRows.length === 0}

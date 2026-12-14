@@ -8,6 +8,7 @@ import {
   Copy,
   Link2,
   Mail,
+  MailPlus,
   RefreshCw,
   Search,
   Send,
@@ -15,7 +16,15 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
+import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
+import { AddStudentsPanel } from "@/components/add-students-panel";
 import { StudioSelect } from "@/components/ui/studio-select";
+import {
+  getInitialFormAcademicScope,
+  matchesAcademicScopeFilter,
+  type AcademicScopeSelection,
+  type SectionHierarchyOption,
+} from "@/lib/academic-hierarchy";
 import { parseBulkEmails } from "@/lib/email-parser";
 import {
   isPlatformOwnerEmail,
@@ -30,25 +39,31 @@ interface MemberItem {
   email: string;
   roleId: string;
   roleName: string;
+  scopeType?: string;
+  scopeId?: string | null;
+  departmentId?: string | null;
+  batchId?: string | null;
+  yearId?: string | null;
+  sectionId?: string | null;
+  departmentLabel?: string | null;
   rollNumber: string | null;
   employeeId: string | null;
   status: string;
   sectionLabel: string | null;
 }
 
+interface DepartmentOption {
+  id: string;
+  code: string;
+  name: string;
+  regulationName?: string;
+  label: string;
+}
+
 interface RoleOption {
   id: string;
   name: string;
   scopeType: "ORG" | "REGULATION" | "DEPARTMENT" | "BATCH" | "YEAR" | "SECTION";
-}
-
-interface SectionOption {
-  id: string;
-  label: string;
-  departmentId: string;
-  departmentCode: string;
-  yearId: string;
-  regulationId: string;
 }
 
 interface InviteLinkItem {
@@ -76,13 +91,15 @@ interface MembersManagerProps {
   organizationId: string;
   initialMembers: MemberItem[];
   roles: RoleOption[];
-  sections: SectionOption[];
+  departments?: DepartmentOption[];
+  viewerScopeType?: string;
+  sections: SectionHierarchyOption[];
   initialInviteLinks: InviteLinkItem[];
   initialEmailInvites: EmailInviteItem[];
   canInvite: boolean;
   canManageMembers: boolean;
   isPlatformOwner?: boolean;
-  defaultTab?: "members" | "links" | "emails";
+  defaultTab?: "members" | "students" | "links" | "emails";
   defaultSectionFilter?: string;
 }
 
@@ -90,6 +107,8 @@ export function MembersManager({
   organizationId,
   initialMembers,
   roles,
+  departments = [],
+  viewerScopeType = "ORG",
   sections,
   initialInviteLinks,
   initialEmailInvites,
@@ -100,22 +119,44 @@ export function MembersManager({
   defaultSectionFilter = "",
 }: MembersManagerProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<"members" | "links" | "emails">(defaultTab);
+  const [tab, setTab] = useState<"members" | "students" | "links" | "emails">(
+    defaultTab
+  );
   const [members, setMembers] = useState(initialMembers);
   const [links, setLinks] = useState(initialInviteLinks);
   const [emailInvites, setEmailInvites] = useState(initialEmailInvites);
 
   // Members search
+  const defaultSecObj = defaultSectionFilter
+    ? sections.find((s) => s.id === defaultSectionFilter)
+    : undefined;
   const [searchQuery, setSearchQuery] = useState("");
-  const [sectionFilter, setSectionFilter] = useState(defaultSectionFilter);
+  const [memberScopeFilter, setMemberScopeFilter] =
+    useState<AcademicScopeSelection>({
+      departmentId: defaultSecObj?.departmentId ?? "",
+      batchId: defaultSecObj?.batchId ?? "",
+      yearId: defaultSecObj?.yearId ?? "",
+      sectionId: defaultSectionFilter,
+    });
 
   // Invite Link form
+  const initialSectionScope = getInitialFormAcademicScope(sections, {
+    requireExplicitSelection: false,
+    defaultSectionId: defaultSectionFilter || undefined,
+  });
   const [linkRoleId, setLinkRoleId] = useState(
     roles.find((r) => r.name === "Student")?.id ?? roles[0]?.id ?? ""
   );
   const [linkScopeType, setLinkScopeType] = useState<
     "ORG" | "SECTION" | "DEPARTMENT"
   >(sections.length > 0 ? "SECTION" : "ORG");
+  const [linkSectionScope, setLinkSectionScope] =
+    useState<AcademicScopeSelection>({
+      departmentId:
+        sections.find((s) => s.id === initialSectionScope.sectionId)
+          ?.departmentId ?? "",
+      ...initialSectionScope,
+    });
   const [linkScopeId, setLinkScopeId] = useState(sections[0]?.id ?? "");
   const [linkLabel, setLinkLabel] = useState("");
   const [linkMaxUses, setLinkMaxUses] = useState("");
@@ -127,10 +168,19 @@ export function MembersManager({
   const [emailRoleId, setEmailRoleId] = useState(
     roles.find((r) => r.name === "Student")?.id ?? roles[0]?.id ?? ""
   );
-  const [emailScopeType, setEmailScopeType] = useState<"ORG" | "SECTION">(
-    sections.length > 0 ? "SECTION" : "ORG"
+  const [emailScopeType, setEmailScopeType] = useState<
+    "ORG" | "DEPARTMENT" | "SECTION"
+  >(sections.length > 0 ? "SECTION" : departments.length > 0 ? "DEPARTMENT" : "ORG");
+  const [emailSectionScope, setEmailSectionScope] =
+    useState<AcademicScopeSelection>({
+      departmentId:
+        sections.find((s) => s.id === initialSectionScope.sectionId)
+          ?.departmentId ?? "",
+      ...initialSectionScope,
+    });
+  const [emailScopeId, setEmailScopeId] = useState(
+    sections[0]?.id ?? departments[0]?.id ?? ""
   );
-  const [emailScopeId, setEmailScopeId] = useState(sections[0]?.id ?? "");
   const [sendingBatch, setSendingBatch] = useState(false);
   const [emailActionId, setEmailActionId] = useState<string | null>(null);
 
@@ -138,7 +188,20 @@ export function MembersManager({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
+  const canTargetOrgScope = viewerScopeType === "ORG";
   const emailPreview = useMemo(() => parseBulkEmails(rawEmails), [rawEmails]);
+  const resolvedLinkScopeId =
+    linkScopeType === "ORG"
+      ? organizationId
+      : linkScopeType === "SECTION"
+        ? linkSectionScope.sectionId
+        : linkScopeId;
+  const resolvedEmailScopeId =
+    emailScopeType === "ORG"
+      ? organizationId
+      : emailScopeType === "SECTION"
+        ? emailSectionScope.sectionId
+        : emailScopeId;
 
   const selectedLinkRole = roles.find((r) => r.id === linkRoleId);
   const linkRequiresSection = isSectionRestrictedStudentRole(
@@ -152,9 +215,19 @@ export function MembersManager({
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return members.filter((m) => {
-      if (sectionFilter) {
-        const sec = sections.find((s) => s.id === sectionFilter);
-        if (sec && m.sectionLabel !== sec.label) return false;
+      if (
+        !matchesAcademicScopeFilter(
+          sections,
+          {
+            departmentId: m.departmentId ?? null,
+            batchId: m.batchId ?? null,
+            yearId: m.yearId ?? null,
+            sectionId: m.sectionId ?? null,
+          },
+          memberScopeFilter
+        )
+      ) {
+        return false;
       }
       if (!q) return true;
       return (
@@ -164,7 +237,7 @@ export function MembersManager({
         m.email.toLowerCase().includes(q)
       );
     });
-  }, [members, searchQuery, sectionFilter, sections]);
+  }, [members, searchQuery, memberScopeFilter, sections]);
 
   async function copyInviteUrl(link: InviteLinkItem) {
     const lower = link.roleName.toLowerCase();
@@ -197,14 +270,114 @@ export function MembersManager({
     router.refresh();
   }
 
+  async function handleMemberScopeChange(memberId: string, nextValue: string) {
+    setError(null);
+    setMessage(null);
+    const isDept = nextValue.startsWith("DEPT:");
+    const nextScopeType = isDept ? "DEPARTMENT" : "ORG";
+    const nextScopeId = isDept ? nextValue.slice(5) : organizationId;
+
+    const res = await fetch(`/api/org/${organizationId}/members/${memberId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scopeType: nextScopeType,
+        scopeId: nextScopeId,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Unable to update member department scope.");
+      return;
+    }
+
+    const matchedDept = isDept
+      ? departments.find((d) => d.id === nextScopeId)
+      : undefined;
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === memberId
+          ? {
+              ...m,
+              scopeType: nextScopeType,
+              scopeId: nextScopeId,
+              sectionLabel: null,
+              departmentLabel: matchedDept?.label ?? null,
+            }
+          : m
+      )
+    );
+    setMessage(
+      matchedDept
+        ? `Updated faculty scope to ${matchedDept.label}.`
+        : "Updated member scope to Whole Organization."
+    );
+    router.refresh();
+  }
+
+  async function handleStudentSectionChange(
+    memberId: string,
+    nextSectionId: string
+  ) {
+    if (!nextSectionId) return;
+    setError(null);
+    setMessage(null);
+    const res = await fetch(`/api/org/${organizationId}/members/${memberId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scopeType: "SECTION",
+        scopeId: nextSectionId,
+        sectionId: nextSectionId,
+        extraSectionIds: [nextSectionId],
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Unable to reassign student section.");
+      return;
+    }
+    const sec = sections.find((s) => s.id === nextSectionId);
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === memberId
+          ? {
+              ...m,
+              scopeType: "SECTION",
+              scopeId: nextSectionId,
+              sectionId: nextSectionId,
+              batchId: sec?.batchId ?? null,
+              yearId: sec?.yearId ?? null,
+              departmentId: sec?.departmentId ?? null,
+              sectionLabel: sec?.label ?? null,
+            }
+          : m
+      )
+    );
+    setMessage(
+      sec
+        ? `Moved student to ${sec.label}.`
+        : "Updated student section assignment."
+    );
+    router.refresh();
+  }
+
   async function handleCreateLink(e: React.FormEvent) {
     e.preventDefault();
-    if (linkRequiresSection && (linkScopeType !== "SECTION" || !linkScopeId)) {
+    if (linkRequiresSection && (linkScopeType !== "SECTION" || !resolvedLinkScopeId)) {
       setError(
         sections.length === 0
           ? "Create at least one Section under Structure before creating Student or CR invite links."
-          : "Select a Target Section for Student / CR invite links."
+          : "Select Department, Batch, Year, and Section for Student / CR invite links."
       );
+      return;
+    }
+    if (linkScopeType === "SECTION" && !resolvedLinkScopeId) {
+      setError("Select a Target Section for this invite link.");
+      return;
+    }
+    if (linkScopeType === "DEPARTMENT" && !resolvedLinkScopeId) {
+      setError("Select a Target Department for this invite link.");
       return;
     }
     setError(null);
@@ -216,7 +389,7 @@ export function MembersManager({
       body: JSON.stringify({
         roleId: linkRoleId,
         scopeType: linkScopeType,
-        scopeId: linkScopeType === "ORG" ? organizationId : linkScopeId,
+        scopeId: resolvedLinkScopeId,
         label: linkLabel,
         maxUses: linkMaxUses ? Number(linkMaxUses) : null,
         expiresAt: linkExpiresAt ? new Date(linkExpiresAt).toISOString() : null,
@@ -282,12 +455,16 @@ export function MembersManager({
 
   async function handleSendBatch(e: React.FormEvent) {
     e.preventDefault();
-    if (emailScopeType === "SECTION" && !emailScopeId) {
+    if (emailScopeType === "SECTION" && !resolvedEmailScopeId) {
       setError(
         emailRequiresSection
-          ? "Create or select a Section before sending Student / CR invites."
-          : "Select a section or change Scope to Whole Organization."
+          ? "Select Department, Batch, Year, and Section before sending Student / CR invites."
+          : "Select a Target Section or change Scope to Department / Whole Organization."
       );
+      return;
+    }
+    if (emailScopeType === "DEPARTMENT" && !resolvedEmailScopeId) {
+      setError("Select a Department before sending department invites.");
       return;
     }
     setError(null);
@@ -302,7 +479,7 @@ export function MembersManager({
           ...(customMessage.trim() ? { customMessage: customMessage.trim() } : {}),
           roleId: emailRoleId,
           scopeType: emailScopeType,
-          scopeId: emailScopeType === "ORG" ? organizationId : emailScopeId,
+          scopeId: resolvedEmailScopeId,
         }),
       });
       const json = await res.json();
@@ -450,6 +627,17 @@ export function MembersManager({
             <>
               <button
                 type="button"
+                onClick={() => setTab("students")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  tab === "students"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                <MailPlus className="h-3.5 w-3.5" /> Add Students
+              </button>
+              <button
+                type="button"
                 onClick={() => setTab("links")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
                   tab === "links"
@@ -499,18 +687,13 @@ export function MembersManager({
                 className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
               />
             </div>
-            <StudioSelect
-              value={sectionFilter}
-              onChange={(e) => setSectionFilter(e.target.value)}
-              className="text-xs font-medium"
-            >
-              <option value="">All sections</option>
-              {sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </StudioSelect>
+            <AcademicScopeSelectors
+              mode="filter"
+              includeDepartment
+              sections={sections}
+              value={memberScopeFilter}
+              onChange={setMemberScopeFilter}
+            />
           </div>
 
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -519,7 +702,7 @@ export function MembersManager({
                 <tr className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800">
                   <th className="px-4 py-3 font-semibold">Member</th>
                   <th className="px-4 py-3 font-semibold">Roll / ID</th>
-                  <th className="px-4 py-3 font-semibold">Section</th>
+                  <th className="px-4 py-3 font-semibold">Department / Section</th>
                   <th className="px-4 py-3 font-semibold">Role</th>
                 </tr>
               </thead>
@@ -541,10 +724,62 @@ export function MembersManager({
                       {m.rollNumber || m.employeeId || "—"}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
-                      {m.sectionLabel ||
-                        (isSectionRestrictedStudentRole(m.roleName)
-                          ? "No section assigned"
-                          : "Org / Dept Scope")}
+                      {isSectionRestrictedStudentRole(m.roleName) ? (
+                        canManageMembers && sections.length > 0 ? (
+                          <StudioSelect
+                            aria-label={`Assign section for ${m.name}`}
+                            value={m.sectionId ?? ""}
+                            onChange={(e) =>
+                              void handleStudentSectionChange(
+                                m.id,
+                                e.target.value
+                              )
+                            }
+                            className="text-xs"
+                          >
+                            {!m.sectionId && (
+                              <option value="">No section assigned</option>
+                            )}
+                            {sections.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.label}
+                              </option>
+                            ))}
+                          </StudioSelect>
+                        ) : (
+                          m.sectionLabel || "No section assigned"
+                        )
+                      ) : m.sectionLabel ? (
+                        m.sectionLabel
+                      ) : canManageMembers &&
+                        m.roleName !== "Owner" &&
+                        departments.length > 0 ? (
+                        <StudioSelect
+                          aria-label={`Assign scope for ${m.name}`}
+                          value={
+                            m.scopeType === "DEPARTMENT" && m.scopeId
+                              ? `DEPT:${m.scopeId}`
+                              : "ORG"
+                          }
+                          onChange={(e) =>
+                            void handleMemberScopeChange(m.id, e.target.value)
+                          }
+                          className="text-xs"
+                        >
+                          {canTargetOrgScope && (
+                            <option value="ORG">Whole Organization</option>
+                          )}
+                          {departments.map((d) => (
+                            <option key={d.id} value={`DEPT:${d.id}`}>
+                              Dept: {d.code} ({d.regulationName})
+                            </option>
+                          ))}
+                        </StudioSelect>
+                      ) : m.scopeType === "DEPARTMENT" && m.departmentLabel ? (
+                        `Dept: ${m.departmentLabel}`
+                      ) : (
+                        "Whole Organization"
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       {canManageMembers &&
@@ -582,6 +817,14 @@ export function MembersManager({
         </div>
       )}
 
+      {tab === "students" && canInvite && (
+        <AddStudentsPanel
+          organizationId={organizationId}
+          sections={sections}
+          defaultSectionId={defaultSectionFilter || undefined}
+        />
+      )}
+
       {tab === "links" && canInvite && (
         <div className="space-y-6">
           <form
@@ -598,9 +841,13 @@ export function MembersManager({
                   const nextRole = roles.find((r) => r.id === nextId);
                   if (isSectionRestrictedStudentRole(nextRole?.name)) {
                     setLinkScopeType("SECTION");
-                    if (!linkScopeId && sections[0]) {
-                      setLinkScopeId(sections[0].id);
-                    }
+                    setLinkScopeId(sections[0]?.id ?? "");
+                  } else if (
+                    (nextRole?.name === "Faculty" || nextRole?.name === "HOD") &&
+                    departments.length > 0
+                  ) {
+                    setLinkScopeType("DEPARTMENT");
+                    setLinkScopeId(departments[0].id);
                   }
                 }}
                 className="mt-1 w-full text-xs"
@@ -618,42 +865,80 @@ export function MembersManager({
               <label className="block text-xs font-medium">Scope Type</label>
               <StudioSelect
                 value={linkScopeType}
-                onChange={(e) =>
-                  setLinkScopeType(
-                    e.target.value as "ORG" | "SECTION" | "DEPARTMENT"
-                  )
-                }
+                onChange={(e) => {
+                  const nextScope = e.target.value as
+                    | "ORG"
+                    | "SECTION"
+                    | "DEPARTMENT";
+                  setLinkScopeType(nextScope);
+                  if (nextScope === "SECTION") {
+                    setLinkScopeId(sections[0]?.id ?? "");
+                  } else if (nextScope === "DEPARTMENT") {
+                    setLinkScopeId(departments[0]?.id ?? "");
+                  }
+                }}
                 className="mt-1 w-full text-xs"
               >
                 <option value="SECTION" disabled={sections.length === 0}>
                   Section{sections.length === 0 ? " (none yet)" : ""}
                 </option>
-                <option value="ORG" disabled={linkRequiresSection}>
-                  Whole Organization{linkRequiresSection ? " (not allowed)" : ""}
+                <option
+                  value="DEPARTMENT"
+                  disabled={linkRequiresSection || departments.length === 0}
+                >
+                  Department
+                  {linkRequiresSection
+                    ? " (not for students)"
+                    : departments.length === 0
+                      ? " (none yet)"
+                      : ""}
+                </option>
+                <option
+                  value="ORG"
+                  disabled={linkRequiresSection || !canTargetOrgScope}
+                >
+                  Whole Organization
+                  {linkRequiresSection || !canTargetOrgScope
+                    ? " (not allowed)"
+                    : ""}
                 </option>
               </StudioSelect>
             </div>
-            {linkScopeType === "SECTION" && (
+            {linkScopeType === "DEPARTMENT" && (
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium">
-                  Target Section
+                  Target Department
                 </label>
                 <StudioSelect
                   value={linkScopeId}
                   onChange={(e) => setLinkScopeId(e.target.value)}
-                  disabled={sections.length === 0}
+                  disabled={departments.length === 0}
                   className="mt-1 w-full text-xs"
                 >
-                  {sections.length === 0 ? (
-                    <option value="">No sections created yet</option>
+                  {departments.length === 0 ? (
+                    <option value="">No departments created yet</option>
                   ) : (
-                    sections.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label}
+                    departments.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.label}
                       </option>
                     ))
                   )}
                 </StudioSelect>
+              </div>
+            )}
+            {linkScopeType === "SECTION" && (
+              <div className="sm:col-span-2 lg:col-span-5">
+                <AcademicScopeSelectors
+                  mode="form"
+                  includeDepartment
+                  sections={sections}
+                  value={linkSectionScope}
+                  onChange={(next) => {
+                    setLinkSectionScope(next);
+                    setLinkScopeId(next.sectionId);
+                  }}
+                />
               </div>
             )}
             <div>
@@ -787,9 +1072,14 @@ export function MembersManager({
                     const nextRole = roles.find((r) => r.id === nextId);
                     if (isSectionRestrictedStudentRole(nextRole?.name)) {
                       setEmailScopeType("SECTION");
-                      if (!emailScopeId && sections[0]) {
-                        setEmailScopeId(sections[0].id);
-                      }
+                      setEmailScopeId(sections[0]?.id ?? "");
+                    } else if (
+                      (nextRole?.name === "Faculty" ||
+                        nextRole?.name === "HOD") &&
+                      departments.length > 0
+                    ) {
+                      setEmailScopeType("DEPARTMENT");
+                      setEmailScopeId(departments[0].id);
                     }
                   }}
                   className="mt-1 w-full text-xs"
@@ -808,10 +1098,15 @@ export function MembersManager({
                 <StudioSelect
                   value={emailScopeType}
                   onChange={(e) => {
-                    const nextScope = e.target.value as "ORG" | "SECTION";
+                    const nextScope = e.target.value as
+                      | "ORG"
+                      | "DEPARTMENT"
+                      | "SECTION";
                     setEmailScopeType(nextScope);
-                    if (nextScope === "SECTION" && !emailScopeId && sections[0]) {
-                      setEmailScopeId(sections[0].id);
+                    if (nextScope === "SECTION") {
+                      setEmailScopeId(sections[0]?.id ?? "");
+                    } else if (nextScope === "DEPARTMENT") {
+                      setEmailScopeId(departments[0]?.id ?? "");
                     }
                   }}
                   className="mt-1 w-full text-xs"
@@ -819,30 +1114,61 @@ export function MembersManager({
                   <option value="SECTION" disabled={sections.length === 0}>
                     Section{sections.length === 0 ? " (none yet)" : ""}
                   </option>
-                  <option value="ORG" disabled={emailRequiresSection}>
-                    Whole Organization{emailRequiresSection ? " (not allowed)" : ""}
+                  <option
+                    value="DEPARTMENT"
+                    disabled={emailRequiresSection || departments.length === 0}
+                  >
+                    Department
+                    {emailRequiresSection
+                      ? " (not for students)"
+                      : departments.length === 0
+                        ? " (none yet)"
+                        : ""}
+                  </option>
+                  <option
+                    value="ORG"
+                    disabled={emailRequiresSection || !canTargetOrgScope}
+                  >
+                    Whole Organization
+                    {emailRequiresSection || !canTargetOrgScope
+                      ? " (not allowed)"
+                      : ""}
                   </option>
                 </StudioSelect>
               </div>
-              {emailScopeType === "SECTION" && (
+              {emailScopeType === "DEPARTMENT" && (
                 <div>
-                  <label className="block text-xs font-medium">Section</label>
+                  <label className="block text-xs font-medium">Department</label>
                   <StudioSelect
                     value={emailScopeId}
                     onChange={(e) => setEmailScopeId(e.target.value)}
-                    disabled={sections.length === 0}
+                    disabled={departments.length === 0}
                     className="mt-1 w-full text-xs"
                   >
-                    {sections.length === 0 ? (
-                      <option value="">No sections created yet</option>
+                    {departments.length === 0 ? (
+                      <option value="">No departments created yet</option>
                     ) : (
-                      sections.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.label}
+                      departments.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.label}
                         </option>
                       ))
                     )}
                   </StudioSelect>
+                </div>
+              )}
+              {emailScopeType === "SECTION" && (
+                <div className="sm:col-span-3">
+                  <AcademicScopeSelectors
+                    mode="form"
+                    includeDepartment
+                    sections={sections}
+                    value={emailSectionScope}
+                    onChange={(next) => {
+                      setEmailSectionScope(next);
+                      setEmailScopeId(next.sectionId);
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -901,7 +1227,9 @@ export function MembersManager({
               disabled={
                 sendingBatch ||
                 emailPreview.validEmails.length === 0 ||
-                (emailScopeType === "SECTION" && !emailScopeId)
+                ((emailScopeType === "SECTION" ||
+                  emailScopeType === "DEPARTMENT") &&
+                  !resolvedEmailScopeId)
               }
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
             >

@@ -178,6 +178,7 @@ export async function ContentDetailPageShell({
             }}
             isOwner={isOwner}
             isFaculty={isFaculty}
+            canPublishOrgWide={scope.scopeType === "ORG"}
             canEdit={isOwner || canMod}
             canDownload={canDownload}
             canReport={canReport}

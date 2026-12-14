@@ -5,7 +5,11 @@ import {
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { handleApiError } from "@/server/errors";
-import { requireAuthenticatedUser, requireOrgMember } from "@/server/rbac";
+import {
+  requireAuthenticatedUser,
+  requireOrgMember,
+  resolveNodeHierarchy,
+} from "@/server/rbac";
 
 export async function GET(
   request: Request,
@@ -24,13 +28,27 @@ export async function GET(
       roleFilter && roleFilter.toLowerCase().includes("faculty")
     );
 
+    let searchScopeWhere = buildMembershipScopeWhere(scope);
+    if (isFacultySearch && scope.scopeType === "SECTION" && memberCtx.sectionId) {
+      const secHierarchy = await resolveNodeHierarchy(
+        orgId,
+        "SECTION",
+        memberCtx.sectionId
+      );
+      if (secHierarchy.departmentId) {
+        searchScopeWhere = buildMembershipScopeWhere({
+          organizationId: orgId,
+          scopeType: "DEPARTMENT",
+          scopeId: secHierarchy.departmentId,
+        });
+      }
+    }
+
     const prisma = getPrisma();
     const members = await prisma.membership.findMany({
       where: {
         AND: [
-          isFacultySearch
-            ? { organizationId: orgId }
-            : buildMembershipScopeWhere(scope),
+          searchScopeWhere,
           {
             status: "ACTIVE",
             ...(roleFilter

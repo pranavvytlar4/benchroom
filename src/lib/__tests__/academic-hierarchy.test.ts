@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getBatchOptions,
+  getDepartmentOptions,
   getInitialFormAcademicScope,
   getSectionOptions,
   getYearOptions,
@@ -161,5 +162,81 @@ describe("academic hierarchy helpers", () => {
         sectionId: "sec-cse-2b",
       })
     ).toBe(false);
+  });
+
+  it("supports cascading Department -> Batch -> Year -> Section choices and filters", () => {
+    const multiDeptSections: SectionHierarchyOption[] = [
+      ...SAMPLE_SECTIONS.map((s) => ({ ...s, departmentId: "dept-cse" })),
+      {
+        id: "sec-csm-1a",
+        name: "A",
+        label: "R25 → CSM → 2025-2029 → 1st Year → A",
+        yearId: "yr-csm-1",
+        yearNumber: 1,
+        yearLabel: "1st Year",
+        batchId: "batch-csm-2025",
+        batchName: "2025-2029",
+        departmentId: "dept-csm",
+        departmentCode: "CSM",
+        regulationName: "R25",
+      },
+    ];
+
+    expect(getDepartmentOptions(multiDeptSections)).toEqual([
+      { id: "dept-cse", code: "CSE", label: "CSE" },
+      { id: "dept-csm", code: "CSM", label: "CSM" },
+    ]);
+
+    expect(getBatchOptions(multiDeptSections, "dept-csm")).toEqual([
+      { id: "batch-csm-2025", name: "2025-2029", label: "2025-2029" },
+    ]);
+
+    const afterDeptForm = updateCascadingAcademicScope(
+      multiDeptSections,
+      {
+        departmentId: "dept-cse",
+        batchId: "batch-cse-2025",
+        yearId: "yr-cse-2",
+        sectionId: "sec-cse-2a",
+      },
+      "departmentId",
+      "dept-csm",
+      "form"
+    );
+    expect(afterDeptForm).toEqual({
+      departmentId: "dept-csm",
+      batchId: "",
+      yearId: "",
+      sectionId: "",
+    });
+
+    const afterSecFilter = updateCascadingAcademicScope(
+      multiDeptSections,
+      { departmentId: "", batchId: "", yearId: "", sectionId: "" },
+      "sectionId",
+      "sec-csm-1a",
+      "filter"
+    );
+    expect(afterSecFilter).toEqual({
+      departmentId: "dept-csm",
+      batchId: "batch-csm-2025",
+      yearId: "yr-csm-1",
+      sectionId: "sec-csm-1a",
+    });
+
+    expect(
+      matchesAcademicScopeFilter(
+        multiDeptSections,
+        { sectionId: "sec-csm-1a" },
+        { departmentId: "dept-cse", batchId: "", yearId: "", sectionId: "" }
+      )
+    ).toBe(false);
+    expect(
+      matchesAcademicScopeFilter(
+        multiDeptSections,
+        { sectionId: "sec-csm-1a" },
+        { departmentId: "dept-csm", batchId: "", yearId: "", sectionId: "" }
+      )
+    ).toBe(true);
   });
 });

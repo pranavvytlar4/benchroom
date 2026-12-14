@@ -184,6 +184,15 @@ export async function PATCH(
         "Students can only set content visibility to Section."
       );
     }
+    if (
+      memberCtx.authority.scopeType !== "ORG" &&
+      body.visibility === "ORGANIZATION"
+    ) {
+      throw new AppError(
+        403,
+        "Only organization-scoped admins can set visibility to Organization."
+      );
+    }
 
     if (body.approved !== undefined) {
       if (

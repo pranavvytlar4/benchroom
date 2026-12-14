@@ -106,12 +106,55 @@ export async function PATCH(
           "Student and CR memberships must be assigned to at least one Section."
         );
       }
+    } else if (body.scopeType && body.scopeType !== "ORG") {
+      if (body.scopeType === "DEPARTMENT") {
+        if (!body.scopeId?.trim()) {
+          throw new AppError(
+            400,
+            "Select a target Department when using Department scope."
+          );
+        }
+        const deptHierarchy = await resolveNodeHierarchy(
+          orgId,
+          "DEPARTMENT",
+          body.scopeId
+        );
+        if (!deptHierarchy.departmentId) {
+          throw new AppError(404, "Selected department not found.");
+        }
+        await requireScopedPermission(
+          user.id,
+          orgId,
+          "MANAGE_MEMBERS",
+          deptHierarchy
+        );
+      } else if (body.scopeId) {
+        const requestedHierarchy = await resolveNodeHierarchy(
+          orgId,
+          body.scopeType,
+          body.scopeId
+        );
+        await requireScopedPermission(
+          user.id,
+          orgId,
+          "MANAGE_MEMBERS",
+          requestedHierarchy
+        );
+      }
+    } else if (body.scopeType === "ORG") {
+      await requireScopedPermission(user.id, orgId, "MANAGE_MEMBERS", {
+        organizationId: orgId,
+      });
     }
 
     const nextScopeType = nextIsStudent ? "SECTION" : body.scopeType;
     const nextScopeId = nextIsStudent
       ? (nextSectionId ?? body.extraSectionIds?.[0] ?? null)
-      : body.scopeId;
+      : body.scopeType === "ORG"
+        ? orgId
+        : body.scopeId;
+    const clearSectionsForBroadScope =
+      !nextIsStudent && body.scopeType && body.scopeType !== "SECTION";
 
     const updated = await prisma.$transaction(async (tx) => {
       const row = await tx.membership.update({
@@ -120,12 +163,20 @@ export async function PATCH(
           ...(body.roleId ? { roleId: body.roleId } : {}),
           ...(nextScopeType ? { scopeType: nextScopeType } : {}),
           ...(nextScopeId !== undefined ? { scopeId: nextScopeId } : {}),
-          ...(body.sectionId !== undefined ? { sectionId: body.sectionId } : {}),
+          ...(clearSectionsForBroadScope
+            ? { sectionId: null }
+            : body.sectionId !== undefined
+              ? { sectionId: body.sectionId }
+              : {}),
           ...(body.status ? { status: body.status } : {}),
         },
       });
 
-      if (body.extraSectionIds !== undefined) {
+      if (clearSectionsForBroadScope) {
+        await tx.memberSection.deleteMany({
+          where: { membershipId: target.id },
+        });
+      } else if (body.extraSectionIds !== undefined) {
         await tx.memberSection.deleteMany({
           where: { membershipId: target.id },
         });

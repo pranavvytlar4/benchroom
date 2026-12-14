@@ -232,6 +232,7 @@ export async function ProjectDetailShell({
             }))}
             canEdit={canEdit}
             isFaculty={isStaff}
+            canPublishOrgWide={scope.scopeType === "ORG"}
             canReview={canReport}
             canReport={canReport}
             canChangeTeamLimit={canReport}

@@ -409,4 +409,101 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
       })
     ).toBe(true);
   });
+
+  it("restricts department-scoped faculty strictly to their assigned department across resources and memberships", () => {
+    const csmFaculty = scopeProfileFromActiveMembership({
+      scopeType: "DEPARTMENT",
+      scopeId: "dept-csm",
+      organization: { id: "org-1" },
+      role: { name: "Faculty" },
+      section: null,
+      memberSections: [],
+    });
+
+    expect(csmFaculty.scopeType).toBe("DEPARTMENT");
+    expect(csmFaculty.scopeId).toBe("dept-csm");
+
+    expect(
+      canAccessScopedResource(csmFaculty, {
+        organizationId: "org-1",
+        departmentId: "dept-csm",
+        sectionId: "sec-csm-a",
+      })
+    ).toBe(true);
+    expect(
+      canAccessScopedResource(csmFaculty, {
+        organizationId: "org-1",
+        departmentId: "dept-cse",
+        sectionId: "sec-cse-a",
+      })
+    ).toBe(false);
+    expect(
+      canAccessScopedResource(csmFaculty, {
+        organizationId: "org-1",
+        departmentId: null,
+        sectionId: null,
+      })
+    ).toBe(false);
+
+    expect(
+      canMemberAccessContentItem({
+        scope: csmFaculty,
+        target: { organizationId: "org-1", departmentId: "dept-cse", sectionId: "sec-cse-a" },
+        userId: "fac-1",
+        uploaderId: "fac-1",
+        isFacultyOrStaff: true,
+      })
+    ).toBe(false);
+
+    expect(
+      canMemberAccessProjectRecord({
+        scope: csmFaculty,
+        target: { organizationId: "org-1", departmentId: "dept-cse", sectionId: "sec-cse-a" },
+        isTeamMember: true,
+        isFacultyOrMentor: true,
+      })
+    ).toBe(false);
+
+    expect(buildMembershipScopeWhere(csmFaculty)).toEqual({
+      organizationId: "org-1",
+      OR: [
+        { scopeType: "DEPARTMENT", scopeId: "dept-csm" },
+        { section: { year: { batch: { departmentId: "dept-csm" } } } },
+        {
+          memberSections: {
+            some: {
+              section: { year: { batch: { departmentId: "dept-csm" } } },
+            },
+          },
+        },
+      ],
+    });
+
+    const tree = [
+      {
+        id: "reg-r25",
+        departments: [
+          {
+            id: "dept-csm",
+            batches: [{ id: "b-csm", years: [{ id: "y-1", sections: [{ id: "sec-csm-a" }] }] }],
+          },
+          {
+            id: "dept-cse",
+            batches: [{ id: "b-cse", years: [{ id: "y-2", sections: [{ id: "sec-cse-a" }] }] }],
+          },
+        ],
+      },
+    ];
+    expect(pruneStructureTreeForScope(tree, csmFaculty)).toEqual([
+      {
+        id: "reg-r25",
+        departments: [
+          {
+            id: "dept-csm",
+            batches: [{ id: "b-csm", years: [{ id: "y-1", sections: [{ id: "sec-csm-a" }] }] }],
+          },
+        ],
+      },
+    ]);
+  });
 });

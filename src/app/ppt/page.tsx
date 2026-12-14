@@ -45,14 +45,7 @@ async function PptView() {
           prisma.contentItem.findMany({
             where: {
               AND: [
-                isFaculty
-                  ? {
-                      OR: [
-                        buildHierarchicalResourceWhere(scope),
-                        { organizationId: orgId, uploaderId: user.id },
-                      ],
-                    }
-                  : buildHierarchicalResourceWhere(scope),
+                buildHierarchicalResourceWhere(scope),
                 { type: "PPT", archivedAt: null },
               ],
             },
@@ -224,6 +217,7 @@ async function PptView() {
             subjects={subjects}
             canSubmit={canSubmit}
             isFaculty={isFaculty}
+            canPublishOrgWide={scope.scopeType === "ORG"}
             defaultSectionId={activeMembership.section?.id}
             sectionStudents={sectionStudents}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}

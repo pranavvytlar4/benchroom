@@ -131,31 +131,24 @@ export function canAccessScopedResource(
 export function canMemberAccessContentItem(params: {
   scope: MemberScopeProfile;
   target: ScopedTargetHierarchy;
-  userId: string;
-  uploaderId: string;
-  isFacultyOrStaff: boolean;
+  userId?: string;
+  uploaderId?: string;
+  isFacultyOrStaff?: boolean;
 }): boolean {
-  if (canAccessScopedResource(params.scope, params.target)) {
-    return true;
-  }
-  return params.isFacultyOrStaff && params.uploaderId === params.userId;
+  return canAccessScopedResource(params.scope, params.target);
 }
 
 /**
  * Checks whether a member can access a specific Project.
- * Student/CR roles must strictly match their assigned section(s);
- * faculty/staff/mentors retain access if assigned to the project.
+ * All non-ORG members are strictly bound to their assigned department/batch/year/section scope.
  */
 export function canMemberAccessProjectRecord(params: {
   scope: MemberScopeProfile;
   target: ScopedTargetHierarchy;
-  isTeamMember: boolean;
-  isFacultyOrMentor: boolean;
+  isTeamMember?: boolean;
+  isFacultyOrMentor?: boolean;
 }): boolean {
-  if (canAccessScopedResource(params.scope, params.target)) {
-    return true;
-  }
-  return params.isFacultyOrMentor && params.isTeamMember;
+  return canAccessScopedResource(params.scope, params.target);
 }
 
 /**
@@ -297,11 +290,27 @@ export function buildMembershipScopeWhere(profile: MemberScopeProfile) {
         organizationId: profile.organizationId,
         ...(profile.scopeId
           ? {
-              section: {
-                year: {
-                  batch: { department: { regulationId: profile.scopeId } },
+              OR: [
+                { scopeType: "REGULATION" as const, scopeId: profile.scopeId },
+                {
+                  section: {
+                    year: {
+                      batch: { department: { regulationId: profile.scopeId } },
+                    },
+                  },
                 },
-              },
+                {
+                  memberSections: {
+                    some: {
+                      section: {
+                        year: {
+                          batch: { department: { regulationId: profile.scopeId } },
+                        },
+                      },
+                    },
+                  },
+                },
+              ],
             }
           : { id: { in: [] as string[] } }),
       };
@@ -309,21 +318,57 @@ export function buildMembershipScopeWhere(profile: MemberScopeProfile) {
       return {
         organizationId: profile.organizationId,
         ...(profile.scopeId
-          ? { section: { year: { batch: { departmentId: profile.scopeId } } } }
+          ? {
+              OR: [
+                { scopeType: "DEPARTMENT" as const, scopeId: profile.scopeId },
+                {
+                  section: { year: { batch: { departmentId: profile.scopeId } } },
+                },
+                {
+                  memberSections: {
+                    some: {
+                      section: {
+                        year: { batch: { departmentId: profile.scopeId } },
+                      },
+                    },
+                  },
+                },
+              ],
+            }
           : { id: { in: [] as string[] } }),
       };
     case "BATCH":
       return {
         organizationId: profile.organizationId,
         ...(profile.scopeId
-          ? { section: { year: { batchId: profile.scopeId } } }
+          ? {
+              OR: [
+                { scopeType: "BATCH" as const, scopeId: profile.scopeId },
+                { section: { year: { batchId: profile.scopeId } } },
+                {
+                  memberSections: {
+                    some: { section: { year: { batchId: profile.scopeId } } },
+                  },
+                },
+              ],
+            }
           : { id: { in: [] as string[] } }),
       };
     case "YEAR":
       return {
         organizationId: profile.organizationId,
         ...(profile.scopeId
-          ? { section: { yearId: profile.scopeId } }
+          ? {
+              OR: [
+                { scopeType: "YEAR" as const, scopeId: profile.scopeId },
+                { section: { yearId: profile.scopeId } },
+                {
+                  memberSections: {
+                    some: { section: { yearId: profile.scopeId } },
+                  },
+                },
+              ],
+            }
           : { id: { in: [] as string[] } }),
       };
     case "SECTION": {

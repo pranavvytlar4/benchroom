@@ -11,6 +11,7 @@ import { getPrisma } from "@/lib/prisma";
 import {
   getOrganizationSections,
   getOrgEmailInvitesWithStatus,
+  getScopedDepartments,
 } from "@/server/org-queries";
 
 async function MembersView({
@@ -28,7 +29,7 @@ async function MembersView({
         const scope = scopeProfileFromActiveMembership(activeMembership);
         const canInvite = permissions.includes("INVITE_MEMBERS");
 
-        const [members, roles, sections, inviteLinks, emailInvites] =
+        const [members, roles, sections, departments, inviteLinks, emailInvites] =
           await Promise.all([
             prisma.membership.findMany({
               where: buildMembershipScopeWhere(scope),
@@ -64,6 +65,7 @@ async function MembersView({
               select: { id: true, name: true, scopeType: true },
             }),
             getOrganizationSections(orgId, scope),
+            getScopedDepartments(orgId, scope),
             canInvite
               ? prisma.inviteLink.findMany({
                   where: { organizationId: orgId },
@@ -76,8 +78,35 @@ async function MembersView({
               : Promise.resolve([]),
           ]);
 
+        const sectionIds = new Set(sections.map((s) => s.id));
+        const deptMap = new Map(departments.map((d) => [d.id, d]));
+
+        const visibleInviteLinks =
+          scope.scopeType === "ORG"
+            ? inviteLinks
+            : inviteLinks.filter(
+                (l) =>
+                  (l.scopeType === "DEPARTMENT" &&
+                    Boolean(l.scopeId && deptMap.has(l.scopeId))) ||
+                  (l.scopeType === "SECTION" &&
+                    Boolean(l.scopeId && sectionIds.has(l.scopeId)))
+              );
+
+        const visibleEmailInvites =
+          scope.scopeType === "ORG"
+            ? emailInvites
+            : emailInvites.filter(
+                (inv) =>
+                  (inv.scopeType === "DEPARTMENT" &&
+                    Boolean(inv.scopeId && deptMap.has(inv.scopeId))) ||
+                  (inv.scopeType === "SECTION" &&
+                    Boolean(inv.scopeId && sectionIds.has(inv.scopeId)))
+              );
+
         const defaultTab =
-          tab === "links" || tab === "emails" ? tab : "members";
+          tab === "students" || tab === "links" || tab === "emails"
+            ? tab
+            : "members";
 
         return (
           <MembersManager
@@ -90,6 +119,21 @@ async function MembersView({
               email: m.user.email,
               roleId: m.role.id,
               roleName: m.role.name,
+              scopeType: m.scopeType,
+              scopeId: m.scopeId,
+              departmentId:
+                m.scopeType === "DEPARTMENT" && m.scopeId
+                  ? m.scopeId
+                  : (m.section?.year.batch.department.id ?? null),
+              batchId: m.section?.year.batchId ?? null,
+              yearId: m.section?.yearId ?? null,
+              sectionId: m.sectionId,
+              departmentLabel:
+                m.scopeType === "DEPARTMENT" && m.scopeId
+                  ? (deptMap.get(m.scopeId)?.label ?? m.scopeId)
+                  : m.section
+                    ? `${m.section.year.batch.department.regulation.name} → ${m.section.year.batch.department.code} — ${m.section.year.batch.department.name}`
+                    : null,
               rollNumber: m.rollNumber,
               employeeId: m.employeeId,
               status: m.status,
@@ -98,15 +142,22 @@ async function MembersView({
                 : null,
             }))}
             roles={roles}
+            departments={departments}
+            viewerScopeType={scope.scopeType}
             sections={sections.map((s) => ({
               id: s.id,
+              name: s.name,
               label: s.label,
+              yearId: s.yearId,
+              yearNumber: s.yearNumber,
+              yearLabel: s.yearLabel,
+              batchId: s.batchId,
+              batchName: s.batchName,
               departmentId: s.departmentId,
               departmentCode: s.departmentCode,
-              yearId: s.yearId,
-              regulationId: s.regulationId,
+              regulationName: s.regulationName,
             }))}
-            initialInviteLinks={inviteLinks.map((l) => ({
+            initialInviteLinks={visibleInviteLinks.map((l) => ({
               id: l.id,
               token: l.token,
               label: l.label,
@@ -117,7 +168,7 @@ async function MembersView({
               usedCount: l.usedCount,
               active: l.active,
             }))}
-            initialEmailInvites={emailInvites}
+            initialEmailInvites={visibleEmailInvites}
             canInvite={canInvite}
             canManageMembers={permissions.includes("MANAGE_MEMBERS")}
             isPlatformOwner={isPlatformOwnerEmail(user.email)}

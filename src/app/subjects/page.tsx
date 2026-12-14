@@ -8,7 +8,10 @@ import {
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { parseSemesterQueryParam } from "@/lib/semesters";
-import { getOrganizationSections } from "@/server/org-queries";
+import {
+  getOrganizationSections,
+  getScopedFacultyOptions,
+} from "@/server/org-queries";
 import { formatSemesterLabel } from "@/server/semesters";
 
 async function SubjectsView({
@@ -27,7 +30,8 @@ async function SubjectsView({
         const orgId = activeMembership.organization.id;
         const scope = scopeProfileFromActiveMembership(activeMembership);
 
-        const [subjects, sections, facultyMembers] = await Promise.all([
+        const sections = await getOrganizationSections(orgId, scope);
+        const [subjects, facultyMembers] = await Promise.all([
           prisma.subject.findMany({
             where: {
               AND: [buildSectionResourceWhere(scope), { archivedAt: null }],
@@ -62,27 +66,11 @@ async function SubjectsView({
               },
             },
           }),
-          getOrganizationSections(orgId, scope),
-          prisma.membership.findMany({
-            where: {
-              organizationId: orgId,
-              status: "ACTIVE",
-              role: {
-                name: {
-                  in: [
-                    "Owner",
-                    "Admin",
-                    "HOD",
-                    "Faculty",
-                    "Class Teacher / Coordinator",
-                  ],
-                },
-              },
-            },
-            include: {
-              user: { select: { id: true, name: true, username: true } },
-            },
-          }),
+          getScopedFacultyOptions(
+            orgId,
+            scope,
+            sections.map((s) => s.departmentId)
+          ),
         ]);
 
         const canCreate =
@@ -114,7 +102,7 @@ async function SubjectsView({
               label: s.label,
               yearNumber: s.yearNumber,
             }))}
-            facultyOptions={facultyMembers.map((m) => m.user)}
+            facultyOptions={facultyMembers}
             canCreateSubject={canCreate}
             defaultSectionId={
               sectionId && sections.some((s) => s.id === sectionId)

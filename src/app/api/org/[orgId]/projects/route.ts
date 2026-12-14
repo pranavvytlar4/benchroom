@@ -232,6 +232,15 @@ export async function POST(
         "Students can only set project visibility to Section or Team only."
       );
     }
+    if (
+      memberCtx.authority.scopeType !== "ORG" &&
+      body.visibility === "ORGANIZATION"
+    ) {
+      throw new AppError(
+        403,
+        "Only organization-scoped admins can set project visibility to Organization."
+      );
+    }
 
     const prisma = getPrisma();
     const [org, subject] = await Promise.all([

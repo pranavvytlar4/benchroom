@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
+import { DepartmentFacultyModal } from "@/components/department-faculty-modal";
 import { SectionStudentsModal } from "@/components/section-students-modal";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { getDefaultSemestersForYear } from "@/lib/semesters";
@@ -149,6 +150,10 @@ export function StructureBrowser({
     | null
   >(null);
   const [managingSection, setManagingSection] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
+  const [managingDepartment, setManagingDepartment] = useState<{
     id: string;
     label: string;
   } | null>(null);
@@ -708,9 +713,25 @@ export function StructureBrowser({
                       {dept.archivedAt && " (Archived)"}
                     </Link>
 
-                    {canManageStructure && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(canInviteMembers || canManageStructure) &&
+                        !dept.archivedAt && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setManagingDepartment({
+                                id: dept.id,
+                                label: `${reg.name} → ${dept.code} — ${dept.name}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-accent/35 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent transition hover:bg-accent/20"
+                          >
+                            <Users className="h-3 w-3" /> Faculty
+                          </button>
+                        )}
+                      {canManageStructure && (
+                        <>
+                          <button
                           type="button"
                           onClick={() => {
                             setError(null);
@@ -796,8 +817,9 @@ export function StructureBrowser({
                             <Archive className="h-3 w-3 text-amber-600" />
                           )}
                         </button>
-                      </div>
-                    )}
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   {/* Level 3: Batches */}
@@ -1375,6 +1397,15 @@ export function StructureBrowser({
             sectionId={managingSection.id}
             sectionLabel={managingSection.label}
             onClose={() => setManagingSection(null)}
+            onChanged={() => void refreshTree()}
+          />
+        )}
+        {managingDepartment && (
+          <DepartmentFacultyModal
+            organizationId={organizationId}
+            departmentId={managingDepartment.id}
+            departmentLabel={managingDepartment.label}
+            onClose={() => setManagingDepartment(null)}
             onChanged={() => void refreshTree()}
           />
         )}

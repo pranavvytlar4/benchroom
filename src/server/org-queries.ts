@@ -1,5 +1,7 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { isSectionRestrictedStudentRole } from "@/lib/rbac";
 import {
+  buildMembershipScopeWhere,
   buildSectionNodeWhere,
   pruneStructureTreeForScope,
   type MemberScopeProfile,
@@ -204,6 +206,8 @@ export async function getOrgEmailInvitesWithStatus(organizationId: string) {
     id: inv.id,
     email: inv.email,
     roleName: inv.role.name,
+    scopeType: inv.scopeType,
+    scopeId: inv.scopeId,
     effectiveStatus:
       inv.status === "PENDING" && inv.expiresAt.getTime() < now
         ? "EXPIRED"
@@ -353,4 +357,128 @@ export async function getScopedSectionStudents(
   }
 
   return roster;
+}
+
+/**
+ * Lists authorized Departments visible inside the caller's scope.
+ */
+export async function getScopedDepartments(
+  organizationId: string,
+  scope: MemberScopeProfile
+) {
+  const prisma = getPrisma();
+  const departments = await prisma.department.findMany({
+    where: {
+      archivedAt: null,
+      regulation: {
+        archivedAt: null,
+        organizationId,
+        ...(scope.scopeType === "REGULATION" && scope.scopeId
+          ? { id: scope.scopeId }
+          : {}),
+      },
+      ...(scope.scopeType === "DEPARTMENT" && scope.scopeId
+        ? { id: scope.scopeId }
+        : {}),
+      ...(scope.scopeType === "BATCH" && scope.scopeId
+        ? { batches: { some: { id: scope.scopeId, archivedAt: null } } }
+        : {}),
+      ...(scope.scopeType === "YEAR" && scope.scopeId
+        ? { batches: { some: { years: { some: { id: scope.scopeId, archivedAt: null } } } } }
+        : {}),
+      ...(scope.scopeType === "SECTION"
+        ? {
+            batches: {
+              some: {
+                years: {
+                  some: {
+                    sections: {
+                      some: buildSectionNodeWhere(scope),
+                    },
+                  },
+                },
+              },
+            },
+          }
+        : {}),
+    },
+    orderBy: [{ regulation: { name: "asc" } }, { code: "asc" }],
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      regulation: { select: { id: true, name: true } },
+    },
+  });
+
+  return departments.map((d) => ({
+    id: d.id,
+    code: d.code,
+    name: d.name,
+    regulationId: d.regulation.id,
+    regulationName: d.regulation.name,
+    label: `${d.regulation.name} → ${d.code} — ${d.name}`,
+  }));
+}
+
+/**
+ * Returns active Faculty / Coordinator / HOD / Admin mentors scoped to the viewer's department or org.
+ */
+export async function getScopedFacultyOptions(
+  organizationId: string,
+  scope: MemberScopeProfile,
+  departmentIds: ReadonlyArray<string> = []
+) {
+  const prisma = getPrisma();
+  let scopeWhere: Prisma.MembershipWhereInput = buildMembershipScopeWhere(scope);
+
+  if (scope.scopeType === "SECTION") {
+    const uniqueDepts = Array.from(new Set(departmentIds.filter(Boolean)));
+    if (uniqueDepts.length === 0) {
+      return [];
+    }
+    scopeWhere = {
+      organizationId,
+      OR: [
+        { scopeType: "DEPARTMENT", scopeId: { in: uniqueDepts } },
+        { section: { year: { batch: { departmentId: { in: uniqueDepts } } } } },
+        {
+          memberSections: {
+            some: {
+              section: { year: { batch: { departmentId: { in: uniqueDepts } } } },
+            },
+          },
+        },
+      ],
+    };
+  }
+
+  const rows = await prisma.membership.findMany({
+    where: {
+      AND: [
+        scopeWhere,
+        {
+          organizationId,
+          status: "ACTIVE",
+          role: {
+            name: {
+              in: [
+                "Owner",
+                "Admin",
+                "HOD",
+                "Faculty",
+                "Class Teacher / Coordinator",
+              ],
+            },
+          },
+        },
+      ],
+    },
+    orderBy: { user: { name: "asc" } },
+    select: {
+      user: { select: { id: true, name: true, username: true } },
+    },
+  });
+
+  return rows.map((r) => r.user);
 }

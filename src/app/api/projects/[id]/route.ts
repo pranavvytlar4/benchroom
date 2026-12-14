@@ -246,6 +246,15 @@ export async function PATCH(
         "Students can only set project visibility to Section or Team only."
       );
     }
+    if (
+      memberCtx.authority.scopeType !== "ORG" &&
+      body.visibility === "ORGANIZATION"
+    ) {
+      throw new AppError(
+        403,
+        "Only organization-scoped admins can set project visibility to Organization."
+      );
+    }
 
     if (body.maxTeamSize !== undefined && !isFacultyOrHod) {
       throw new AppError(

@@ -96,6 +96,7 @@ interface PptManagerProps {
   subjects: SubjectOption[];
   canSubmit: boolean;
   isFaculty: boolean;
+  canPublishOrgWide?: boolean;
   defaultSectionId?: string;
   sectionStudents?: SectionStudentRosterEntry[];
   allowPublicShareLinks: boolean;
@@ -109,6 +110,7 @@ export function PptManager({
   subjects,
   canSubmit,
   isFaculty,
+  canPublishOrgWide = false,
   defaultSectionId,
   sectionStudents = [],
   allowPublicShareLinks,
@@ -768,7 +770,9 @@ export function PptManager({
                   {isFaculty && (
                     <>
                       <option value="DEPARTMENT">Department</option>
-                      <option value="ORGANIZATION">Organization</option>
+                      {canPublishOrgWide && (
+                        <option value="ORGANIZATION">Organization</option>
+                      )}
                     </>
                   )}
                 </StudioSelect>
@@ -1325,7 +1329,9 @@ export function PptManager({
                     {isFaculty && (
                       <>
                         <option value="DEPARTMENT">Department</option>
-                        <option value="ORGANIZATION">Organization</option>
+                        {canPublishOrgWide && (
+                          <option value="ORGANIZATION">Organization</option>
+                        )}
                       </>
                     )}
                   </StudioSelect>

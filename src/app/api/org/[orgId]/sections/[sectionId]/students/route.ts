@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseBulkEmails } from "@/lib/email-parser";
 import { getPrisma } from "@/lib/prisma";
-import { hasScopedPermission, type ScopeHierarchy } from "@/lib/rbac";
+import {
+  hasScopedPermission,
+  isSectionRestrictedStudentRole,
+  type ScopeHierarchy,
+} from "@/lib/rbac";
 import { generateRandomToken } from "@/lib/tokens";
 import { isEmailAllowedForOrg } from "@/lib/validators";
 import { parseOrgSettings } from "@/server/active-context";
@@ -200,7 +204,7 @@ export async function GET(
         where: {
           organizationId: orgId,
           status: "ACTIVE",
-          role: { name: "Student" },
+          role: { name: { in: ["Student", "CR"] } },
           OR: [
             { sectionId },
             { memberSections: { some: { sectionId } } },
@@ -592,8 +596,11 @@ export async function DELETE(
       if (!target) {
         throw new AppError(404, "Student membership not found.");
       }
-      if (target.userId === sectionMeta.organizationOwnerId || target.role.name !== "Student") {
-        throw new AppError(400, "Only Student memberships can be removed here.");
+      if (
+        target.userId === sectionMeta.organizationOwnerId ||
+        !isSectionRestrictedStudentRole(target.role.name)
+      ) {
+        throw new AppError(400, "Only Student and CR memberships can be removed here.");
       }
 
       await prisma.$transaction(async (tx) => {

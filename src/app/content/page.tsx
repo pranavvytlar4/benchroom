@@ -98,6 +98,7 @@ async function ContentView() {
               (isFaculty || sections.length > 0)
             }
             isFaculty={isFaculty}
+            canPublishOrgWide={scope.scopeType === "ORG"}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}
             maxUploadMb={organizationSettings.maxUploadMb}
           />

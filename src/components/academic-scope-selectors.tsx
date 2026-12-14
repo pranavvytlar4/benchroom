@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { StudioSelect } from "@/components/ui/studio-select";
 import {
   getBatchOptions,
+  getDepartmentOptions,
   getSectionOptions,
   getYearOptions,
   updateCascadingAcademicScope,
@@ -16,6 +17,7 @@ interface AcademicScopeSelectorsProps {
   value: AcademicScopeSelection;
   onChange: (next: AcademicScopeSelection) => void;
   mode: "form" | "filter";
+  includeDepartment?: boolean;
   required?: boolean;
   disabled?: boolean;
 }
@@ -25,21 +27,43 @@ export function AcademicScopeSelectors({
   value,
   onChange,
   mode,
+  includeDepartment = false,
   required = false,
   disabled = false,
 }: AcademicScopeSelectorsProps) {
-  const batches = useMemo(() => getBatchOptions(sections), [sections]);
+  const departments = useMemo(
+    () => (includeDepartment ? getDepartmentOptions(sections) : []),
+    [includeDepartment, sections]
+  );
+  const effectiveDepartmentId = includeDepartment
+    ? (value.departmentId ?? "")
+    : undefined;
+  const batches = useMemo(
+    () => getBatchOptions(sections, effectiveDepartmentId || undefined),
+    [sections, effectiveDepartmentId]
+  );
   const years = useMemo(
-    () => getYearOptions(sections, value.batchId),
-    [sections, value.batchId]
+    () =>
+      getYearOptions(
+        sections,
+        value.batchId,
+        effectiveDepartmentId || undefined
+      ),
+    [sections, value.batchId, effectiveDepartmentId]
   );
   const filteredSections = useMemo(
-    () => getSectionOptions(sections, value.batchId, value.yearId),
-    [sections, value.batchId, value.yearId]
+    () =>
+      getSectionOptions(
+        sections,
+        value.batchId,
+        value.yearId,
+        effectiveDepartmentId || undefined
+      ),
+    [sections, value.batchId, value.yearId, effectiveDepartmentId]
   );
 
   function handleFieldChange(
-    field: "batchId" | "yearId" | "sectionId",
+    field: "departmentId" | "batchId" | "yearId" | "sectionId",
     nextValue: string
   ) {
     onChange(
@@ -50,6 +74,23 @@ export function AcademicScopeSelectors({
   if (mode === "filter") {
     return (
       <>
+        {includeDepartment && departments.length > 0 && (
+          <StudioSelect
+            aria-label="Filter by department"
+            value={effectiveDepartmentId ?? ""}
+            disabled={disabled}
+            onChange={(e) => handleFieldChange("departmentId", e.target.value)}
+            className="text-xs"
+          >
+            <option value="">All departments</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label}
+              </option>
+            ))}
+          </StudioSelect>
+        )}
+
         <StudioSelect
           aria-label="Filter by batch"
           value={value.batchId}
@@ -99,9 +140,41 @@ export function AcademicScopeSelectors({
   }
 
   const reqMark = required ? " *" : "";
+  const departmentSelected = !includeDepartment || Boolean(effectiveDepartmentId);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div
+      className={`grid gap-4 ${
+        includeDepartment ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"
+      }`}
+    >
+      {includeDepartment && (
+        <div>
+          <label className="block text-xs font-medium text-ink-muted">
+            Department{reqMark}
+          </label>
+          <StudioSelect
+            aria-label="Select department"
+            required={required}
+            disabled={disabled || departments.length === 0}
+            value={effectiveDepartmentId ?? ""}
+            onChange={(e) => handleFieldChange("departmentId", e.target.value)}
+            className="mt-1.5 w-full text-xs"
+          >
+            <option value="">
+              {departments.length === 0
+                ? "No departments created yet"
+                : "Select department"}
+            </option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label}
+              </option>
+            ))}
+          </StudioSelect>
+        </div>
+      )}
+
       <div>
         <label className="block text-xs font-medium text-ink-muted">
           Batch{reqMark}
@@ -109,13 +182,17 @@ export function AcademicScopeSelectors({
         <StudioSelect
           aria-label="Select batch"
           required={required}
-          disabled={disabled || batches.length === 0}
+          disabled={disabled || !departmentSelected || batches.length === 0}
           value={value.batchId}
           onChange={(e) => handleFieldChange("batchId", e.target.value)}
           className="mt-1.5 w-full text-xs"
         >
           <option value="">
-            {batches.length === 0 ? "No batches created yet" : "Select batch"}
+            {!departmentSelected
+              ? "Select department first"
+              : batches.length === 0
+                ? "No batches created yet"
+                : "Select batch"}
           </option>
           {batches.map((b) => (
             <option key={b.id} value={b.id}>
@@ -161,6 +238,7 @@ export function AcademicScopeSelectors({
           required={required}
           disabled={
             disabled ||
+            !departmentSelected ||
             !value.batchId ||
             !value.yearId ||
             filteredSections.length === 0

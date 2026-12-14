@@ -65,6 +65,7 @@ interface ContentDetailViewProps {
   };
   isOwner: boolean;
   isFaculty?: boolean;
+  canPublishOrgWide?: boolean;
   canEdit: boolean;
   canDownload: boolean;
   canReport: boolean;
@@ -79,6 +80,7 @@ export function ContentDetailView({
   item,
   isOwner,
   isFaculty = false,
+  canPublishOrgWide = false,
   canEdit,
   canDownload,
   canReport,
@@ -395,7 +397,9 @@ export function ContentDetailView({
                 {isFaculty && (
                   <>
                     <option value="DEPARTMENT">Department</option>
-                    <option value="ORGANIZATION">Organization</option>
+                    {canPublishOrgWide && (
+                      <option value="ORGANIZATION">Organization</option>
+                    )}
                   </>
                 )}
               </StudioSelect>

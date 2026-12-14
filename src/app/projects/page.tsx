@@ -20,6 +20,7 @@ import { getGithubZipDownloadUrl } from "@/lib/upload-rules";
 import { getPrisma } from "@/lib/prisma";
 import {
   getOrganizationSections,
+  getScopedFacultyOptions,
   getScopedSectionStudents,
 } from "@/server/org-queries";
 
@@ -34,7 +35,7 @@ async function ProjectsView() {
         const isFaculty = isFacultyOrStaffRole(roleName, permissions);
         const isLimitedStudent = !isFaculty;
 
-        const [projects, sections, subjects, mentors] = await Promise.all([
+        const [projects, sections, subjects] = await Promise.all([
           prisma.project.findMany({
             where: {
               AND: [
@@ -104,24 +105,20 @@ async function ProjectsView() {
             },
             select: { id: true, name: true, sectionId: true },
           }),
-          prisma.membership.findMany({
-            where: {
-              organizationId: orgId,
-              status: "ACTIVE",
-              role: {
-                name: {
-                  in: [
-                    "Faculty",
-                    "HOD",
-                    "Class Teacher / Coordinator",
-                    "Admin",
-                    "Owner",
-                  ],
-                },
-              },
-            },
-            include: { user: { select: { id: true, name: true } } },
-          }),
+        ]);
+
+        const [mentors, sectionStudents] = await Promise.all([
+          getScopedFacultyOptions(
+            orgId,
+            scope,
+            sections.map((s) => s.departmentId)
+          ),
+          isFaculty
+            ? getScopedSectionStudents(
+                orgId,
+                sections.map((s) => s.id)
+              )
+            : Promise.resolve([]),
         ]);
 
         const memberAuthority: MembershipAuthority = {
@@ -133,13 +130,6 @@ async function ProjectsView() {
           ),
           permissions,
         };
-
-        const sectionStudents = isFaculty
-          ? await getScopedSectionStudents(
-              orgId,
-              sections.map((s) => s.id)
-            )
-          : [];
         const canSubmit =
           (isFaculty || sections.length > 0) &&
           (permissions.includes("ADD_PROJECT") || isFaculty);
@@ -259,11 +249,12 @@ async function ProjectsView() {
               regulationName: s.regulationName,
             }))}
             subjects={subjects}
-            mentors={mentors.map((m) => m.user)}
+            mentors={mentors}
             defaultSectionId={activeMembership.section?.id}
             sectionStudents={sectionStudents}
             canSubmit={canSubmit}
             isFaculty={isFaculty}
+            canPublishOrgWide={scope.scopeType === "ORG"}
             allowPublicShareLinks={organizationSettings.allowPublicShareLinks}
             maxUploadMb={organizationSettings.maxUploadMb}
           />

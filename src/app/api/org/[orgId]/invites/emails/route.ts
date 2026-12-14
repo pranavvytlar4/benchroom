@@ -109,7 +109,7 @@ export async function POST(
     }
 
     const prisma = getPrisma();
-    const [org, role, sectionInfo] = await Promise.all([
+    const [org, role, sectionInfo, departmentInfo] = await Promise.all([
       prisma.organization.findUniqueOrThrow({
         where: { id: orgId },
         select: { name: true },
@@ -119,7 +119,20 @@ export async function POST(
       }),
       body.scopeType === "SECTION" && body.scopeId
         ? prisma.section.findFirst({
-            where: { id: body.scopeId },
+            where: {
+              id: body.scopeId,
+              archivedAt: null,
+              year: {
+                archivedAt: null,
+                batch: {
+                  archivedAt: null,
+                  department: {
+                    archivedAt: null,
+                    regulation: { archivedAt: null, organizationId: orgId },
+                  },
+                },
+              },
+            },
             select: {
               name: true,
               year: {
@@ -141,8 +154,27 @@ export async function POST(
             },
           })
         : Promise.resolve(null),
+      body.scopeType === "DEPARTMENT" && body.scopeId
+        ? prisma.department.findFirst({
+            where: {
+              id: body.scopeId,
+              archivedAt: null,
+              regulation: { archivedAt: null, organizationId: orgId },
+            },
+            select: {
+              code: true,
+              regulation: { select: { name: true } },
+            },
+          })
+        : Promise.resolve(null),
     ]);
     if (!role) throw new AppError(404, "Selected role not found.");
+    if (body.scopeType === "SECTION" && !sectionInfo) {
+      throw new AppError(404, "Target section not found in this organization.");
+    }
+    if (body.scopeType === "DEPARTMENT" && !departmentInfo) {
+      throw new AppError(404, "Target department not found in this organization.");
+    }
     if (
       isSectionRestrictedStudentRole(role.name) &&
       (body.scopeType !== "SECTION" || !body.scopeId?.trim() || !sectionInfo)
@@ -162,10 +194,12 @@ export async function POST(
       );
     }
 
-    const sectionSuffix = sectionInfo
+    const scopeSuffix = sectionInfo
       ? ` (${sectionInfo.year.batch.department.regulation.name} → ${sectionInfo.year.batch.department.code} → ${sectionInfo.year.batch.name} → ${sectionInfo.year.label} → ${sectionInfo.name})`
-      : "";
-    const emailOrgLabel = `${org.name}${sectionSuffix}`;
+      : departmentInfo
+        ? ` (${departmentInfo.regulation.name} → ${departmentInfo.code})`
+        : "";
+    const emailOrgLabel = `${org.name}${scopeSuffix}`;
 
     const baseUrl = getAppBaseUrl();
     const expiresAt = new Date(

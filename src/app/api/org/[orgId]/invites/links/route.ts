@@ -64,11 +64,23 @@ export async function POST(
     }
 
     const body = createInviteLinkSchema.parse(await request.json());
+    if (body.scopeType !== "ORG" && !body.scopeId?.trim()) {
+      throw new AppError(
+        400,
+        "Select a target Department or Section for this invite link."
+      );
+    }
     const hierarchy = await resolveNodeHierarchy(
       orgId,
       body.scopeType,
       body.scopeId ?? orgId
     );
+    if (body.scopeType === "DEPARTMENT" && !hierarchy.departmentId) {
+      throw new AppError(404, "Target department not found.");
+    }
+    if (body.scopeType === "SECTION" && !hierarchy.sectionId) {
+      throw new AppError(404, "Target section not found.");
+    }
     await requireScopedPermission(user.id, orgId, "INVITE_MEMBERS", hierarchy);
 
     const prisma = getPrisma();

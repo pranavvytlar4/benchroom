@@ -187,7 +187,8 @@ export async function POST(request: Request) {
     let validSectionId: string | null = null;
     let matchedInvite = pendingInvites.find(
       (inv) =>
-        inv.scopeType === "ORG" && !isSectionRestrictedStudentRole(inv.role.name)
+        !isSectionRestrictedStudentRole(inv.role.name) &&
+        inv.scopeType !== "SECTION"
     );
 
     if (data.sectionId) {
@@ -266,10 +267,13 @@ export async function POST(request: Request) {
 
     const assignedRole = matchedInvite.role;
     const isStudentRole = isSectionRestrictedStudentRole(assignedRole.name);
+    const preserveBroadInviteScope =
+      !isStudentRole && matchedInvite.scopeType !== "SECTION";
     const confirmedInviteId = matchedInvite.id;
-    const confirmedSectionId =
-      validSectionId ??
-      (matchedInvite.scopeType === "SECTION" ? matchedInvite.scopeId : null);
+    const confirmedSectionId = preserveBroadInviteScope
+      ? null
+      : (validSectionId ??
+        (matchedInvite.scopeType === "SECTION" ? matchedInvite.scopeId : null));
 
     if (isStudentRole && !confirmedSectionId) {
       return NextResponse.json(
@@ -281,10 +285,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const confirmedScopeType = isStudentRole || confirmedSectionId
+    const confirmedScopeType = isStudentRole
       ? "SECTION"
-      : matchedInvite.scopeType;
-    const confirmedScopeId = confirmedSectionId ?? matchedInvite.scopeId ?? org.id;
+      : preserveBroadInviteScope
+        ? matchedInvite.scopeType
+        : confirmedSectionId
+          ? "SECTION"
+          : matchedInvite.scopeType;
+    const confirmedScopeId = preserveBroadInviteScope
+      ? (matchedInvite.scopeId ?? org.id)
+      : (confirmedSectionId ?? matchedInvite.scopeId ?? org.id);
 
     const rollNumber = isStudentRole
       ? normalizeRollNumber(data.rollNumber)

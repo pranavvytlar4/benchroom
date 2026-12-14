@@ -105,6 +105,7 @@ interface ProjectDetailClientProps {
   initialReports: SubmissionReportItem[];
   canEdit: boolean;
   isFaculty?: boolean;
+  canPublishOrgWide?: boolean;
   canReview: boolean;
   canReport: boolean;
   canChangeTeamLimit: boolean;
@@ -123,6 +124,7 @@ export function ProjectDetailClient({
   initialReports,
   canEdit,
   isFaculty = false,
+  canPublishOrgWide = false,
   canReview,
   canReport,
   canChangeTeamLimit,
@@ -730,7 +732,9 @@ export function ProjectDetailClient({
                 {isFaculty && (
                   <>
                     <option value="DEPARTMENT">Department</option>
-                    <option value="ORGANIZATION">Organization</option>
+                    {canPublishOrgWide && (
+                      <option value="ORGANIZATION">Organization</option>
+                    )}
                   </>
                 )}
                 <option value="TEAM_ONLY">Team only</option>
