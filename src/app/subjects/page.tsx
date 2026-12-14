@@ -87,6 +87,9 @@ async function SubjectsView({
               name: s.name,
               code: s.code,
               description: s.description,
+              departmentId: s.section.year.batch.departmentId,
+              batchId: s.section.year.batchId,
+              yearId: s.section.yearId,
               sectionId: s.sectionId,
               semesterNumber: s.semesterNumber,
               semesterLabel:
@@ -99,8 +102,16 @@ async function SubjectsView({
             }))}
             sections={sections.map((s) => ({
               id: s.id,
+              name: s.name,
               label: s.label,
+              yearId: s.yearId,
               yearNumber: s.yearNumber,
+              yearLabel: s.yearLabel,
+              batchId: s.batchId,
+              batchName: s.batchName,
+              departmentId: s.departmentId,
+              departmentCode: s.departmentCode,
+              regulationName: s.regulationName,
             }))}
             facultyOptions={facultyMembers}
             canCreateSubject={canCreate}

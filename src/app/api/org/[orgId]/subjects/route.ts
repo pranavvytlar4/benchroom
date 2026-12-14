@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasScopedPermission } from "@/lib/rbac";
+import { hasScopedPermission, type ScopeHierarchy } from "@/lib/rbac";
 import {
   buildSectionResourceWhere,
   scopeProfileFromMemberCtx,
@@ -9,6 +9,7 @@ import { parseSemesterQueryParam } from "@/lib/semesters";
 import { semesterNumberSchema } from "@/lib/validators";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
+import { validateAssignedSubjectFaculty } from "@/server/org-queries";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
@@ -134,8 +135,10 @@ export async function POST(
         ).values()
       );
 
+      const targetHierarchies: ScopeHierarchy[] = [];
       for (const secId of uniqueSectionIds) {
         const hierarchy = await resolveNodeHierarchy(orgId, "SECTION", secId);
+        targetHierarchies.push(hierarchy);
         const canManage =
           hasScopedPermission(memberCtx.authority, "MANAGE_STRUCTURE", hierarchy) ||
           (hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy) &&
@@ -184,11 +187,14 @@ export async function POST(
         );
       }
 
-      const facultyIds = [
-        ...new Set(
-          batch.facultyUserIds.length > 0 ? batch.facultyUserIds : [user.id]
-        ),
-      ];
+      const facultyIds =
+        batch.facultyUserIds.length > 0
+          ? await validateAssignedSubjectFaculty(
+              orgId,
+              batch.facultyUserIds,
+              targetHierarchies
+            )
+          : [user.id];
 
       const semesterBySection = new Map<string, string | null>();
       for (const secId of uniqueSectionIds) {
@@ -278,11 +284,12 @@ export async function POST(
       );
     }
 
-    const facultyIds = [
-      ...new Set(
-        body.facultyUserIds.length > 0 ? body.facultyUserIds : [user.id]
-      ),
-    ];
+    const facultyIds =
+      body.facultyUserIds.length > 0
+        ? await validateAssignedSubjectFaculty(orgId, body.facultyUserIds, [
+            hierarchy,
+          ])
+        : [user.id];
 
     const semesterId = await resolveSectionSemesterId(
       prisma,

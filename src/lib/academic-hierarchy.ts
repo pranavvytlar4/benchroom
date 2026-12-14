@@ -370,3 +370,29 @@ export function matchesAcademicScopeFilter(
   }
   return true;
 }
+
+/**
+ * Filters faculty options to members eligible for all target department IDs
+ * (ORG-scoped admins/owners plus faculty/HODs belonging to those departments).
+ */
+export function getEligibleFacultyForDepartments<
+  T extends {
+    id: string;
+    scopeType?: string;
+    departmentIds?: ReadonlyArray<string>;
+  },
+>(faculty: ReadonlyArray<T>, targetDepartmentIds: ReadonlyArray<string>): T[] {
+  const uniqueDepts = Array.from(new Set(targetDepartmentIds.filter(Boolean)));
+  if (uniqueDepts.length === 0) {
+    return [...faculty];
+  }
+  return faculty.filter((f) => {
+    if (f.scopeType === "ORG") {
+      return true;
+    }
+    if (!f.departmentIds) {
+      return true;
+    }
+    return uniqueDepts.every((deptId) => f.departmentIds!.includes(deptId));
+  });
+}

@@ -1,5 +1,11 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { isSectionRestrictedStudentRole } from "@/lib/rbac";
+import {
+  isFacultyOrStaffRole,
+  isSectionRestrictedStudentRole,
+  resolveEffectiveMemberScope,
+  scopeCoversTarget,
+  type ScopeHierarchy,
+} from "@/lib/rbac";
 import {
   buildMembershipScopeWhere,
   buildSectionNodeWhere,
@@ -9,6 +15,7 @@ import {
 import { getDefaultSemesterPair } from "@/lib/semesters";
 import type { SectionStudentRosterEntry } from "@/lib/submission-roster";
 import { getPrisma } from "@/lib/prisma";
+import { AppError } from "@/server/errors";
 
 export async function getOrganizationSections(
   organizationId: string,
@@ -476,9 +483,127 @@ export async function getScopedFacultyOptions(
     },
     orderBy: { user: { name: "asc" } },
     select: {
+      scopeType: true,
+      scopeId: true,
+      section: {
+        select: {
+          year: { select: { batch: { select: { departmentId: true } } } },
+        },
+      },
+      memberSections: {
+        select: {
+          section: {
+            select: {
+              year: { select: { batch: { select: { departmentId: true } } } },
+            },
+          },
+        },
+      },
       user: { select: { id: true, name: true, username: true } },
     },
   });
 
-  return rows.map((r) => r.user);
+  return rows.map((r) => {
+    const deptIds = new Set<string>();
+    if (r.scopeType === "DEPARTMENT" && r.scopeId) {
+      deptIds.add(r.scopeId);
+    }
+    if (r.section?.year.batch.departmentId) {
+      deptIds.add(r.section.year.batch.departmentId);
+    }
+    for (const ms of r.memberSections) {
+      if (ms.section?.year.batch.departmentId) {
+        deptIds.add(ms.section.year.batch.departmentId);
+      }
+    }
+    return {
+      id: r.user.id,
+      name: r.user.name,
+      username: r.user.username,
+      scopeType: r.scopeType,
+      scopeId: r.scopeId,
+      departmentIds: Array.from(deptIds),
+    };
+  });
+}
+
+/**
+ * Validates that every assigned subject faculty member is an active staff member
+ * in the organization whose scope covers the target section hierarchy(ies).
+ */
+export async function validateAssignedSubjectFaculty(
+  organizationId: string,
+  facultyUserIds: ReadonlyArray<string>,
+  targetHierarchies: ReadonlyArray<ScopeHierarchy>
+): Promise<string[]> {
+  const uniqueIds = Array.from(new Set(facultyUserIds.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return [];
+  }
+
+  const prisma = getPrisma();
+  const memberships = await prisma.membership.findMany({
+    where: {
+      organizationId,
+      status: "ACTIVE",
+      userId: { in: uniqueIds },
+    },
+    select: {
+      userId: true,
+      scopeType: true,
+      scopeId: true,
+      sectionId: true,
+      user: { select: { name: true, email: true } },
+      role: {
+        select: {
+          name: true,
+          permissions: { select: { permissionKey: true } },
+        },
+      },
+      memberSections: { select: { sectionId: true } },
+    },
+  });
+
+  const byUserId = new Map(memberships.map((m) => [m.userId, m]));
+  for (const userId of uniqueIds) {
+    const m = byUserId.get(userId);
+    if (!m) {
+      throw new AppError(
+        400,
+        "One or more selected faculty members do not belong to this organization."
+      );
+    }
+    const permKeys = m.role.permissions.map((p) => p.permissionKey);
+    if (!isFacultyOrStaffRole(m.role.name, permKeys)) {
+      throw new AppError(
+        400,
+        `${m.user.name} does not hold a faculty or staff role.`
+      );
+    }
+    const effective = resolveEffectiveMemberScope({
+      email: m.user.email,
+      roleName: m.role.name,
+      scopeType: m.scopeType,
+      scopeId: m.scopeId,
+      sectionId: m.sectionId,
+      organizationId,
+    });
+    const authority = {
+      organizationId,
+      scopeType: effective.scopeType,
+      scopeId: effective.scopeId,
+      extraSectionIds: m.memberSections.map((ms) => ms.sectionId),
+      permissions: permKeys,
+    };
+    for (const target of targetHierarchies) {
+      if (!scopeCoversTarget(authority, target)) {
+        throw new AppError(
+          403,
+          `${m.user.name} is scoped outside the selected department or section.`
+        );
+      }
+    }
+  }
+
+  return uniqueIds;
 }

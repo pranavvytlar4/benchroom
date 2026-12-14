@@ -1,10 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, BookMarked, Copy, Plus } from "lucide-react";
+import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { StudioSelect } from "@/components/ui/studio-select";
+import {
+  getDepartmentOptions,
+  getEligibleFacultyForDepartments,
+  matchesAcademicScopeFilter,
+  type AcademicScopeSelection,
+  type SectionHierarchyOption,
+} from "@/lib/academic-hierarchy";
 import { parseMultipleSubjects } from "@/lib/batch-input";
 import {
   formatSemesterLabel,
@@ -17,6 +25,9 @@ export interface SubjectListItem {
   name: string;
   code: string | null;
   description: string | null;
+  departmentId?: string;
+  batchId?: string;
+  yearId?: string;
   sectionId: string;
   semesterNumber: number;
   semesterLabel: string;
@@ -25,22 +36,19 @@ export interface SubjectListItem {
   counts: { contentItems: number; schedules: number; projects: number };
 }
 
-interface SectionOption {
-  id: string;
-  label: string;
-  yearNumber?: number;
-}
-
 interface FacultyOption {
   id: string;
   name: string;
   username: string | null;
+  scopeType?: string;
+  scopeId?: string | null;
+  departmentIds?: string[];
 }
 
 interface SubjectsManagerProps {
   organizationId: string;
   initialSubjects: SubjectListItem[];
-  sections: SectionOption[];
+  sections: SectionHierarchyOption[];
   facultyOptions: FacultyOption[];
   canCreateSubject: boolean;
   defaultSectionId?: string;
@@ -57,19 +65,48 @@ export function SubjectsManager({
   defaultSemester = "",
 }: SubjectsManagerProps) {
   const router = useRouter();
-  const initialSectionId = defaultSectionId || sections[0]?.id || "";
-  const initialSectionYear =
-    sections.find((s) => s.id === initialSectionId)?.yearNumber ?? 1;
+  const deptOptions = getDepartmentOptions(sections);
+  const defaultSection = defaultSectionId
+    ? sections.find((s) => s.id === defaultSectionId)
+    : sections[0];
+  const initialSectionYear = defaultSection?.yearNumber ?? 1;
   const [defaultYearSem] = getDefaultSemesterPair(initialSectionYear);
 
   const [subjects, setSubjects] = useState(initialSubjects);
-  const [filterSection, setFilterSection] = useState(defaultSectionId ?? "");
+  const [filterScope, setFilterScope] = useState<AcademicScopeSelection>(() => {
+    const matched = defaultSectionId
+      ? sections.find((s) => s.id === defaultSectionId)
+      : undefined;
+    return {
+      departmentId: matched?.departmentId ?? "",
+      batchId: matched?.batchId ?? "",
+      yearId: matched?.yearId ?? "",
+      sectionId: matched?.id ?? "",
+    };
+  });
   const [filterSemester, setFilterSemester] = useState(defaultSemester);
-  const [sectionId, setSectionId] = useState(initialSectionId);
+
+  const [formScope, setFormScope] = useState<AcademicScopeSelection>({
+    departmentId:
+      defaultSection?.departmentId ??
+      (deptOptions.length === 1 ? deptOptions[0].id : ""),
+    batchId: defaultSection?.batchId ?? "",
+    yearId: defaultSection?.yearId ?? "",
+    sectionId: defaultSection?.id ?? "",
+  });
+
   const [multiMode, setMultiMode] = useState(false);
+  const [multiFilterScope, setMultiFilterScope] =
+    useState<AcademicScopeSelection>({
+      departmentId: deptOptions.length === 1 ? deptOptions[0].id : "",
+      batchId: "",
+      yearId: "",
+      sectionId: "",
+    });
   const [selectedSectionIds, setSelectedSectionIds] = useState<string[]>(
-    initialSectionId ? [initialSectionId] : []
+    defaultSection?.id ? [defaultSection.id] : []
   );
+
   const [bulkSubjectsRaw, setBulkSubjectsRaw] = useState("");
   const [semesterNumber, setSemesterNumber] = useState(
     defaultSemester || String(defaultYearSem)
@@ -79,16 +116,107 @@ export function SubjectsManager({
   const [description, setDescription] = useState("");
   const [maxTeamSize, setMaxTeamSize] = useState("");
   const [selectedFaculty, setSelectedFaculty] = useState<string[]>([]);
+
   const [copySourceId, setCopySourceId] = useState<string | null>(null);
+  const [copyFilterScope, setCopyFilterScope] =
+    useState<AcademicScopeSelection>({
+      departmentId: "",
+      batchId: "",
+      yearId: "",
+      sectionId: "",
+    });
   const [copyTargets, setCopyTargets] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const visibleSubjects = subjects.filter((s) => {
-    if (filterSection && s.sectionId !== filterSection) return false;
-    if (filterSemester && String(s.semesterNumber) !== filterSemester) return false;
-    return true;
-  });
+  const visibleSubjects = useMemo(
+    () =>
+      subjects.filter((s) => {
+        if (!matchesAcademicScopeFilter(sections, s, filterScope)) {
+          return false;
+        }
+        if (filterSemester && String(s.semesterNumber) !== filterSemester) {
+          return false;
+        }
+        return true;
+      }),
+    [subjects, sections, filterScope, filterSemester]
+  );
+
+  const multiVisibleSections = useMemo(
+    () =>
+      sections.filter((sec) =>
+        matchesAcademicScopeFilter(
+          sections,
+          {
+            departmentId: sec.departmentId,
+            batchId: sec.batchId,
+            yearId: sec.yearId,
+            sectionId: sec.id,
+          },
+          multiFilterScope
+        )
+      ),
+    [sections, multiFilterScope]
+  );
+
+  const copySourceSubject = useMemo(
+    () =>
+      copySourceId
+        ? subjects.find((s) => s.id === copySourceId) ?? null
+        : null,
+    [copySourceId, subjects]
+  );
+
+  const copyVisibleSections = useMemo(
+    () =>
+      sections.filter(
+        (sec) =>
+          sec.id !== copySourceSubject?.sectionId &&
+          matchesAcademicScopeFilter(
+            sections,
+            {
+              departmentId: sec.departmentId,
+              batchId: sec.batchId,
+              yearId: sec.yearId,
+              sectionId: sec.id,
+            },
+            copyFilterScope
+          )
+      ),
+    [sections, copySourceSubject, copyFilterScope]
+  );
+
+  const targetDepartmentIds = useMemo(() => {
+    if (multiMode) {
+      const deptIds = new Set<string>();
+      for (const secId of selectedSectionIds) {
+        const sec = sections.find((s) => s.id === secId);
+        if (sec?.departmentId) deptIds.add(sec.departmentId);
+      }
+      if (deptIds.size === 0 && multiFilterScope.departmentId) {
+        deptIds.add(multiFilterScope.departmentId);
+      }
+      return Array.from(deptIds);
+    }
+    return formScope.departmentId ? [formScope.departmentId] : [];
+  }, [
+    multiMode,
+    selectedSectionIds,
+    sections,
+    multiFilterScope.departmentId,
+    formScope.departmentId,
+  ]);
+
+  const scopedFacultyOptions = useMemo(
+    () => getEligibleFacultyForDepartments(facultyOptions, targetDepartmentIds),
+    [facultyOptions, targetDepartmentIds]
+  );
+
+  const visibleSelectedFaculty = useMemo(() => {
+    const allowed = new Set(scopedFacultyOptions.map((f) => f.id));
+    return selectedFaculty.filter((id) => allowed.has(id));
+  }, [scopedFacultyOptions, selectedFaculty]);
 
   async function refresh() {
     const res = await fetch(`/api/org/${organizationId}/subjects`);
@@ -106,11 +234,17 @@ export function SubjectsManager({
             semester?: { label: string } | null;
             section: {
               name: string;
+              yearId: string;
               year: {
+                id: string;
                 label: string;
+                batchId: string;
                 batch: {
+                  id: string;
                   name: string;
+                  departmentId: string;
                   department: {
+                    id: string;
                     code: string;
                     regulation: { name: string };
                   };
@@ -124,6 +258,9 @@ export function SubjectsManager({
             name: s.name,
             code: s.code,
             description: s.description,
+            departmentId: s.section.year.batch.department.id,
+            batchId: s.section.year.batch.id,
+            yearId: s.section.year.id,
             sectionId: s.sectionId,
             semesterNumber: s.semesterNumber ?? 1,
             semesterLabel:
@@ -145,18 +282,9 @@ export function SubjectsManager({
     setError(null);
     setMessage(null);
 
-    if (multiMode || selectedSectionIds.length > 1) {
-      const targetSecIds =
-        multiMode && selectedSectionIds.length > 0
-          ? selectedSectionIds
-          : sectionId
-            ? [sectionId]
-            : [];
-      const parsedSubjects = multiMode
-        ? parseMultipleSubjects(bulkSubjectsRaw)
-        : name.trim()
-          ? [{ name: name.trim(), code: code.trim() }]
-          : [];
+    if (multiMode) {
+      const targetSecIds = selectedSectionIds;
+      const parsedSubjects = parseMultipleSubjects(bulkSubjectsRaw);
 
       if (targetSecIds.length === 0) {
         setError("Select at least one target section.");
@@ -176,7 +304,7 @@ export function SubjectsManager({
           subjects: parsedSubjects,
           description,
           maxTeamSize: maxTeamSize ? Number(maxTeamSize) : null,
-          facultyUserIds: selectedFaculty,
+          facultyUserIds: visibleSelectedFaculty,
         }),
       });
       const json = await res.json();
@@ -199,17 +327,29 @@ export function SubjectsManager({
       return;
     }
 
+    if (
+      !formScope.departmentId ||
+      !formScope.batchId ||
+      !formScope.yearId ||
+      !formScope.sectionId
+    ) {
+      setError(
+        "Please select Department, Batch, Year, and Section before creating a subject."
+      );
+      return;
+    }
+
     const res = await fetch(`/api/org/${organizationId}/subjects`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        sectionId,
+        sectionId: formScope.sectionId,
         semesterNumber: Number(semesterNumber),
         name,
         code,
         description,
         maxTeamSize: maxTeamSize ? Number(maxTeamSize) : null,
-        facultyUserIds: selectedFaculty,
+        facultyUserIds: visibleSelectedFaculty,
       }),
     });
     const json = await res.json();
@@ -261,19 +401,30 @@ export function SubjectsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Subjects & Faculty Assignment
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Subjects are organized per section and semester (2 per year, Semester 1–8)
-            with independent copies and co-teaching faculty links.
-          </p>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Subjects &amp; Faculty Assignment
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Add subjects per Department, Batch, Year, Section &amp; Semester
+              with section-level customization and scoped faculty assignments.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <AcademicScopeSelectors
+            mode="filter"
+            includeDepartment
+            sections={sections}
+            value={filterScope}
+            onChange={setFilterScope}
+          />
+
           <StudioSelect
+            aria-label="Filter by semester"
             value={filterSemester}
             onChange={(e) => setFilterSemester(e.target.value)}
             className="text-xs font-medium"
@@ -282,19 +433,6 @@ export function SubjectsManager({
             {SEMESTER_OPTIONS.map((sem) => (
               <option key={sem.value} value={sem.value}>
                 {sem.label}
-              </option>
-            ))}
-          </StudioSelect>
-
-          <StudioSelect
-            value={filterSection}
-            onChange={(e) => setFilterSection(e.target.value)}
-            className="text-xs font-medium"
-          >
-            <option value="">All sections</option>
-            {sections.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
               </option>
             ))}
           </StudioSelect>
@@ -320,12 +458,14 @@ export function SubjectsManager({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold">
-                {multiMode ? "Add Multiple Subjects & Sections" : "Add Subject to Section"}
+                {multiMode
+                  ? "Add Subjects Across Sections, Years, Batches & Departments"
+                  : "Add Subject to Section"}
               </h2>
               <p className="text-xs text-slate-500">
                 {multiMode
-                  ? "Select multiple sections and enter one subject per line or comma-separated."
-                  : "Create a subject or switch to Multiple Mode to add across several sections at once."}
+                  ? "Filter by Department, Batch, or Year, check one or more sections across any cohort, and enter one subject per line or comma-separated."
+                  : "Select Department, Batch, Year, and Section to add a subject for that exact class."}
               </p>
             </div>
             <div className="inline-flex rounded-xl border border-line bg-bg-subtle p-1 text-xs">
@@ -344,8 +484,8 @@ export function SubjectsManager({
                 type="button"
                 onClick={() => {
                   setMultiMode(true);
-                  if (selectedSectionIds.length === 0 && sectionId) {
-                    setSelectedSectionIds([sectionId]);
+                  if (selectedSectionIds.length === 0 && formScope.sectionId) {
+                    setSelectedSectionIds([formScope.sectionId]);
                   }
                 }}
                 className={`rounded-lg px-3 py-1 font-semibold transition ${
@@ -360,100 +500,140 @@ export function SubjectsManager({
           </div>
 
           {!multiMode ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium">Section *</label>
-                <StudioSelect
-                  required
-                  value={sectionId}
-                  onChange={(e) => {
-                    const nextSecId = e.target.value;
-                    setSectionId(nextSecId);
-                    setSelectedSectionIds(nextSecId ? [nextSecId] : []);
-                    const sec = sections.find((s) => s.id === nextSecId);
-                    if (sec?.yearNumber) {
-                      const [first] = getDefaultSemesterPair(sec.yearNumber);
-                      setSemesterNumber(String(first));
-                    }
-                  }}
-                  className="mt-1 w-full"
-                >
-                  {sections.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </StudioSelect>
-              </div>
-              <div>
-                <label className="block text-xs font-medium">Semester *</label>
-                <StudioSelect
-                  required
-                  value={semesterNumber}
-                  onChange={(e) => setSemesterNumber(e.target.value)}
-                  className="mt-1 w-full"
-                >
-                  {SEMESTER_OPTIONS.map((sem) => (
-                    <option key={sem.value} value={sem.value}>
-                      {sem.label}
-                    </option>
-                  ))}
-                </StudioSelect>
-              </div>
-              <div>
-                <label className="block text-xs font-medium">
-                  Subject Name *
-                </label>
-                <input
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Data Structures"
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium">
-                  Subject Code (Optional)
-                </label>
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="CS201"
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase dark:border-slate-700 dark:bg-slate-950"
-                />
+            <div className="space-y-4">
+              <AcademicScopeSelectors
+                mode="form"
+                includeDepartment
+                required
+                sections={sections}
+                value={formScope}
+                onChange={(next) => {
+                  setFormScope(next);
+                  const matchedYear = next.sectionId
+                    ? sections.find((s) => s.id === next.sectionId)?.yearNumber
+                    : next.yearId
+                      ? sections.find((s) => s.yearId === next.yearId)?.yearNumber
+                      : undefined;
+                  if (matchedYear) {
+                    const [first] = getDefaultSemesterPair(matchedYear);
+                    setSemesterNumber(String(first));
+                  }
+                }}
+              />
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-medium">Semester *</label>
+                  <StudioSelect
+                    required
+                    value={semesterNumber}
+                    onChange={(e) => setSemesterNumber(e.target.value)}
+                    className="mt-1 w-full"
+                  >
+                    {SEMESTER_OPTIONS.map((sem) => (
+                      <option key={sem.value} value={sem.value}>
+                        {sem.label}
+                      </option>
+                    ))}
+                  </StudioSelect>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium">
+                    Subject Name *
+                  </label>
+                  <input
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Data Structures"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium">
+                    Subject Code (Optional)
+                  </label>
+                  <input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="CS201"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </div>
               </div>
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="block text-xs font-medium">
-                      Target Sections * ({selectedSectionIds.length} selected)
-                    </label>
-                    <div className="flex gap-1.5 text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedSectionIds(sections.map((s) => s.id))
-                        }
-                        className="font-semibold text-accent hover:underline"
-                      >
-                        Select all
-                      </button>
-                      <span className="text-ink-muted">·</span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSectionIds([])}
-                        className="text-ink-muted hover:text-ink"
-                      >
-                        Clear
-                      </button>
-                    </div>
+              <div className="space-y-2 rounded-xl border border-line bg-bg-subtle/40 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-ink">
+                    Filter Target Sections by Department / Batch / Year (
+                    {selectedSectionIds.length} selected)
+                  </span>
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedSectionIds((prev) =>
+                          Array.from(
+                            new Set([
+                              ...prev,
+                              ...multiVisibleSections.map((s) => s.id),
+                            ])
+                          )
+                        )
+                      }
+                      className="font-semibold text-accent hover:underline"
+                    >
+                      Select visible ({multiVisibleSections.length})
+                    </button>
+                    <span className="text-ink-muted">·</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const visibleSet = new Set(
+                          multiVisibleSections.map((s) => s.id)
+                        );
+                        setSelectedSectionIds((prev) =>
+                          prev.filter((id) => !visibleSet.has(id))
+                        );
+                      }}
+                      className="text-ink-muted hover:text-ink"
+                    >
+                      Clear visible
+                    </button>
+                    {selectedSectionIds.length > 0 && (
+                      <>
+                        <span className="text-ink-muted">·</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSectionIds([])}
+                          className="text-ink-muted hover:text-ink"
+                        >
+                          Clear all
+                        </button>
+                      </>
+                    )}
                   </div>
-                  <div className="mt-1.5 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-line bg-bg-subtle/60 p-2.5">
-                    {sections.map((s) => {
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <AcademicScopeSelectors
+                    mode="filter"
+                    includeDepartment
+                    sections={sections}
+                    value={multiFilterScope}
+                    onChange={setMultiFilterScope}
+                  />
+                </div>
+
+                <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-line bg-bg-elev/70 p-2">
+                  {multiVisibleSections.length === 0 ? (
+                    <span className="text-xs text-ink-muted">
+                      No sections match the active Department / Batch / Year filter.
+                    </span>
+                  ) : (
+                    multiVisibleSections.map((s) => {
                       const checked = selectedSectionIds.includes(s.id);
                       return (
                         <button
@@ -475,9 +655,12 @@ export function SubjectsManager({
                           {s.label}
                         </button>
                       );
-                    })}
-                  </div>
+                    })
+                  )}
                 </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <label className="block text-xs font-medium">Semester *</label>
                   <StudioSelect
@@ -493,20 +676,21 @@ export function SubjectsManager({
                     ))}
                   </StudioSelect>
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium">
-                  Subjects * (one per line or comma-separated; optional codes like CS201: Data Structures)
-                </label>
-                <textarea
-                  required
-                  rows={4}
-                  value={bulkSubjectsRaw}
-                  onChange={(e) => setBulkSubjectsRaw(e.target.value)}
-                  placeholder={"CS201: Data Structures\nCS202: Database Management Systems\nOperating Systems, Computer Networks"}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
-                />
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium">
+                    Subjects * (one per line or comma-separated; optional codes like CS201: Data Structures)
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={bulkSubjectsRaw}
+                    onChange={(e) => setBulkSubjectsRaw(e.target.value)}
+                    placeholder={
+                      "CS201: Data Structures\nCS202: Database Management Systems\nOperating Systems, Computer Networks"
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -537,14 +721,14 @@ export function SubjectsManager({
             </div>
           </div>
 
-          {facultyOptions.length > 0 && (
+          {scopedFacultyOptions.length > 0 && (
             <div>
               <label className="block text-xs font-medium">
                 Assign Faculty (defaults to you)
               </label>
               <div className="mt-1.5 flex flex-wrap gap-2">
-                {facultyOptions.map((f) => {
-                  const selected = selectedFaculty.includes(f.id);
+                {scopedFacultyOptions.map((f) => {
+                  const selected = visibleSelectedFaculty.includes(f.id);
                   return (
                     <button
                       key={f.id}
@@ -572,7 +756,8 @@ export function SubjectsManager({
 
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+            disabled={sections.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />{" "}
             {multiMode
@@ -582,113 +767,145 @@ export function SubjectsManager({
         </form>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {visibleSubjects.map((sub) => (
-          <div
-            key={sub.id}
-            className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <BookMarked className="h-4 w-4 text-indigo-600" />
-                  <Link
-                    href={`/subjects/${sub.id}`}
-                    className="text-base font-bold hover:text-indigo-600"
-                  >
-                    {sub.name}
-                  </Link>
-                  <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                    {sub.semesterLabel}
-                  </span>
-                  {sub.code && (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-slate-800">
-                      {sub.code}
+      {visibleSubjects.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-line bg-bg-elev/60 p-8 text-center text-sm text-ink-muted">
+          No subjects match the current Department, Batch, Year, Section, or
+          Semester filter.
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {visibleSubjects.map((sub) => (
+            <div
+              key={sub.id}
+              className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <BookMarked className="h-4 w-4 text-indigo-600" />
+                    <Link
+                      href={`/subjects/${sub.id}`}
+                      className="text-base font-bold hover:text-indigo-600"
+                    >
+                      {sub.name}
+                    </Link>
+                    <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                      {sub.semesterLabel}
                     </span>
-                  )}
+                    {sub.code && (
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-slate-800">
+                        {sub.code}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {sub.sectionLabel}
+                  </p>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  {sub.sectionLabel}
-                </p>
+
+                {canCreateSubject && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const srcSec = sections.find(
+                          (sec) => sec.id === sub.sectionId
+                        );
+                        setCopySourceId(sub.id);
+                        setCopyFilterScope({
+                          departmentId: srcSec?.departmentId ?? "",
+                          batchId: "",
+                          yearId: "",
+                          sectionId: "",
+                        });
+                        setCopyTargets([]);
+                      }}
+                      title="Copy to other sections"
+                      className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleArchive(sub.id)}
+                      title="Archive subject"
+                      className="rounded-lg border border-slate-200 p-1.5 text-amber-600 hover:bg-amber-50 dark:border-slate-700"
+                    >
+                      <Archive className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {canCreateSubject && (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCopySourceId(sub.id);
-                      setCopyTargets([]);
-                    }}
-                    title="Copy to other sections"
-                    className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleArchive(sub.id)}
-                    title="Archive subject"
-                    className="rounded-lg border border-slate-200 p-1.5 text-amber-600 hover:bg-amber-50 dark:border-slate-700"
-                  >
-                    <Archive className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+              {sub.description && (
+                <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                  {sub.description}
+                </p>
               )}
-            </div>
 
-            {sub.description && (
-              <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-                {sub.description}
-              </p>
-            )}
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-              <span className="text-slate-500">
-                Faculty:{" "}
-                {sub.faculty.map((f) => f.name).join(", ") || "Unassigned"}
-              </span>
-              <Link
-                href={`/subjects/${sub.id}`}
-                className="font-semibold text-indigo-600 hover:underline"
-              >
-                {sub.counts.contentItems} items · {sub.counts.schedules}{" "}
-                schedules →
-              </Link>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+                <span className="text-slate-500">
+                  Faculty:{" "}
+                  {sub.faculty.map((f) => f.name).join(", ") || "Unassigned"}
+                </span>
+                <Link
+                  href={`/subjects/${sub.id}`}
+                  className="font-semibold text-indigo-600 hover:underline"
+                >
+                  {sub.counts.contentItems} items · {sub.counts.schedules}{" "}
+                  schedules →
+                </Link>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {copySourceId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <h3 className="text-base font-semibold">
               Copy Subject to Sections
             </h3>
             <p className="mt-1 text-xs text-slate-500">
-              Creates independent subject copies in the selected sections.
+              Filter by Department, Batch, and Year, then select sections to create
+              independent copies.
             </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <AcademicScopeSelectors
+                mode="filter"
+                includeDepartment
+                sections={sections}
+                value={copyFilterScope}
+                onChange={setCopyFilterScope}
+              />
+            </div>
             <div className="mt-3 max-h-60 space-y-1.5 overflow-y-auto">
-              {sections.map((s) => (
-                <label
-                  key={s.id}
-                  className="flex items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 text-xs dark:border-slate-800"
-                >
-                  <input
-                    type="checkbox"
-                    checked={copyTargets.includes(s.id)}
-                    onChange={(e) =>
-                      setCopyTargets((prev) =>
-                        e.target.checked
-                          ? [...prev, s.id]
-                          : prev.filter((id) => id !== s.id)
-                      )
-                    }
-                  />
-                  {s.label}
-                </label>
-              ))}
+              {copyVisibleSections.length === 0 ? (
+                <p className="py-4 text-center text-xs text-slate-500">
+                  No other sections match this filter.
+                </p>
+              ) : (
+                copyVisibleSections.map((s) => (
+                  <label
+                    key={s.id}
+                    className="flex items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 text-xs dark:border-slate-800"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={copyTargets.includes(s.id)}
+                      onChange={(e) =>
+                        setCopyTargets((prev) =>
+                          e.target.checked
+                            ? [...prev, s.id]
+                            : prev.filter((id) => id !== s.id)
+                        )
+                      }
+                    />
+                    {s.label}
+                  </label>
+                ))
+              )}
             </div>
             <div className="mt-4 flex justify-end gap-2">
               <button
@@ -700,10 +917,11 @@ export function SubjectsManager({
               </button>
               <button
                 type="button"
+                disabled={copyTargets.length === 0}
                 onClick={() => void handleCopy()}
-                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
+                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
               >
-                Copy Subject
+                Copy Subject ({copyTargets.length})
               </button>
             </div>
           </div>

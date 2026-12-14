@@ -8,6 +8,7 @@ import {
 import { semesterNumberSchema } from "@/lib/validators";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
+import { validateAssignedSubjectFaculty } from "@/server/org-queries";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
@@ -139,6 +140,12 @@ export async function PATCH(
     }
 
     const body = updateSubjectSchema.parse(await request.json());
+    const validatedFacultyIds =
+      body.facultyUserIds !== undefined
+        ? await validateAssignedSubjectFaculty(orgId, body.facultyUserIds, [
+            hierarchy,
+          ])
+        : undefined;
     const nextSemesterId =
       body.semesterNumber !== undefined
         ? await resolveSectionSemesterId(prisma, subject.sectionId, body.semesterNumber)
@@ -167,11 +174,11 @@ export async function PATCH(
         },
       });
 
-      if (body.facultyUserIds) {
+      if (validatedFacultyIds !== undefined) {
         await tx.subjectFaculty.deleteMany({ where: { subjectId: subject.id } });
-        if (body.facultyUserIds.length > 0) {
+        if (validatedFacultyIds.length > 0) {
           await tx.subjectFaculty.createMany({
-            data: [...new Set(body.facultyUserIds)].map((userId) => ({
+            data: validatedFacultyIds.map((userId) => ({
               subjectId: subject.id,
               userId,
             })),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getBatchOptions,
   getDepartmentOptions,
+  getEligibleFacultyForDepartments,
   getInitialFormAcademicScope,
   getSectionOptions,
   getYearOptions,
@@ -238,5 +239,21 @@ describe("academic hierarchy helpers", () => {
         { departmentId: "dept-csm", batchId: "", yearId: "", sectionId: "" }
       )
     ).toBe(true);
+
+    const facultyList = [
+      { id: "org-owner", scopeType: "ORG", departmentIds: [] },
+      { id: "cse-fac", scopeType: "DEPARTMENT", departmentIds: ["dept-cse"] },
+      { id: "csm-fac", scopeType: "DEPARTMENT", departmentIds: ["dept-csm"] },
+    ];
+    expect(
+      getEligibleFacultyForDepartments(facultyList, ["dept-csm"]).map(
+        (f) => f.id
+      )
+    ).toEqual(["org-owner", "csm-fac"]);
+    expect(
+      getEligibleFacultyForDepartments(facultyList, ["dept-cse", "dept-csm"]).map(
+        (f) => f.id
+      )
+    ).toEqual(["org-owner"]);
   });
 });
