@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
 import {
   buildMembershipScopeWhere,
   scopeProfileFromMemberCtx,
@@ -22,12 +23,19 @@ export async function GET(
     const sectionId = url.searchParams.get("sectionId")?.trim() || undefined;
     const roleId = url.searchParams.get("roleId")?.trim() || undefined;
 
+    const viewerIsOwner = isPlatformOwnerEmail(user.email);
     const prisma = getPrisma();
     const members = await prisma.membership.findMany({
       where: {
         AND: [
           buildMembershipScopeWhere(scope),
           {
+            ...(!viewerIsOwner
+              ? {
+                  role: { name: { not: "Owner" } },
+                  user: { email: { not: OWNER_EMAIL, mode: "insensitive" } },
+                }
+              : {}),
             ...(roleId ? { roleId } : {}),
             ...(sectionId
               ? {

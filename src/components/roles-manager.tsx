@@ -34,6 +34,7 @@ export function RolesManager({
   availablePermissions,
   initialSettings,
   canDeleteOrganization = false,
+  isPlatformOwner = false,
 }: RolesManagerProps) {
   const router = useRouter();
   const dialog = useStudioDialog();
@@ -237,7 +238,9 @@ export function RolesManager({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {roles.map((role) => (
+              {roles
+                .filter((role) => isPlatformOwner || role.name !== "Owner")
+                .map((role) => (
                 <tr key={role.id}>
                   <td className="py-3 pr-4 font-medium">
                     {role.name}

@@ -7,6 +7,7 @@ import { getPrisma } from "@/lib/prisma";
 import {
   canDeleteOrganizationRecord,
   isPlatformOwnerEmail,
+  isPlatformOwnerOnlyRecord,
   PERMISSION_KEYS,
 } from "@/lib/rbac";
 import { memberAuthorityFromActiveMembership } from "@/lib/scope-filters";
@@ -45,11 +46,16 @@ async function RolesView() {
           ),
         });
 
+        const viewerIsOwner = isPlatformOwnerEmail(user.email);
+        const visibleRoles = viewerIsOwner
+          ? roles
+          : roles.filter((r) => !isPlatformOwnerOnlyRecord({ roleName: r.name }));
+
         return (
           <RolesManager
             organizationId={activeMembership.organization.id}
             organizationName={activeMembership.organization.name}
-            initialRoles={roles.map((r) => ({
+            initialRoles={visibleRoles.map((r) => ({
               id: r.id,
               name: r.name,
               description: r.description,
@@ -61,7 +67,7 @@ async function RolesView() {
             availablePermissions={PERMISSION_KEYS}
             initialSettings={organizationSettings}
             canDeleteOrganization={canDeleteOrganization}
-            isPlatformOwner={isPlatformOwnerEmail(user.email)}
+            isPlatformOwner={viewerIsOwner}
           />
         );
       }}

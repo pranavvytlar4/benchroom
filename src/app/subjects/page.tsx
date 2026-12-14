@@ -25,7 +25,7 @@ async function SubjectsView({
 
   return (
     <WorkspaceShell>
-      {async ({ activeMembership, permissions }) => {
+      {async ({ user, activeMembership, permissions }) => {
         const prisma = getPrisma();
         const orgId = activeMembership.organization.id;
         const scope = scopeProfileFromActiveMembership(activeMembership);
@@ -69,7 +69,8 @@ async function SubjectsView({
           getScopedFacultyOptions(
             orgId,
             scope,
-            sections.map((s) => s.departmentId)
+            sections.map((s) => s.departmentId),
+            user.email
           ),
         ]);
 

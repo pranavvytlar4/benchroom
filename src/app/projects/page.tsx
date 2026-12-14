@@ -111,7 +111,8 @@ async function ProjectsView() {
           getScopedFacultyOptions(
             orgId,
             scope,
-            sections.map((s) => s.departmentId)
+            sections.map((s) => s.departmentId),
+            user.email
           ),
           isFaculty
             ? getScopedSectionStudents(

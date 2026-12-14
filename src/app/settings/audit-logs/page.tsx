@@ -4,18 +4,25 @@ import { FileClock } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { getPrisma } from "@/lib/prisma";
+import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
 
 async function AuditLogsView() {
   return (
     <WorkspaceShell>
-      {async ({ activeMembership, permissions }) => {
+      {async ({ user, activeMembership, permissions }) => {
         if (!permissions.includes("MANAGE_ROLES")) {
           redirect("/dashboard");
         }
 
+        const viewerIsOwner = isPlatformOwnerEmail(user.email);
         const prisma = getPrisma();
         const logs = await prisma.auditLog.findMany({
-          where: { organizationId: activeMembership.organization.id },
+          where: {
+            organizationId: activeMembership.organization.id,
+            ...(!viewerIsOwner
+              ? { actor: { email: { not: OWNER_EMAIL, mode: "insensitive" } } }
+              : {}),
+          },
           orderBy: { createdAt: "desc" },
           take: 100,
           include: {

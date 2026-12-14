@@ -1,7 +1,9 @@
 import type { Prisma } from "@/generated/prisma/client";
 import {
   isFacultyOrStaffRole,
+  isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
+  OWNER_EMAIL,
   resolveEffectiveMemberScope,
   scopeCoversTarget,
   type ScopeHierarchy,
@@ -435,9 +437,11 @@ export async function getScopedDepartments(
 export async function getScopedFacultyOptions(
   organizationId: string,
   scope: MemberScopeProfile,
-  departmentIds: ReadonlyArray<string> = []
+  departmentIds: ReadonlyArray<string> = [],
+  viewerEmail?: string | null
 ) {
   const prisma = getPrisma();
+  const viewerIsOwner = isPlatformOwnerEmail(viewerEmail);
   let scopeWhere: Prisma.MembershipWhereInput = buildMembershipScopeWhere(scope);
 
   if (scope.scopeType === "SECTION") {
@@ -469,10 +473,15 @@ export async function getScopedFacultyOptions(
         {
           organizationId,
           status: "ACTIVE",
+          ...(!viewerIsOwner
+            ? {
+                user: { email: { not: OWNER_EMAIL, mode: "insensitive" } },
+              }
+            : {}),
           role: {
             name: {
               in: [
-                "Owner",
+                ...(viewerIsOwner ? ["Owner"] : []),
                 "Admin",
                 "HOD",
                 "Faculty",

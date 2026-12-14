@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/prisma";
+import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
 import { handleApiError } from "@/server/errors";
 import {
   requireAuthenticatedUser,
@@ -17,9 +18,15 @@ export async function GET(
       organizationId: orgId,
     });
 
+    const viewerIsOwner = isPlatformOwnerEmail(user.email);
     const prisma = getPrisma();
     const logs = await prisma.auditLog.findMany({
-      where: { organizationId: orgId },
+      where: {
+        organizationId: orgId,
+        ...(!viewerIsOwner
+          ? { actor: { email: { not: OWNER_EMAIL, mode: "insensitive" } } }
+          : {}),
+      },
       orderBy: { createdAt: "desc" },
       take: 100,
       include: {

@@ -8,6 +8,7 @@ import {
   isDepartmentWideRole,
   isOrgGovernanceRole,
   isPlatformOwnerEmail,
+  isPlatformOwnerOnlyRecord,
   OWNER_EMAIL,
   resolveEffectiveMemberScope,
 } from "@/lib/rbac";
@@ -394,5 +395,12 @@ describe("RBAC default roles and scoped permission evaluation", () => {
         sectionId: "sec_mech_a",
       })
     ).toBe(false);
+  });
+
+  it("identifies Developer / Platform Owner records for college-member filtering", () => {
+    expect(isPlatformOwnerOnlyRecord({ roleName: "Owner", email: "college@edu.in" })).toBe(true);
+    expect(isPlatformOwnerOnlyRecord({ roleName: "Admin", email: "  VytlaPranav@gmail.com " })).toBe(true);
+    expect(isPlatformOwnerOnlyRecord({ roleName: "Admin", email: "principal@college.edu" })).toBe(false);
+    expect(isPlatformOwnerOnlyRecord({ roleName: "Faculty", email: "fac@college.edu" })).toBe(false);
   });
 });

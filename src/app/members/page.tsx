@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import { MembersManager } from "@/components/members-manager";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { isPlatformOwnerEmail } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isPlatformOwnerOnlyRecord,
+} from "@/lib/rbac";
 import {
   buildMembershipScopeWhere,
   filterScopedInvites,
@@ -110,10 +113,24 @@ async function MembersView({
             ? tab
             : "members";
 
+        const viewerIsOwner = isPlatformOwnerEmail(user.email);
+        const visibleMembers = viewerIsOwner
+          ? members
+          : members.filter(
+              (m) =>
+                !isPlatformOwnerOnlyRecord({
+                  roleName: m.role.name,
+                  email: m.user.email,
+                })
+            );
+        const visibleRoles = viewerIsOwner
+          ? roles
+          : roles.filter((r) => !isPlatformOwnerOnlyRecord({ roleName: r.name }));
+
         return (
           <MembersManager
             organizationId={orgId}
-            initialMembers={members.map((m) => {
+            initialMembers={visibleMembers.map((m) => {
               const assignedDeptIds = Array.from(
                 new Set(
                   [
@@ -166,7 +183,7 @@ async function MembersView({
                   : null,
               };
             })}
-            roles={roles}
+            roles={visibleRoles}
             departments={departments}
             viewerScopeType={scope.scopeType}
             sections={sections.map((s) => ({
@@ -196,7 +213,7 @@ async function MembersView({
             initialEmailInvites={visibleEmailInvites}
             canInvite={canInvite}
             canManageMembers={permissions.includes("MANAGE_MEMBERS")}
-            isPlatformOwner={isPlatformOwnerEmail(user.email)}
+            isPlatformOwner={viewerIsOwner}
             defaultTab={defaultTab}
             defaultSectionFilter={
               sectionId && sections.some((s) => s.id === sectionId)

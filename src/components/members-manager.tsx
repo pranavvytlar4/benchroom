@@ -31,6 +31,7 @@ import { parseBulkEmails } from "@/lib/email-parser";
 import {
   isOrgGovernanceRole,
   isPlatformOwnerEmail,
+  isPlatformOwnerOnlyRecord,
   isSectionRestrictedStudentRole,
 } from "@/lib/rbac";
 
@@ -118,6 +119,7 @@ export function MembersManager({
   initialEmailInvites,
   canInvite,
   canManageMembers,
+  isPlatformOwner = false,
   defaultTab = "members",
   defaultSectionFilter = "",
 }: MembersManagerProps) {
@@ -227,9 +229,23 @@ export function MembersManager({
   const emailAllowsOrgScope =
     canTargetOrgScope && isOrgGovernanceRole(selectedEmailRole?.name);
 
+  const visibleMembers = useMemo(
+    () =>
+      isPlatformOwner
+        ? members
+        : members.filter(
+            (m) =>
+              !isPlatformOwnerOnlyRecord({
+                roleName: m.roleName,
+                email: m.email,
+              })
+          ),
+    [members, isPlatformOwner]
+  );
+
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return members.filter((m) => {
+    return visibleMembers.filter((m) => {
       const deptOnlyFilter =
         Boolean(memberScopeFilter.departmentId) &&
         !memberScopeFilter.batchId &&
@@ -263,7 +279,7 @@ export function MembersManager({
         m.email.toLowerCase().includes(q)
       );
     });
-  }, [members, searchQuery, memberScopeFilter, sections]);
+  }, [visibleMembers, searchQuery, memberScopeFilter, sections]);
 
   async function copyInviteUrl(link: InviteLinkItem) {
     const lower = link.roleName.toLowerCase();
@@ -755,7 +771,7 @@ export function MembersManager({
                 : "text-slate-600 dark:text-slate-300"
             }`}
           >
-            <Users className="h-3.5 w-3.5" /> Members ({members.length})
+            <Users className="h-3.5 w-3.5" /> Members ({visibleMembers.length})
           </button>
           {canInvite && (
             <>

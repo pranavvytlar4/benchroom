@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { PERMISSION_KEYS } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isPlatformOwnerOnlyRecord,
+  PERMISSION_KEYS,
+} from "@/lib/rbac";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
 import {
@@ -36,8 +40,13 @@ export async function GET(
       },
     });
 
+    const viewerIsOwner = isPlatformOwnerEmail(user.email);
+    const visibleRoles = viewerIsOwner
+      ? roles
+      : roles.filter((r) => !isPlatformOwnerOnlyRecord({ roleName: r.name }));
+
     return NextResponse.json({
-      roles: roles.map((r) => ({
+      roles: visibleRoles.map((r) => ({
         id: r.id,
         name: r.name,
         description: r.description,

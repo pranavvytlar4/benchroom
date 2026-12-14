@@ -4,6 +4,17 @@ export function isPlatformOwnerEmail(email?: string | null): boolean {
   return email?.trim().toLowerCase() === OWNER_EMAIL;
 }
 
+/**
+ * Returns true when a role or member record belongs to the hidden Developer / Platform Owner tier.
+ * College members should never see these records in roles, member directories, audit logs, or pickers.
+ */
+export function isPlatformOwnerOnlyRecord(params: {
+  roleName?: string | null;
+  email?: string | null;
+}): boolean {
+  return params.roleName === "Owner" || isPlatformOwnerEmail(params.email);
+}
+
 export const PERMISSION_KEYS = [
   "MANAGE_STRUCTURE",
   "MANAGE_ROLES",
