@@ -80,6 +80,13 @@ export async function GET(
             },
           },
         },
+        memberDepartments: {
+          include: {
+            department: {
+              include: { regulation: true },
+            },
+          },
+        },
         memberSections: {
           include: {
             section: {

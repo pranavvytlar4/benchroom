@@ -88,6 +88,23 @@ export async function fetchDashboardContext(userId: string) {
               },
             },
           },
+          memberDepartments: {
+            select: {
+              department: {
+                select: {
+                  id: true,
+                  code: true,
+                  name: true,
+                  regulation: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       },
     },

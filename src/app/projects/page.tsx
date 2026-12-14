@@ -10,10 +10,10 @@ import {
   canEditProjectRecord,
   canReportSubmissionRecord,
   isFacultyOrStaffRole,
-  type MembershipAuthority,
 } from "@/lib/rbac";
 import {
   buildSectionResourceWhere,
+  memberAuthorityFromActiveMembership,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getGithubZipDownloadUrl } from "@/lib/upload-rules";
@@ -121,15 +121,11 @@ async function ProjectsView() {
             : Promise.resolve([]),
         ]);
 
-        const memberAuthority: MembershipAuthority = {
-          organizationId: orgId,
-          scopeType: scope.scopeType,
-          scopeId: scope.scopeId,
-          extraSectionIds: activeMembership.memberSections.map(
-            (ms) => ms.section.id
-          ),
+        const memberAuthority = memberAuthorityFromActiveMembership(
+          activeMembership,
           permissions,
-        };
+          user.email
+        );
         const canSubmit =
           (isFaculty || sections.length > 0) &&
           (permissions.includes("ADD_PROJECT") || isFaculty);

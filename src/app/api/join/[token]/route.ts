@@ -423,6 +423,57 @@ export async function POST(
             where: { membershipId: membership.id },
           });
         }
+
+        if (
+          !isStudentRole &&
+          found.invite.scopeType === "DEPARTMENT" &&
+          found.invite.scopeId
+        ) {
+          const siblingDeptInvites =
+            found.kind === "email"
+              ? await tx.emailInvite.findMany({
+                  where: {
+                    organizationId: org.id,
+                    email: { equals: dbUser.email, mode: "insensitive" },
+                    scopeType: "DEPARTMENT",
+                    status: "PENDING",
+                    expiresAt: { gt: new Date() },
+                  },
+                  select: { id: true, scopeId: true },
+                })
+              : [];
+          const deptIds = Array.from(
+            new Set(
+              [
+                found.invite.scopeId,
+                ...siblingDeptInvites.map((inv) => inv.scopeId),
+              ].filter((v): v is string => Boolean(v))
+            )
+          );
+          if (deptIds.length > 0) {
+            await tx.memberDepartment.createMany({
+              data: deptIds.map((departmentId) => ({
+                membershipId: membership.id,
+                departmentId,
+              })),
+              skipDuplicates: true,
+            });
+          }
+          if (siblingDeptInvites.length > 0) {
+            await tx.emailInvite.updateMany({
+              where: { id: { in: siblingDeptInvites.map((inv) => inv.id) } },
+              data: { status: "ACCEPTED" },
+            });
+          }
+        } else if (
+          isStudentRole ||
+          found.invite.scopeType === "ORG" ||
+          found.invite.scopeType === "SECTION"
+        ) {
+          await tx.memberDepartment.deleteMany({
+            where: { membershipId: membership.id },
+          });
+        }
       }
     });
 

@@ -67,6 +67,7 @@ export const getActivePageContext = cache(
             m.scopeId !== m.organization.id ||
             m.section !== null ||
             m.memberSections.length > 0 ||
+            m.memberDepartments.length > 0 ||
             m.role.permissions.length < PERMISSION_KEYS.length
         );
       })();

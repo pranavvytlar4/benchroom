@@ -5,10 +5,10 @@ import {
   canDownloadContentRecord,
   canReportSubmissionRecord,
   isFacultyOrStaffRole,
-  type MembershipAuthority,
 } from "@/lib/rbac";
 import {
   canMemberAccessContentItem,
+  memberAuthorityFromActiveMembership,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -100,15 +100,11 @@ export async function ContentDetailPageShell({
 
         const isOwner = item.uploaderId === user.id;
         const canMod = permissions.includes("DELETE_OTHERS_CONTENT");
-        const memberAuthority: MembershipAuthority = {
-          organizationId: orgId,
-          scopeType: scope.scopeType,
-          scopeId: scope.scopeId,
-          extraSectionIds: activeMembership.memberSections.map(
-            (ms) => ms.section.id
-          ),
+        const memberAuthority = memberAuthorityFromActiveMembership(
+          activeMembership,
           permissions,
-        };
+          user.email
+        );
 
         const canDownload = canDownloadContentRecord({
           userId: user.id,

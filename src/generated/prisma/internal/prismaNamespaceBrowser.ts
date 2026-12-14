@@ -63,6 +63,7 @@ export const ModelName = {
   RolePermission: 'RolePermission',
   Membership: 'Membership',
   MemberSection: 'MemberSection',
+  MemberDepartment: 'MemberDepartment',
   Subject: 'Subject',
   SubjectFaculty: 'SubjectFaculty',
   InviteLink: 'InviteLink',
@@ -250,6 +251,15 @@ export const MemberSectionScalarFieldEnum = {
 } as const
 
 export type MemberSectionScalarFieldEnum = (typeof MemberSectionScalarFieldEnum)[keyof typeof MemberSectionScalarFieldEnum]
+
+
+export const MemberDepartmentScalarFieldEnum = {
+  id: 'id',
+  membershipId: 'membershipId',
+  departmentId: 'departmentId'
+} as const
+
+export type MemberDepartmentScalarFieldEnum = (typeof MemberDepartmentScalarFieldEnum)[keyof typeof MemberDepartmentScalarFieldEnum]
 
 
 export const SubjectScalarFieldEnum = {

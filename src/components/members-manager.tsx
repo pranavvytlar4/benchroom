@@ -14,6 +14,7 @@ import {
   Send,
   Upload,
   Users,
+  X,
   XCircle,
 } from "lucide-react";
 import { AddFacultyPanel } from "@/components/add-faculty-panel";
@@ -28,6 +29,7 @@ import {
 } from "@/lib/academic-hierarchy";
 import { parseBulkEmails } from "@/lib/email-parser";
 import {
+  isOrgGovernanceRole,
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
 } from "@/lib/rbac";
@@ -43,6 +45,7 @@ interface MemberItem {
   scopeType?: string;
   scopeId?: string | null;
   departmentId?: string | null;
+  departmentIds?: string[];
   batchId?: string | null;
   yearId?: string | null;
   sectionId?: string | null;
@@ -215,15 +218,30 @@ export function MembersManager({
   const linkRequiresSection = isSectionRestrictedStudentRole(
     selectedLinkRole?.name
   );
+  const linkAllowsOrgScope =
+    canTargetOrgScope && isOrgGovernanceRole(selectedLinkRole?.name);
   const selectedEmailRole = roles.find((r) => r.id === emailRoleId);
   const emailRequiresSection = isSectionRestrictedStudentRole(
     selectedEmailRole?.name
   );
+  const emailAllowsOrgScope =
+    canTargetOrgScope && isOrgGovernanceRole(selectedEmailRole?.name);
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return members.filter((m) => {
+      const deptOnlyFilter =
+        Boolean(memberScopeFilter.departmentId) &&
+        !memberScopeFilter.batchId &&
+        !memberScopeFilter.yearId &&
+        !memberScopeFilter.sectionId;
+      const matchesDeptMulti =
+        deptOnlyFilter &&
+        Boolean(
+          m.departmentIds?.includes(memberScopeFilter.departmentId!)
+        );
       if (
+        !matchesDeptMulti &&
         !matchesAcademicScopeFilter(
           sections,
           {
@@ -285,12 +303,21 @@ export function MembersManager({
     const nextScopeType = isDept ? "DEPARTMENT" : "ORG";
     const nextScopeId = isDept ? nextValue.slice(5) : organizationId;
 
+    const currentMember = members.find((m) => m.id === memberId);
+    const existingExtras = (currentMember?.departmentIds ?? []).filter(
+      (id) => id !== currentMember?.scopeId && id !== nextScopeId
+    );
+    const nextDeptIds = isDept
+      ? Array.from(new Set([nextScopeId, ...existingExtras]))
+      : [];
+
     const res = await fetch(`/api/org/${organizationId}/members/${memberId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         scopeType: nextScopeType,
         scopeId: nextScopeId,
+        ...(isDept ? { extraDepartmentIds: nextDeptIds } : {}),
       }),
     });
     const json = await res.json();
@@ -299,9 +326,9 @@ export function MembersManager({
       return;
     }
 
-    const matchedDept = isDept
-      ? departments.find((d) => d.id === nextScopeId)
-      : undefined;
+    const labels = nextDeptIds
+      .map((id) => departments.find((d) => d.id === id)?.label ?? id)
+      .filter(Boolean);
     setMembers((prev) =>
       prev.map((m) =>
         m.id === memberId
@@ -310,20 +337,72 @@ export function MembersManager({
               scopeType: nextScopeType,
               scopeId: nextScopeId,
               departmentId: isDept ? nextScopeId : null,
+              departmentIds: nextDeptIds,
               batchId: null,
               yearId: null,
               sectionId: null,
               sectionLabel: null,
-              departmentLabel: matchedDept?.label ?? null,
+              departmentLabel: isDept ? labels.join(", ") : null,
             }
           : m
       )
     );
     setMessage(
-      matchedDept
-        ? `Updated faculty scope to ${matchedDept.label}.`
+      isDept
+        ? `Updated faculty scope to ${labels.join(", ")}.`
         : "Updated member scope to Whole Organization."
     );
+    router.refresh();
+  }
+
+  async function handleUpdateMemberDepartments(
+    memberId: string,
+    nextDeptIds: string[]
+  ) {
+    const uniqueDeptIds = Array.from(new Set(nextDeptIds.filter(Boolean)));
+    if (uniqueDeptIds.length === 0) return;
+
+    setError(null);
+    setMessage(null);
+    const primaryDeptId = uniqueDeptIds[0];
+
+    const res = await fetch(`/api/org/${organizationId}/members/${memberId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scopeType: "DEPARTMENT",
+        scopeId: primaryDeptId,
+        extraDepartmentIds: uniqueDeptIds,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Unable to update assigned departments.");
+      return;
+    }
+
+    const labels = uniqueDeptIds
+      .map((id) => departments.find((d) => d.id === id)?.label ?? id)
+      .filter(Boolean);
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === memberId
+          ? {
+              ...m,
+              scopeType: "DEPARTMENT",
+              scopeId: primaryDeptId,
+              departmentId: primaryDeptId,
+              departmentIds: uniqueDeptIds,
+              batchId: null,
+              yearId: null,
+              sectionId: null,
+              sectionLabel: null,
+              departmentLabel: labels.join(", "),
+            }
+          : m
+      )
+    );
+    setMessage(`Updated assigned departments: ${labels.join(", ")}.`);
     router.refresh();
   }
 
@@ -779,41 +858,123 @@ export function MembersManager({
                         ) : (
                           m.sectionLabel || "No section assigned"
                         )
-                      ) : canManageMembers && departments.length > 0 ? (
-                        <StudioSelect
-                          aria-label={`Assign scope for ${m.name}`}
-                          value={
-                            m.scopeType === "DEPARTMENT" && m.scopeId
-                              ? `DEPT:${m.scopeId}`
-                              : m.scopeType === "ORG"
-                                ? "ORG"
-                                : ""
-                          }
-                          onChange={(e) => {
-                            if (e.target.value) {
-                              void handleMemberScopeChange(m.id, e.target.value);
-                            }
-                          }}
-                          className="text-xs"
-                        >
-                          {m.scopeType !== "DEPARTMENT" &&
-                            m.scopeType !== "ORG" && (
-                              <option value="">
-                                {m.sectionLabel
-                                  ? `Section: ${m.sectionLabel}`
-                                  : `${m.scopeType} scope`}
-                              </option>
+                      ) : canManageMembers && departments.length > 0 ? (() => {
+                        const assignedDeptIds =
+                          m.departmentIds && m.departmentIds.length > 0
+                            ? m.departmentIds
+                            : m.scopeType === "DEPARTMENT" && m.scopeId
+                              ? [m.scopeId]
+                              : [];
+                        const unassignedDepts = departments.filter(
+                          (d) => !assignedDeptIds.includes(d.id)
+                        );
+                        const allowOrgOption =
+                          canTargetOrgScope && isOrgGovernanceRole(m.roleName);
+
+                        return (
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <StudioSelect
+                                aria-label={`Assign scope for ${m.name}`}
+                                value={
+                                  m.scopeType === "DEPARTMENT" && m.scopeId
+                                    ? `DEPT:${m.scopeId}`
+                                    : m.scopeType === "ORG" && allowOrgOption
+                                      ? "ORG"
+                                      : ""
+                                }
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    void handleMemberScopeChange(
+                                      m.id,
+                                      e.target.value
+                                    );
+                                  }
+                                }}
+                                className="text-xs"
+                              >
+                                {m.scopeType === "ORG" && !allowOrgOption && (
+                                  <option value="">Select department...</option>
+                                )}
+                                {m.scopeType !== "DEPARTMENT" &&
+                                  m.scopeType !== "ORG" && (
+                                    <option value="">
+                                      {m.sectionLabel
+                                        ? `Section: ${m.sectionLabel}`
+                                        : `${m.scopeType} scope`}
+                                    </option>
+                                  )}
+                                {allowOrgOption && (
+                                  <option value="ORG">Whole Organization</option>
+                                )}
+                                {departments.map((d) => (
+                                  <option key={d.id} value={`DEPT:${d.id}`}>
+                                    Dept: {d.code} ({d.regulationName})
+                                  </option>
+                                ))}
+                              </StudioSelect>
+
+                              {unassignedDepts.length > 0 && (
+                                <StudioSelect
+                                  aria-label={`Add another department for ${m.name}`}
+                                  value=""
+                                  onChange={(e) => {
+                                    const nextId = e.target.value;
+                                    if (!nextId) return;
+                                    void handleUpdateMemberDepartments(m.id, [
+                                      ...assignedDeptIds,
+                                      nextId,
+                                    ]);
+                                  }}
+                                  className="text-xs"
+                                >
+                                  <option value="">+ Add dept</option>
+                                  {unassignedDepts.map((d) => (
+                                    <option key={d.id} value={d.id}>
+                                      + {d.code} ({d.regulationName})
+                                    </option>
+                                  ))}
+                                </StudioSelect>
+                              )}
+                            </div>
+
+                            {assignedDeptIds.length > 1 && (
+                              <div className="flex flex-wrap gap-1">
+                                {assignedDeptIds.map((deptId) => {
+                                  const dept = departments.find(
+                                    (d) => d.id === deptId
+                                  );
+                                  return (
+                                    <span
+                                      key={deptId}
+                                      className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                                    >
+                                      {dept
+                                        ? `${dept.code} (${dept.regulationName})`
+                                        : deptId}
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          void handleUpdateMemberDepartments(
+                                            m.id,
+                                            assignedDeptIds.filter(
+                                              (id) => id !== deptId
+                                            )
+                                          )
+                                        }
+                                        aria-label={`Remove ${dept?.code ?? deptId} from ${m.name}`}
+                                        className="rounded hover:text-rose-500"
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    </span>
+                                  );
+                                })}
+                              </div>
                             )}
-                          {canTargetOrgScope && (
-                            <option value="ORG">Whole Organization</option>
-                          )}
-                          {departments.map((d) => (
-                            <option key={d.id} value={`DEPT:${d.id}`}>
-                              Dept: {d.code} ({d.regulationName})
-                            </option>
-                          ))}
-                        </StudioSelect>
-                      ) : m.sectionLabel ? (
+                          </div>
+                        );
+                      })() : m.sectionLabel ? (
                         m.sectionLabel
                       ) : m.scopeType === "DEPARTMENT" && m.departmentLabel ? (
                         `Dept: ${m.departmentLabel}`
@@ -949,12 +1110,10 @@ export function MembersManager({
                 </option>
                 <option
                   value="ORG"
-                  disabled={linkRequiresSection || !canTargetOrgScope}
+                  disabled={!linkAllowsOrgScope}
                 >
                   Whole Organization
-                  {linkRequiresSection || !canTargetOrgScope
-                    ? " (not allowed)"
-                    : ""}
+                  {!linkAllowsOrgScope ? " (Admin/Principal only)" : ""}
                 </option>
               </StudioSelect>
             </div>
@@ -1179,12 +1338,10 @@ export function MembersManager({
                   </option>
                   <option
                     value="ORG"
-                    disabled={emailRequiresSection || !canTargetOrgScope}
+                    disabled={!emailAllowsOrgScope}
                   >
                     Whole Organization
-                    {emailRequiresSection || !canTargetOrgScope
-                      ? " (not allowed)"
-                      : ""}
+                    {!emailAllowsOrgScope ? " (Admin/Principal only)" : ""}
                   </option>
                 </StudioSelect>
               </div>

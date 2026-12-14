@@ -53,10 +53,18 @@ interface SubjectOption {
   semesterNumber: number;
 }
 
+interface DepartmentTargetOption {
+  id: string;
+  code: string;
+  regulationName: string;
+  label: string;
+}
+
 interface ContentLibraryProps {
   organizationId: string;
   initialItems: ContentCardItem[];
   sections: SectionOption[];
+  departments?: DepartmentTargetOption[];
   subjects: SubjectOption[];
   canUpload: boolean;
   isFaculty?: boolean;
@@ -69,6 +77,7 @@ export function ContentLibrary({
   organizationId,
   initialItems,
   sections,
+  departments = [],
   subjects,
   canUpload,
   isFaculty = false,
@@ -91,7 +100,14 @@ export function ContentLibrary({
   const [uploadType, setUploadType] = useState<"NOTE" | "DOCUMENT" | "PPT">("NOTE");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [sectionId, setSectionId] = useState(initialSection?.id ?? "");
+  const defaultTarget =
+    initialSection?.id ??
+    (isFaculty && departments[0]
+      ? `DEPT:${departments[0].id}`
+      : canPublishOrgWide
+        ? "ORG"
+        : "");
+  const [sectionId, setSectionId] = useState(defaultTarget);
   const [uploadSemester, setUploadSemester] = useState(
     initialSection?.id ? String(initialSem) : ""
   );
@@ -127,14 +143,41 @@ export function ContentLibrary({
 
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault();
-    if (!isFaculty && !sectionId) {
+    if (!isFaculty && (!sectionId || sectionId === "ORG" || sectionId.startsWith("DEPT:"))) {
       setError("You must belong to an assigned section before uploading.");
+      return;
+    }
+    if (isFaculty && !sectionId) {
+      setError("Select a target department or section before uploading.");
       return;
     }
     if (!file) {
       setError("Please select a file to upload.");
       return;
     }
+    const targetNodeLevel =
+      sectionId === "ORG"
+        ? "ORG"
+        : sectionId.startsWith("DEPT:")
+          ? "DEPARTMENT"
+          : "SECTION";
+    const targetNodeId =
+      targetNodeLevel === "ORG"
+        ? organizationId
+        : targetNodeLevel === "DEPARTMENT"
+          ? sectionId.slice(5)
+          : sectionId;
+    const effectiveVisibility =
+      !isFaculty || targetNodeLevel === "SECTION"
+        ? isFaculty
+          ? visibility
+          : "SECTION"
+        : targetNodeLevel === "DEPARTMENT"
+          ? visibility === "ORGANIZATION" && !canPublishOrgWide
+            ? "DEPARTMENT"
+            : visibility
+          : "ORGANIZATION";
+
     setError(null);
     setUploading(true);
 
@@ -149,8 +192,8 @@ export function ContentLibrary({
             fileName: file.name,
             mimeType: file.type || "application/octet-stream",
             sizeBytes: file.size,
-            nodeLevel: isFaculty && !sectionId ? "ORG" : "SECTION",
-            nodeId: sectionId || organizationId,
+            nodeLevel: targetNodeLevel,
+            nodeId: targetNodeId,
           }),
         }
       );
@@ -184,8 +227,8 @@ export function ContentLibrary({
           fileName: file.name,
           mimeType: file.type || "application/octet-stream",
           fileSizeBytes: file.size,
-          nodeLevel: isFaculty && !sectionId ? "ORG" : "SECTION",
-          nodeId: sectionId || organizationId,
+          nodeLevel: targetNodeLevel,
+          nodeId: targetNodeId,
           semesterNumber: uploadSemester ? Number(uploadSemester) : null,
           subjectId: subjectId || null,
           unitTag,
@@ -194,7 +237,7 @@ export function ContentLibrary({
             .split(",")
             .map((t) => t.trim())
             .filter(Boolean),
-          visibility: isFaculty ? visibility : "SECTION",
+          visibility: effectiveVisibility,
           allowDownload,
         }),
       });
@@ -334,6 +377,16 @@ export function ContentLibrary({
                   onChange={(e) => {
                     const nextSecId = e.target.value;
                     setSectionId(nextSecId);
+                    if (nextSecId.startsWith("DEPT:")) {
+                      setSubjectId("");
+                      setVisibility("DEPARTMENT");
+                      return;
+                    }
+                    if (nextSecId === "ORG") {
+                      setSubjectId("");
+                      setVisibility("ORGANIZATION");
+                      return;
+                    }
                     const sec = sections.find((s) => s.id === nextSecId);
                     if (sec?.yearNumber) {
                       const [first] = getDefaultSemesterPair(sec.yearNumber);
@@ -342,7 +395,15 @@ export function ContentLibrary({
                   }}
                   className="mt-1.5 w-full text-xs"
                 >
-                  {isFaculty && <option value="">Organization-wide</option>}
+                  {canPublishOrgWide && (
+                    <option value="ORG">Whole Organization</option>
+                  )}
+                  {isFaculty &&
+                    departments.map((d) => (
+                      <option key={d.id} value={`DEPT:${d.id}`}>
+                        Department: {d.code} ({d.regulationName})
+                      </option>
+                    ))}
                   {!isFaculty && sections.length === 0 && (
                     <option value="">No assigned section</option>
                   )}

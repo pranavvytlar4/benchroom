@@ -18,6 +18,7 @@ import {
 import { getPrisma } from "@/lib/prisma";
 import { parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
+import { validateAssignedSubjectFaculty } from "@/server/org-queries";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
@@ -260,6 +261,13 @@ export async function PATCH(
       throw new AppError(
         403,
         "Only the faculty mentor, HOD, or Admin can change team size limits."
+      );
+    }
+    if (body.mentorId) {
+      await validateAssignedSubjectFaculty(
+        project.organizationId,
+        [body.mentorId],
+        [hierarchy]
       );
     }
 

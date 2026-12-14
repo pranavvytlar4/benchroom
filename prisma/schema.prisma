@@ -229,6 +229,7 @@ model Department {
   batches      Batch[]
   contentItems ContentItem[]
   schedules    Schedule[]
+  memberDepartments MemberDepartment[]
 
   @@unique([regulationId, code])
   @@index([regulationId])
@@ -359,7 +360,8 @@ model Membership {
   organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   role           Role            @relation(fields: [roleId], references: [id], onDelete: Restrict)
   section        Section?        @relation(fields: [sectionId], references: [id], onDelete: SetNull)
-  memberSections MemberSection[]
+  memberSections    MemberSection[]
+  memberDepartments MemberDepartment[]
 
   @@unique([userId, organizationId])
   @@unique([organizationId, rollNumber])
@@ -377,6 +379,18 @@ model MemberSection {
 
   @@unique([membershipId, sectionId])
   @@map("member_sections")
+}
+
+model MemberDepartment {
+  id           String @id @default(cuid())
+  membershipId String @map("membership_id")
+  departmentId String @map("department_id")
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([membershipId, departmentId])
+  @@map("member_departments")
 }
 
 model Subject {

@@ -7,11 +7,11 @@ import {
   canReportSubmissionRecord,
   canSubmitPptRecord,
   isFacultyOrStaffRole,
-  type MembershipAuthority,
 } from "@/lib/rbac";
 import {
   buildHierarchicalResourceWhere,
   buildSectionResourceWhere,
+  memberAuthorityFromActiveMembership,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -31,15 +31,11 @@ async function PptView() {
         const roleName = activeMembership.role.name;
         const isFaculty = isFacultyOrStaffRole(roleName, permissions);
 
-        const memberAuthority: MembershipAuthority = {
-          organizationId: orgId,
-          scopeType: scope.scopeType,
-          scopeId: scope.scopeId,
-          extraSectionIds: activeMembership.memberSections.map(
-            (ms) => ms.section.id
-          ),
+        const memberAuthority = memberAuthorityFromActiveMembership(
+          activeMembership,
           permissions,
-        };
+          user.email
+        );
 
         const [items, sections, subjects] = await Promise.all([
           prisma.contentItem.findMany({

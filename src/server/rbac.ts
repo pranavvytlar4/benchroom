@@ -60,6 +60,7 @@ export async function requireOrgMember(
         },
       },
       memberSections: { select: { sectionId: true } },
+      memberDepartments: { select: { departmentId: true } },
     },
   });
 
@@ -68,12 +69,20 @@ export async function requireOrgMember(
   }
 
   const ownerLocked = isPlatformOwnerEmail(membership.user.email);
+  const rolePermissions = ownerLocked
+    ? [...PERMISSION_KEYS]
+    : membership.role.permissions.map((p) => p.permissionKey);
+  const extraDepartmentIds = ownerLocked
+    ? []
+    : membership.memberDepartments.map((md) => md.departmentId);
   const effective = resolveEffectiveMemberScope({
     email: membership.user.email,
     roleName: ownerLocked ? "Owner" : membership.role.name,
+    permissions: rolePermissions,
     scopeType: membership.scopeType,
     scopeId: membership.scopeId,
     sectionId: membership.sectionId,
+    extraDepartmentIds,
     organizationId,
   });
 
@@ -91,12 +100,11 @@ export async function requireOrgMember(
       organizationId,
       scopeType: effective.scopeType,
       scopeId: effective.scopeId,
+      extraDepartmentIds: effective.scopeType === "DEPARTMENT" ? extraDepartmentIds : [],
       extraSectionIds: ownerLocked
         ? []
         : membership.memberSections.map((ms) => ms.sectionId),
-      permissions: ownerLocked
-        ? [...PERMISSION_KEYS]
-        : membership.role.permissions.map((p) => p.permissionKey),
+      permissions: rolePermissions,
     },
   };
 }

@@ -192,11 +192,11 @@ export async function POST(
     }
     if (
       memberCtx.authority.scopeType !== "ORG" &&
-      body.visibility === "ORGANIZATION"
+      (body.visibility === "ORGANIZATION" || body.nodeLevel === "ORG")
     ) {
       throw new AppError(
         403,
-        "Only organization-scoped admins can publish items with Organization visibility."
+        "Only organization-scoped admins can publish items organization-wide."
       );
     }
 

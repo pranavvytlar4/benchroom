@@ -19,6 +19,7 @@ import {
   resolveNodeHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
+import { validateAssignedSubjectFaculty } from "@/server/org-queries";
 
 const createProjectSchema = z
   .object({
@@ -264,6 +265,9 @@ export async function POST(
         400,
         "Selected subject does not belong to the chosen section."
       );
+    }
+    if (body.mentorId) {
+      await validateAssignedSubjectFaculty(orgId, [body.mentorId], [hierarchy]);
     }
 
     const settings = parseOrgSettings(org.settings);

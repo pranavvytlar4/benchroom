@@ -125,6 +125,7 @@ export function AddFacultyPanel({
 
   const [selectedDepartmentId, setSelectedDepartmentId] =
     useState(initialDepartmentId);
+  const [extraDepartmentIds, setExtraDepartmentIds] = useState<string[]>([]);
   const [data, setData] = useState<DepartmentFacultyResponse | null>(null);
   const [loading, setLoading] = useState(Boolean(initialDepartmentId));
   const [submitting, setSubmitting] = useState(false);
@@ -193,7 +194,11 @@ export function AddFacultyPanel({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ rawEmails, roleName: effectiveRole }),
+          body: JSON.stringify({
+            rawEmails,
+            roleName: effectiveRole,
+            extraDepartmentIds: lockedDepartmentId ? [] : extraDepartmentIds,
+          }),
         }
       );
       const json = await res.json();
@@ -204,6 +209,7 @@ export function AddFacultyPanel({
 
       setSummary(json.summary as AddFacultySummary);
       setRawEmails("");
+      setExtraDepartmentIds([]);
       await refreshDepartmentFaculty(activeDepartmentId);
       onChanged?.();
       router.refresh();
@@ -361,6 +367,9 @@ export function AddFacultyPanel({
                 onChange={(e) => {
                   const nextId = e.target.value;
                   setSelectedDepartmentId(nextId);
+                  setExtraDepartmentIds((prev) =>
+                    prev.filter((id) => id !== nextId)
+                  );
                   setSummary(null);
                   setError(null);
                   setData(null);
@@ -444,6 +453,45 @@ export function AddFacultyPanel({
           </div>
         )}
 
+        {!lockedDepartmentId &&
+          departments.length > 1 &&
+          activeDepartmentId && (
+            <div className="space-y-1.5 rounded-xl border border-line bg-bg-subtle/50 p-3">
+              <p className="text-[11px] font-medium text-ink-muted">
+                Also assign more departments (optional — faculty can access all
+                selected departments):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {departments
+                  .filter((d) => d.id !== activeDepartmentId)
+                  .map((d) => {
+                    const checked = extraDepartmentIds.includes(d.id);
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() =>
+                          setExtraDepartmentIds((prev) =>
+                            checked
+                              ? prev.filter((id) => id !== d.id)
+                              : [...prev, d.id]
+                          )
+                        }
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          checked
+                            ? "border-accent bg-accent/15 text-accent"
+                            : "border-line bg-bg-elev text-ink-muted hover:border-line-strong hover:text-ink"
+                        }`}
+                      >
+                        {checked ? "✓ " : "+ "}
+                        {d.label}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
         <div>
           {!lockedDepartmentId && (
             <label className="mb-1.5 block text-xs font-medium text-ink-muted">
@@ -463,7 +511,7 @@ export function AddFacultyPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] text-ink-muted">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            Assigned faculty will ONLY see the selected department.
+            Assigned faculty will see only their assigned department(s).
           </span>
           <button
             type="submit"

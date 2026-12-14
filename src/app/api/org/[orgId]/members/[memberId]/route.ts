@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import {
+  isOrgGovernanceRole,
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
   OWNER_EMAIL,
@@ -21,6 +22,7 @@ const updateMemberSchema = z.object({
     .optional(),
   scopeId: z.string().nullable().optional(),
   sectionId: z.string().nullable().optional(),
+  extraDepartmentIds: z.array(z.string().min(1)).optional(),
   extraSectionIds: z.array(z.string().min(1)).optional(),
   status: z.enum(["ACTIVE", "SUSPENDED"]).optional(),
 });
@@ -37,8 +39,9 @@ export async function PATCH(
     const target = await prisma.membership.findFirst({
       where: { id: memberId, organizationId: orgId },
       include: {
-        role: true,
+        role: { include: { permissions: { select: { permissionKey: true } } } },
         user: { select: { email: true } },
+        memberDepartments: { select: { departmentId: true } },
       },
     });
     if (!target) throw new AppError(404, "Member not found.");
@@ -65,9 +68,13 @@ export async function PATCH(
     const body = updateMemberSchema.parse(await request.json());
 
     let nextRoleName = target.role.name;
+    let nextRolePermissions = target.role.permissions.map(
+      (p) => p.permissionKey
+    );
     if (body.roleId) {
       const roleExists = await prisma.role.findFirst({
         where: { id: body.roleId, organizationId: orgId },
+        include: { permissions: { select: { permissionKey: true } } },
       });
       if (!roleExists) throw new AppError(404, "Selected role not found.");
       if (
@@ -90,9 +97,11 @@ export async function PATCH(
         );
       }
       nextRoleName = roleExists.name;
+      nextRolePermissions = roleExists.permissions.map((p) => p.permissionKey);
     }
 
     const nextIsStudent = isSectionRestrictedStudentRole(nextRoleName);
+    const nextIsOrgGov = isOrgGovernanceRole(nextRoleName, nextRolePermissions);
     const nextSectionId =
       body.sectionId !== undefined ? body.sectionId : target.sectionId;
 
@@ -114,6 +123,12 @@ export async function PATCH(
           "Student and CR memberships must remain scoped to a specific Section."
         );
       }
+      if (body.extraDepartmentIds && body.extraDepartmentIds.length > 0) {
+        throw new AppError(
+          400,
+          "Student and CR memberships cannot be assigned department-wide scopes."
+        );
+      }
       const nextExtraCount = body.extraSectionIds?.length ?? 0;
       if (!nextSectionId && nextExtraCount === 0) {
         throw new AppError(
@@ -121,18 +136,41 @@ export async function PATCH(
           "Student and CR memberships must be assigned to at least one Section."
         );
       }
-    } else if (body.scopeType && body.scopeType !== "ORG") {
-      if (body.scopeType === "DEPARTMENT") {
-        if (!body.scopeId?.trim()) {
-          throw new AppError(
-            400,
-            "Select a target Department when using Department scope."
-          );
-        }
+    } else if (body.scopeType === "ORG" || body.scopeType === "REGULATION") {
+      if (!nextIsOrgGov) {
+        throw new AppError(
+          400,
+          `${nextRoleName} must be assigned to Department(s) or Section(s), not Whole Organization.`
+        );
+      }
+      await requireScopedPermission(user.id, orgId, "MANAGE_MEMBERS", {
+        organizationId: orgId,
+      });
+    } else if (
+      body.scopeType === "DEPARTMENT" ||
+      body.extraDepartmentIds !== undefined
+    ) {
+      const requestedDeptIds = Array.from(
+        new Set(
+          [
+            body.scopeType === "DEPARTMENT" ? body.scopeId : undefined,
+            ...(body.extraDepartmentIds ?? []),
+          ]
+            .map((v) => v?.trim() ?? "")
+            .filter(Boolean)
+        )
+      );
+      if (requestedDeptIds.length === 0) {
+        throw new AppError(
+          400,
+          "Select at least one Department when using Department scope."
+        );
+      }
+      for (const deptId of requestedDeptIds) {
         const deptHierarchy = await resolveNodeHierarchy(
           orgId,
           "DEPARTMENT",
-          body.scopeId
+          deptId
         );
         if (!deptHierarchy.departmentId) {
           throw new AppError(404, "Selected department not found.");
@@ -143,33 +181,54 @@ export async function PATCH(
           "MANAGE_MEMBERS",
           deptHierarchy
         );
-      } else if (body.scopeId) {
-        const requestedHierarchy = await resolveNodeHierarchy(
-          orgId,
-          body.scopeType,
-          body.scopeId
-        );
-        await requireScopedPermission(
-          user.id,
-          orgId,
-          "MANAGE_MEMBERS",
-          requestedHierarchy
-        );
       }
-    } else if (body.scopeType === "ORG") {
-      await requireScopedPermission(user.id, orgId, "MANAGE_MEMBERS", {
-        organizationId: orgId,
-      });
+    } else if (body.scopeType && body.scopeId) {
+      const requestedHierarchy = await resolveNodeHierarchy(
+        orgId,
+        body.scopeType,
+        body.scopeId
+      );
+      await requireScopedPermission(
+        user.id,
+        orgId,
+        "MANAGE_MEMBERS",
+        requestedHierarchy
+      );
     }
 
-    const nextScopeType = nextIsStudent ? "SECTION" : body.scopeType;
+    const effectiveDeptIds =
+      !nextIsStudent &&
+      (body.scopeType === "DEPARTMENT" || body.extraDepartmentIds !== undefined)
+        ? Array.from(
+            new Set(
+              [
+                body.scopeId?.trim() ||
+                  (body.scopeType === "DEPARTMENT"
+                    ? undefined
+                    : target.scopeId ?? undefined),
+                ...(body.extraDepartmentIds ?? []),
+              ].filter((v): v is string => Boolean(v && v.trim()))
+            )
+          )
+        : undefined;
+
+    const nextScopeType = nextIsStudent
+      ? "SECTION"
+      : effectiveDeptIds
+        ? "DEPARTMENT"
+        : body.scopeType;
     const nextScopeId = nextIsStudent
       ? (nextSectionId ?? body.extraSectionIds?.[0] ?? null)
-      : body.scopeType === "ORG"
-        ? orgId
-        : body.scopeId;
+      : effectiveDeptIds
+        ? (effectiveDeptIds[0] ?? null)
+        : body.scopeType === "ORG"
+          ? orgId
+          : body.scopeId;
     const clearSectionsForBroadScope =
-      !nextIsStudent && body.scopeType && body.scopeType !== "SECTION";
+      !nextIsStudent && nextScopeType && nextScopeType !== "SECTION";
+    const clearDepartmentsForOtherScope =
+      nextIsStudent ||
+      (nextScopeType !== undefined && nextScopeType !== "DEPARTMENT");
 
     const updated = await prisma.$transaction(async (tx) => {
       const row = await tx.membership.update({
@@ -200,6 +259,25 @@ export async function PATCH(
             data: [...new Set(body.extraSectionIds)].map((sectionId) => ({
               membershipId: target.id,
               sectionId,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+
+      if (clearDepartmentsForOtherScope) {
+        await tx.memberDepartment.deleteMany({
+          where: { membershipId: target.id },
+        });
+      } else if (effectiveDeptIds !== undefined) {
+        await tx.memberDepartment.deleteMany({
+          where: { membershipId: target.id },
+        });
+        if (effectiveDeptIds.length > 0) {
+          await tx.memberDepartment.createMany({
+            data: effectiveDeptIds.map((departmentId) => ({
+              membershipId: target.id,
+              departmentId,
             })),
             skipDuplicates: true,
           });

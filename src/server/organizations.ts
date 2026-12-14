@@ -139,6 +139,9 @@ export async function syncPlatformOwnerInTransaction(
     await tx.memberSection.deleteMany({
       where: { membershipId: membership.id },
     });
+    await tx.memberDepartment.deleteMany({
+      where: { membershipId: membership.id },
+    });
 
     await tx.emailInvite.updateMany({
       where: {

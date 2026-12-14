@@ -409,6 +409,7 @@ export const ModelName = {
   RolePermission: 'RolePermission',
   Membership: 'Membership',
   MemberSection: 'MemberSection',
+  MemberDepartment: 'MemberDepartment',
   Subject: 'Subject',
   SubjectFaculty: 'SubjectFaculty',
   InviteLink: 'InviteLink',
@@ -438,7 +439,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "semester" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "submissionReport" | "shareLink" | "notification" | "auditLog"
+    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "semester" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "memberDepartment" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "submissionReport" | "shareLink" | "notification" | "auditLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1327,6 +1328,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.MemberSectionCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.MemberSectionCountAggregateOutputType> | number
+        }
+      }
+    }
+    MemberDepartment: {
+      payload: Prisma.$MemberDepartmentPayload<ExtArgs>
+      fields: Prisma.MemberDepartmentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MemberDepartmentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MemberDepartmentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload>
+        }
+        findFirst: {
+          args: Prisma.MemberDepartmentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MemberDepartmentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload>
+        }
+        findMany: {
+          args: Prisma.MemberDepartmentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload>[]
+        }
+        create: {
+          args: Prisma.MemberDepartmentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload>
+        }
+        createMany: {
+          args: Prisma.MemberDepartmentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MemberDepartmentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload>[]
+        }
+        delete: {
+          args: Prisma.MemberDepartmentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload>
+        }
+        update: {
+          args: Prisma.MemberDepartmentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload>
+        }
+        deleteMany: {
+          args: Prisma.MemberDepartmentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MemberDepartmentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MemberDepartmentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload>[]
+        }
+        upsert: {
+          args: Prisma.MemberDepartmentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MemberDepartmentPayload>
+        }
+        aggregate: {
+          args: Prisma.MemberDepartmentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMemberDepartment>
+        }
+        groupBy: {
+          args: Prisma.MemberDepartmentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MemberDepartmentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MemberDepartmentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MemberDepartmentCountAggregateOutputType> | number
         }
       }
     }
@@ -2562,6 +2637,15 @@ export const MemberSectionScalarFieldEnum = {
 export type MemberSectionScalarFieldEnum = (typeof MemberSectionScalarFieldEnum)[keyof typeof MemberSectionScalarFieldEnum]
 
 
+export const MemberDepartmentScalarFieldEnum = {
+  id: 'id',
+  membershipId: 'membershipId',
+  departmentId: 'departmentId'
+} as const
+
+export type MemberDepartmentScalarFieldEnum = (typeof MemberDepartmentScalarFieldEnum)[keyof typeof MemberDepartmentScalarFieldEnum]
+
+
 export const SubjectScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
@@ -3393,6 +3477,7 @@ export type GlobalOmitConfig = {
   rolePermission?: Prisma.RolePermissionOmit
   membership?: Prisma.MembershipOmit
   memberSection?: Prisma.MemberSectionOmit
+  memberDepartment?: Prisma.MemberDepartmentOmit
   subject?: Prisma.SubjectOmit
   subjectFaculty?: Prisma.SubjectFacultyOmit
   inviteLink?: Prisma.InviteLinkOmit

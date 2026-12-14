@@ -155,6 +155,7 @@ export interface MembershipAuthority {
   organizationId: string;
   scopeType: ScopeLevel;
   scopeId?: string | null;
+  extraDepartmentIds?: string[];
   extraSectionIds?: string[];
   permissions: readonly string[];
 }
@@ -165,7 +166,11 @@ export interface MembershipAuthority {
 export function scopeCoversTarget(
   authority: Pick<
     MembershipAuthority,
-    "organizationId" | "scopeType" | "scopeId" | "extraSectionIds"
+    | "organizationId"
+    | "scopeType"
+    | "scopeId"
+    | "extraDepartmentIds"
+    | "extraSectionIds"
   >,
   target: ScopeHierarchy
 ): boolean {
@@ -175,6 +180,14 @@ export function scopeCoversTarget(
 
   if (authority.scopeType === "ORG") {
     return true;
+  }
+
+  if (authority.scopeType === "DEPARTMENT") {
+    return Boolean(
+      target.departmentId &&
+        (target.departmentId === authority.scopeId ||
+          authority.extraDepartmentIds?.includes(target.departmentId))
+    );
   }
 
   if (authority.scopeType === "SECTION") {
@@ -192,8 +205,6 @@ export function scopeCoversTarget(
   switch (authority.scopeType) {
     case "REGULATION":
       return target.regulationId === authority.scopeId;
-    case "DEPARTMENT":
-      return target.departmentId === authority.scopeId;
     case "BATCH":
       return target.batchId === authority.scopeId;
     case "YEAR":
@@ -302,17 +313,39 @@ export function isSectionRestrictedStudentRole(
   );
 }
 
+export const ORG_GOVERNANCE_ROLES = new Set([
+  "Owner",
+  "Admin",
+  "Principal / Dean",
+]);
+
 /**
- * Clamps Student and CR roles to strictly SECTION scope so broader
- * membership scope metadata cannot leak cross-section or org-wide access,
+ * Returns true when a role is allowed institution-wide (ORG / REGULATION) governance scope.
+ * Faculty, Coordinators, HODs, Students, CRs, and Guests remain bound to assigned Department(s) / Section(s).
+ */
+export function isOrgGovernanceRole(
+  roleName?: string | null,
+  permissions: readonly string[] = []
+): boolean {
+  if (roleName && ORG_GOVERNANCE_ROLES.has(roleName)) {
+    return true;
+  }
+  return permissions.includes("MANAGE_ROLES");
+}
+
+/**
+ * Clamps Student and CR roles to strictly SECTION scope, Faculty/HOD/Coordinator roles
+ * out of ORG/REGULATION scope into their assigned Department(s)/Section(s),
  * and keeps the platform Owner email permanently bound to ORG scope.
  */
 export function resolveEffectiveMemberScope(params: {
   email?: string | null;
   roleName?: string | null;
+  permissions?: readonly string[];
   scopeType: ScopeLevel;
   scopeId?: string | null;
   sectionId?: string | null;
+  extraDepartmentIds?: readonly string[];
   organizationId?: string | null;
 }): { scopeType: ScopeLevel; scopeId: string | null } {
   if (isPlatformOwnerEmail(params.email)) {
@@ -330,6 +363,28 @@ export function resolveEffectiveMemberScope(params: {
         params.sectionId ??
         (params.scopeType === "SECTION" ? (params.scopeId ?? null) : null),
     };
+  }
+  const primaryDeptId =
+    params.scopeType === "DEPARTMENT"
+      ? (params.scopeId ?? params.extraDepartmentIds?.[0] ?? null)
+      : (params.extraDepartmentIds?.[0] ?? null);
+
+  if (params.roleName && !isOrgGovernanceRole(params.roleName, params.permissions)) {
+    if (params.scopeType === "ORG" || params.scopeType === "REGULATION") {
+      if (primaryDeptId) {
+        return { scopeType: "DEPARTMENT", scopeId: primaryDeptId };
+      }
+      if (params.sectionId) {
+        return { scopeType: "SECTION", scopeId: params.sectionId };
+      }
+      return { scopeType: "DEPARTMENT", scopeId: null };
+    }
+    if (params.scopeType === "DEPARTMENT") {
+      return { scopeType: "DEPARTMENT", scopeId: primaryDeptId };
+    }
+  }
+  if (params.scopeType === "DEPARTMENT") {
+    return { scopeType: "DEPARTMENT", scopeId: primaryDeptId };
   }
   return {
     scopeType: params.scopeType,

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SchedulesManager } from "@/components/schedules-manager";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import { isFacultyOrStaffRole, type MembershipAuthority } from "@/lib/rbac";
+import { isFacultyOrStaffRole } from "@/lib/rbac";
 import {
   canManageScheduleRecord,
   parseScheduleData,
@@ -10,6 +10,7 @@ import {
 import {
   buildHierarchicalResourceWhere,
   buildSectionResourceWhere,
+  memberAuthorityFromActiveMembership,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -34,15 +35,11 @@ async function SchedulesView() {
         const canManageSchedules =
           isFaculty && permissions.includes("MANAGE_SCHEDULES");
 
-        const memberAuthority: MembershipAuthority = {
-          organizationId: orgId,
-          scopeType: scope.scopeType,
-          scopeId: scope.scopeId,
-          extraSectionIds: activeMembership.memberSections.map(
-            (ms) => ms.section.id
-          ),
+        const memberAuthority = memberAuthorityFromActiveMembership(
+          activeMembership,
           permissions,
-        };
+          user.email
+        );
 
         const [schedules, sections, departments, subjects] = await Promise.all([
           prisma.schedule.findMany({

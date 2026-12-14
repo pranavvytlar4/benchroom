@@ -6,10 +6,10 @@ import {
   canEditProjectRecord,
   canReportSubmissionRecord,
   isFacultyOrStaffRole,
-  type MembershipAuthority,
 } from "@/lib/rbac";
 import {
   canMemberAccessProjectRecord,
+  memberAuthorityFromActiveMembership,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getGithubZipDownloadUrl } from "@/lib/upload-rules";
@@ -126,15 +126,11 @@ export async function ProjectDetailShell({
           notFound();
         }
 
-        const memberAuthority: MembershipAuthority = {
-          organizationId: orgId,
-          scopeType: scope.scopeType,
-          scopeId: scope.scopeId,
-          extraSectionIds: activeMembership.memberSections.map(
-            (ms) => ms.section.id
-          ),
+        const memberAuthority = memberAuthorityFromActiveMembership(
+          activeMembership,
           permissions,
-        };
+          user.email
+        );
 
         const canReport = canReportSubmissionRecord({
           roleName: activeMembership.role.name,

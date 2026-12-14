@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
-import { isSectionRestrictedStudentRole, OWNER_EMAIL } from "@/lib/rbac";
+import {
+  isOrgGovernanceRole,
+  isSectionRestrictedStudentRole,
+  OWNER_EMAIL,
+} from "@/lib/rbac";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { filterScopedInvites, scopeProfileFromMemberCtx } from "@/lib/scope-filters";
 import { generateRandomToken } from "@/lib/tokens";
@@ -110,12 +114,23 @@ export async function POST(
     const prisma = getPrisma();
     const role = await prisma.role.findFirst({
       where: { id: body.roleId, organizationId: orgId },
+      include: { permissions: { select: { permissionKey: true } } },
     });
     if (!role) throw new AppError(404, "Selected role not found.");
     if (role.name === "Owner") {
       throw new AppError(
         403,
         `The Owner role is reserved exclusively for ${OWNER_EMAIL} and cannot be granted via invite links.`
+      );
+    }
+    const rolePermissions = role.permissions.map((p) => p.permissionKey);
+    if (
+      (body.scopeType === "ORG" || body.scopeType === "REGULATION") &&
+      !isOrgGovernanceRole(role.name, rolePermissions)
+    ) {
+      throw new AppError(
+        400,
+        `${role.name} invite links must target a Department or Section rather than Whole Organization.`
       );
     }
     if (role.scopeType === "ORG" && actorCtx.authority.scopeType !== "ORG") {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseBulkEmails } from "@/lib/email-parser";
 import { getPrisma } from "@/lib/prisma";
 import {
+  isOrgGovernanceRole,
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
   OWNER_EMAIL,
@@ -140,6 +141,7 @@ export async function POST(
       }),
       prisma.role.findFirst({
         where: { id: body.roleId, organizationId: orgId },
+        include: { permissions: { select: { permissionKey: true } } },
       }),
       body.scopeType === "SECTION" && body.scopeId
         ? prisma.section.findFirst({
@@ -224,6 +226,18 @@ export async function POST(
       throw new AppError(
         403,
         `${OWNER_EMAIL} is permanently the Owner and cannot be invited with the "${role.name}" role.`
+      );
+    }
+    if (
+      (body.scopeType === "ORG" || body.scopeType === "REGULATION") &&
+      !isOrgGovernanceRole(
+        role.name,
+        role.permissions.map((p) => p.permissionKey)
+      )
+    ) {
+      throw new AppError(
+        400,
+        `${role.name} email invites must target a Department or Section rather than Whole Organization.`
       );
     }
     if (role.scopeType === "ORG" && actorCtx.authority.scopeType !== "ORG") {

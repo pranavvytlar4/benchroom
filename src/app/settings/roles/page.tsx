@@ -9,6 +9,7 @@ import {
   isPlatformOwnerEmail,
   PERMISSION_KEYS,
 } from "@/lib/rbac";
+import { memberAuthorityFromActiveMembership } from "@/lib/scope-filters";
 
 async function RolesView() {
   return (
@@ -37,15 +38,11 @@ async function RolesView() {
         const canDeleteOrganization = canDeleteOrganizationRecord({
           userId: user.id,
           orgOwnerId: org?.ownerId,
-          authority: {
-            organizationId: activeMembership.organization.id,
-            scopeType: activeMembership.scopeType,
-            scopeId: activeMembership.scopeId,
-            extraSectionIds: activeMembership.memberSections.map(
-              (ms) => ms.section.id
-            ),
+          authority: memberAuthorityFromActiveMembership(
+            activeMembership,
             permissions,
-          },
+            user.email
+          ),
         });
 
         return (

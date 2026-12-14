@@ -19,6 +19,7 @@ import { WorkspaceShell } from "@/components/workspace-shell";
 import {
   buildHierarchicalResourceWhere,
   buildSectionResourceWhere,
+  getAllowedDepartmentIds,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -46,7 +47,7 @@ async function DashboardView() {
           recentContent,
           recentSchedules,
           recentProjects,
-          scopedDepartment,
+          scopedDepartments,
         ] = await Promise.all([
           prisma.subject.count({
             where: { AND: [sectionScopedWhere, { archivedAt: null }] },
@@ -103,23 +104,31 @@ async function DashboardView() {
               createdAt: true,
             },
           }),
-          scope.scopeType === "DEPARTMENT" && scope.scopeId
-            ? prisma.department.findFirst({
-                where: { id: scope.scopeId, archivedAt: null },
+          scope.scopeType === "DEPARTMENT"
+            ? prisma.department.findMany({
+                where: {
+                  id: { in: getAllowedDepartmentIds(scope) },
+                  archivedAt: null,
+                },
+                orderBy: [{ regulation: { name: "asc" } }, { code: "asc" }],
                 select: {
                   code: true,
                   name: true,
                   regulation: { select: { name: true } },
                 },
               })
-            : Promise.resolve(null),
+            : Promise.resolve([]),
         ]);
 
         const sectionPath = activeMembership.section
           ? `${activeMembership.section.year.batch.department.regulation.name} → ${activeMembership.section.year.batch.department.code} → ${activeMembership.section.year.batch.name} → ${activeMembership.section.year.label} → ${activeMembership.section.name}`
-          : scopedDepartment
-            ? `Department scope: ${scopedDepartment.regulation.name} → ${scopedDepartment.code} — ${scopedDepartment.name}`
-            : null;
+          : scopedDepartments.length > 0
+            ? `Department scope: ${scopedDepartments
+                .map((d) => `${d.regulation.name} → ${d.code}`)
+                .join(", ")}`
+            : scope.scopeType === "DEPARTMENT"
+              ? "Department scope: No department assigned yet"
+              : null;
 
         const firstName = user.name.trim().split(/\s+/)[0] || "there";
         const canUpload = permissions.includes("UPLOAD_CONTENT");

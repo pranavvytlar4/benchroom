@@ -9,6 +9,7 @@ import {
 import {
   buildMembershipScopeWhere,
   buildSectionNodeWhere,
+  getAllowedDepartmentIds,
   pruneStructureTreeForScope,
   type MemberScopeProfile,
 } from "@/lib/scope-filters";
@@ -384,8 +385,8 @@ export async function getScopedDepartments(
           ? { id: scope.scopeId }
           : {}),
       },
-      ...(scope.scopeType === "DEPARTMENT" && scope.scopeId
-        ? { id: scope.scopeId }
+      ...(scope.scopeType === "DEPARTMENT"
+        ? { id: { in: getAllowedDepartmentIds(scope) } }
         : {}),
       ...(scope.scopeType === "BATCH" && scope.scopeId
         ? { batches: { some: { id: scope.scopeId, archivedAt: null } } }
@@ -448,6 +449,7 @@ export async function getScopedFacultyOptions(
       organizationId,
       OR: [
         { scopeType: "DEPARTMENT", scopeId: { in: uniqueDepts } },
+        { memberDepartments: { some: { departmentId: { in: uniqueDepts } } } },
         { section: { year: { batch: { departmentId: { in: uniqueDepts } } } } },
         {
           memberSections: {
@@ -490,6 +492,9 @@ export async function getScopedFacultyOptions(
           year: { select: { batch: { select: { departmentId: true } } } },
         },
       },
+      memberDepartments: {
+        select: { departmentId: true },
+      },
       memberSections: {
         select: {
           section: {
@@ -507,6 +512,9 @@ export async function getScopedFacultyOptions(
     const deptIds = new Set<string>();
     if (r.scopeType === "DEPARTMENT" && r.scopeId) {
       deptIds.add(r.scopeId);
+    }
+    for (const md of r.memberDepartments) {
+      deptIds.add(md.departmentId);
     }
     if (r.section?.year.batch.departmentId) {
       deptIds.add(r.section.year.batch.departmentId);
@@ -561,6 +569,7 @@ export async function validateAssignedSubjectFaculty(
         },
       },
       memberSections: { select: { sectionId: true } },
+      memberDepartments: { select: { departmentId: true } },
     },
   });
 
@@ -580,18 +589,22 @@ export async function validateAssignedSubjectFaculty(
         `${m.user.name} does not hold a faculty or staff role.`
       );
     }
+    const extraDeptIds = m.memberDepartments.map((md) => md.departmentId);
     const effective = resolveEffectiveMemberScope({
       email: m.user.email,
       roleName: m.role.name,
+      permissions: permKeys,
       scopeType: m.scopeType,
       scopeId: m.scopeId,
       sectionId: m.sectionId,
+      extraDepartmentIds: extraDeptIds,
       organizationId,
     });
     const authority = {
       organizationId,
       scopeType: effective.scopeType,
       scopeId: effective.scopeId,
+      extraDepartmentIds: effective.scopeType === "DEPARTMENT" ? extraDeptIds : [],
       extraSectionIds: m.memberSections.map((ms) => ms.sectionId),
       permissions: permKeys,
     };

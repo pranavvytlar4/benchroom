@@ -78,6 +78,11 @@ export type Membership = Prisma.MembershipModel
  */
 export type MemberSection = Prisma.MemberSectionModel
 /**
+ * Model MemberDepartment
+ * 
+ */
+export type MemberDepartment = Prisma.MemberDepartmentModel
+/**
  * Model Subject
  * 
  */

@@ -5,6 +5,7 @@ import {
   DEFAULT_ROLES,
   hasScopedPermission,
   isBroaderOrEqualScope,
+  isOrgGovernanceRole,
   isPlatformOwnerEmail,
   OWNER_EMAIL,
   resolveEffectiveMemberScope,
@@ -260,5 +261,63 @@ describe("RBAC default roles and scoped permission evaluation", () => {
       const role = DEFAULT_ROLES.find((r) => r.name === restrictedRoleName)!;
       expect(role.permissions.includes("MANAGE_STRUCTURE")).toBe(false);
     }
+  });
+
+  it("evaluates multi-department faculty authority and clamps Faculty out of ORG governance scope", () => {
+    expect(isOrgGovernanceRole("Owner")).toBe(true);
+    expect(isOrgGovernanceRole("Admin")).toBe(true);
+    expect(isOrgGovernanceRole("Principal / Dean")).toBe(true);
+    expect(isOrgGovernanceRole("Faculty")).toBe(false);
+    expect(isOrgGovernanceRole("HOD")).toBe(false);
+    expect(isOrgGovernanceRole("Student")).toBe(false);
+
+    expect(
+      resolveEffectiveMemberScope({
+        roleName: "Faculty",
+        scopeType: "ORG",
+        scopeId: "org_1",
+        extraDepartmentIds: ["dept_csd", "dept_cse"],
+        organizationId: "org_1",
+      })
+    ).toEqual({
+      scopeType: "DEPARTMENT",
+      scopeId: "dept_csd",
+    });
+
+    expect(
+      resolveEffectiveMemberScope({
+        roleName: "Faculty",
+        scopeType: "ORG",
+        scopeId: "org_1",
+        organizationId: "org_1",
+      })
+    ).toEqual({
+      scopeType: "DEPARTMENT",
+      scopeId: null,
+    });
+
+    const faculty = DEFAULT_ROLES.find((r) => r.name === "Faculty")!;
+    const multiDeptAuth = {
+      organizationId: "org_1",
+      scopeType: "DEPARTMENT" as const,
+      scopeId: "dept_csd",
+      extraDepartmentIds: ["dept_csd", "dept_cse"],
+      permissions: faculty.permissions,
+    };
+
+    expect(
+      hasScopedPermission(multiDeptAuth, "UPLOAD_CONTENT", {
+        organizationId: "org_1",
+        departmentId: "dept_cse",
+        sectionId: "sec_cse_a",
+      })
+    ).toBe(true);
+    expect(
+      hasScopedPermission(multiDeptAuth, "UPLOAD_CONTENT", {
+        organizationId: "org_1",
+        departmentId: "dept_csm",
+        sectionId: "sec_csm_a",
+      })
+    ).toBe(false);
   });
 });

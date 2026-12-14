@@ -36,6 +36,7 @@ const addDepartmentFacultySchema = z.object({
     .enum(["Faculty", "HOD", "Class Teacher / Coordinator"])
     .optional()
     .default("Faculty"),
+  extraDepartmentIds: z.array(z.string().min(1)).optional().default([]),
 });
 
 const removeDepartmentFacultySchema = z
@@ -190,6 +191,7 @@ export async function GET(
           status: "ACTIVE",
           OR: [
             { scopeType: "DEPARTMENT", scopeId: departmentId },
+            { memberDepartments: { some: { departmentId } } },
             { section: { year: { batch: { departmentId } } } },
             {
               memberSections: {
@@ -281,6 +283,30 @@ export async function POST(
         "Only HOD or Admin can assign HOD or Coordinator roles in a department."
       );
     }
+    const targetDepartmentIds = Array.from(
+      new Set([departmentId, ...(body.extraDepartmentIds ?? [])].filter(Boolean))
+    );
+    const targetDepartmentsMeta = new Map<
+      string,
+      { id: string; code: string; name: string; pathLabel: string }
+    >([[departmentId, departmentMeta]]);
+
+    for (const extraDeptId of targetDepartmentIds) {
+      if (extraDeptId === departmentId) continue;
+      const extraCtx = await authorizeDepartmentAccess(
+        authUser.id,
+        orgId,
+        extraDeptId
+      );
+      if (body.roleName !== "Faculty" && !extraCtx.canManageRoles) {
+        throw new AppError(
+          403,
+          "Only HOD or Admin can assign HOD or Coordinator roles across selected departments."
+        );
+      }
+      targetDepartmentsMeta.set(extraDeptId, extraCtx.departmentMeta);
+    }
+
     const parsed = parseBulkEmails(body.rawEmails);
     if (parsed.validEmails.length === 0) {
       throw new AppError(
@@ -347,6 +373,7 @@ export async function POST(
             scopeId: true,
             roleId: true,
             role: { select: { name: true } },
+            memberDepartments: { select: { departmentId: true } },
           },
         });
 
@@ -359,16 +386,56 @@ export async function POST(
           continue;
         }
 
+        const existingAssignedDeptIds = new Set<string>(
+          existingMembership?.status === "ACTIVE" &&
+            existingMembership.scopeType === "DEPARTMENT"
+            ? [
+                ...(existingMembership.scopeId
+                  ? [existingMembership.scopeId]
+                  : []),
+                ...existingMembership.memberDepartments.map(
+                  (md) => md.departmentId
+                ),
+              ]
+            : []
+        );
+        const missingDeptIds = targetDepartmentIds.filter(
+          (id) => !existingAssignedDeptIds.has(id)
+        );
+
         if (
           existingMembership &&
           existingMembership.status === "ACTIVE" &&
-          existingMembership.roleId === targetRole.id &&
           existingMembership.scopeType === "DEPARTMENT" &&
-          existingMembership.scopeId === departmentId
+          missingDeptIds.length === 0
         ) {
           alreadyInDepartment.push(email);
           continue;
         }
+
+        const keepExistingDeptPrimary = Boolean(
+          existingMembership &&
+            existingMembership.status === "ACTIVE" &&
+            existingMembership.scopeType === "DEPARTMENT" &&
+            existingMembership.scopeId
+        );
+        const primaryDeptId = keepExistingDeptPrimary
+          ? existingMembership!.scopeId!
+          : departmentId;
+        const resolvedRoleId =
+          existingMembership &&
+          existingMembership.status === "ACTIVE" &&
+          existingMembership.role.name === "HOD" &&
+          body.roleName !== "HOD"
+            ? existingMembership.roleId
+            : targetRole.id;
+        const syncDeptIds = Array.from(
+          new Set([
+            ...existingAssignedDeptIds,
+            primaryDeptId,
+            ...targetDepartmentIds,
+          ])
+        );
 
         await prisma.$transaction(async (tx) => {
           const membership = await tx.membership.upsert({
@@ -379,9 +446,9 @@ export async function POST(
               },
             },
             update: {
-              roleId: targetRole.id,
+              roleId: resolvedRoleId,
               scopeType: "DEPARTMENT",
-              scopeId: departmentId,
+              scopeId: primaryDeptId,
               sectionId: null,
               status: "ACTIVE",
             },
@@ -390,15 +457,25 @@ export async function POST(
               organizationId: orgId,
               roleId: targetRole.id,
               scopeType: "DEPARTMENT",
-              scopeId: departmentId,
+              scopeId: primaryDeptId,
               sectionId: null,
               status: "ACTIVE",
             },
           });
 
-          await tx.memberSection.deleteMany({
-            where: { membershipId: membership.id },
+          await tx.memberDepartment.createMany({
+            data: syncDeptIds.map((deptId) => ({
+              membershipId: membership.id,
+              departmentId: deptId,
+            })),
+            skipDuplicates: true,
           });
+
+          if (!keepExistingDeptPrimary) {
+            await tx.memberSection.deleteMany({
+              where: { membershipId: membership.id },
+            });
+          }
 
           await tx.emailInvite.updateMany({
             where: {
@@ -454,39 +531,47 @@ export async function POST(
         continue;
       }
 
-      await prisma.emailInvite.updateMany({
-        where: {
-          organizationId: orgId,
-          email: { equals: email, mode: "insensitive" },
-          status: { in: ["PENDING", "FAILED"] },
-        },
-        data: { status: "CANCELLED" },
-      });
+      for (const targetDeptId of targetDepartmentIds) {
+        const targetMeta =
+          targetDepartmentsMeta.get(targetDeptId) ?? departmentMeta;
+        await prisma.emailInvite.updateMany({
+          where: {
+            organizationId: orgId,
+            email: { equals: email, mode: "insensitive" },
+            status: { in: ["PENDING", "FAILED"] },
+            OR: [
+              { scopeType: { not: "DEPARTMENT" } },
+              { scopeType: "DEPARTMENT", scopeId: targetDeptId },
+            ],
+          },
+          data: { status: "CANCELLED" },
+        });
 
-      const token = generateRandomToken(20);
-      const delivery = await sendInviteEmail({
-        to: email,
-        organizationName: `${departmentMeta.organizationName} (${departmentMeta.pathLabel})`,
-        roleName: targetRole.name,
-        joinUrl: `${appBaseUrl}/join/faculty/${token}`,
-        invitedByName: member.name || member.email,
-      });
-      deliveryResults.push(delivery);
+        const token = generateRandomToken(20);
+        const delivery = await sendInviteEmail({
+          to: email,
+          organizationName: `${departmentMeta.organizationName} (${targetMeta.pathLabel})`,
+          roleName: targetRole.name,
+          joinUrl: `${appBaseUrl}/join/faculty/${token}`,
+          invitedByName: member.name || member.email,
+        });
+        deliveryResults.push(delivery);
 
-      await prisma.emailInvite.create({
-        data: {
-          organizationId: orgId,
-          email,
-          roleId: targetRole.id,
-          scopeType: "DEPARTMENT",
-          scopeId: departmentId,
-          token,
-          status: delivery.ok ? "PENDING" : "FAILED",
-          expiresAt,
-          errorMessage: delivery.error ?? null,
-          invitedById: member.userId,
-        },
-      });
+        await prisma.emailInvite.create({
+          data: {
+            organizationId: orgId,
+            email,
+            roleId: targetRole.id,
+            scopeType: "DEPARTMENT",
+            scopeId: targetDeptId,
+            token,
+            status: delivery.ok ? "PENDING" : "FAILED",
+            expiresAt,
+            errorMessage: delivery.error ?? null,
+            invitedById: member.userId,
+          },
+        });
+      }
 
       pendingEmails.push(email);
     }
@@ -602,6 +687,9 @@ export async function DELETE(
               },
             },
           },
+          memberDepartments: {
+            select: { departmentId: true },
+          },
           memberSections: {
             where: {
               section: { year: { batch: { departmentId } } },
@@ -614,8 +702,12 @@ export async function DELETE(
         throw new AppError(404, "Faculty membership not found.");
       }
 
+      const belongsInMemberDepts = target.memberDepartments.some(
+        (md) => md.departmentId === departmentId
+      );
       const belongsDirectlyToDept =
         (target.scopeType === "DEPARTMENT" && target.scopeId === departmentId) ||
+        belongsInMemberDepts ||
         target.section?.year.batch.departmentId === departmentId;
       if (!belongsDirectlyToDept && target.memberSections.length === 0) {
         throw new AppError(
@@ -635,7 +727,17 @@ export async function DELETE(
         );
       }
 
+      const remainingDepartmentIds = target.memberDepartments
+        .map((md) => md.departmentId)
+        .filter((id) => id !== departmentId);
+
       await prisma.$transaction(async (tx) => {
+        await tx.memberDepartment.deleteMany({
+          where: {
+            membershipId: target.id,
+            departmentId,
+          },
+        });
         await tx.memberSection.deleteMany({
           where: {
             membershipId: target.id,
@@ -643,7 +745,14 @@ export async function DELETE(
           },
         });
 
-        if (belongsDirectlyToDept) {
+        if (remainingDepartmentIds.length > 0) {
+          if (target.scopeType === "DEPARTMENT" && target.scopeId === departmentId) {
+            await tx.membership.update({
+              where: { id: target.id },
+              data: { scopeId: remainingDepartmentIds[0] },
+            });
+          }
+        } else if (belongsDirectlyToDept) {
           await tx.membership.update({
             where: { id: target.id },
             data: {

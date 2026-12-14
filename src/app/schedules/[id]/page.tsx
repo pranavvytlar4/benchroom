@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { ScheduleDetailClient } from "@/components/schedule-detail-client";
 import { WorkspaceShell } from "@/components/workspace-shell";
-import type { MembershipAuthority } from "@/lib/rbac";
 import {
   canManageScheduleRecord,
   parseScheduleData,
 } from "@/lib/schedule-document";
 import {
   canAccessScopedResource,
+  memberAuthorityFromActiveMembership,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -84,15 +84,11 @@ async function ScheduleDetailView({
           notFound();
         }
 
-        const memberAuthority: MembershipAuthority = {
-          organizationId: orgId,
-          scopeType: scope.scopeType,
-          scopeId: scope.scopeId,
-          extraSectionIds: activeMembership.memberSections.map(
-            (ms) => ms.section.id
-          ),
+        const memberAuthority = memberAuthorityFromActiveMembership(
+          activeMembership,
           permissions,
-        };
+          user.email
+        );
 
         const canManage = canManageScheduleRecord({
           roleName: activeMembership.role.name,

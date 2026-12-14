@@ -257,6 +257,55 @@ export async function ensureUserProvisioned(
           });
         }
 
+        if (!isStudentRole && effectiveScopeType === "DEPARTMENT") {
+          const siblingDeptInvites = await tx.emailInvite.findMany({
+            where: {
+              organizationId: pendingInvite.organizationId,
+              email: { equals: user.email, mode: "insensitive" },
+              scopeType: "DEPARTMENT",
+              status: "PENDING",
+              expiresAt: { gt: now },
+            },
+            select: { id: true, scopeId: true },
+          });
+          const candidateDeptIds = Array.from(
+            new Set(
+              [
+                effectiveScopeId,
+                ...siblingDeptInvites.map((inv) => inv.scopeId),
+              ].filter((v): v is string => Boolean(v))
+            )
+          );
+          if (candidateDeptIds.length > 0) {
+            const validDepts = await tx.department.findMany({
+              where: {
+                id: { in: candidateDeptIds },
+                archivedAt: null,
+                regulation: {
+                  archivedAt: null,
+                  organizationId: pendingInvite.organizationId,
+                },
+              },
+              select: { id: true },
+            });
+            if (validDepts.length > 0) {
+              await tx.memberDepartment.createMany({
+                data: validDepts.map((d) => ({
+                  membershipId: membership.id,
+                  departmentId: d.id,
+                })),
+                skipDuplicates: true,
+              });
+            }
+          }
+          if (siblingDeptInvites.length > 0) {
+            await tx.emailInvite.updateMany({
+              where: { id: { in: siblingDeptInvites.map((inv) => inv.id) } },
+              data: { status: "ACCEPTED" },
+            });
+          }
+        }
+
         await tx.emailInvite.update({
           where: { id: pendingInvite.id },
           data: { status: "ACCEPTED" },

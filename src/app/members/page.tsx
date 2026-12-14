@@ -45,6 +45,13 @@ async function MembersView({
                   },
                 },
                 role: { select: { id: true, name: true } },
+                memberDepartments: {
+                  include: {
+                    department: {
+                      include: { regulation: true },
+                    },
+                  },
+                },
                 section: {
                   include: {
                     year: {
@@ -106,36 +113,59 @@ async function MembersView({
         return (
           <MembersManager
             organizationId={orgId}
-            initialMembers={members.map((m) => ({
-              id: m.id,
-              userId: m.userId,
-              name: m.user.name,
-              username: m.user.username,
-              email: m.user.email,
-              roleId: m.role.id,
-              roleName: m.role.name,
-              scopeType: m.scopeType,
-              scopeId: m.scopeId,
-              departmentId:
-                m.scopeType === "DEPARTMENT" && m.scopeId
-                  ? m.scopeId
-                  : (m.section?.year.batch.department.id ?? null),
-              batchId: m.section?.year.batchId ?? null,
-              yearId: m.section?.yearId ?? null,
-              sectionId: m.sectionId,
-              departmentLabel:
-                m.scopeType === "DEPARTMENT" && m.scopeId
-                  ? (deptMap.get(m.scopeId)?.label ?? m.scopeId)
-                  : m.section
-                    ? `${m.section.year.batch.department.regulation.name} → ${m.section.year.batch.department.code} — ${m.section.year.batch.department.name}`
-                    : null,
-              rollNumber: m.rollNumber,
-              employeeId: m.employeeId,
-              status: m.status,
-              sectionLabel: m.section
-                ? `${m.section.year.batch.department.regulation.name} → ${m.section.year.batch.department.code} → ${m.section.year.batch.name} → ${m.section.year.label} → ${m.section.name}`
-                : null,
-            }))}
+            initialMembers={members.map((m) => {
+              const assignedDeptIds = Array.from(
+                new Set(
+                  [
+                    ...(m.scopeType === "DEPARTMENT" && m.scopeId
+                      ? [m.scopeId]
+                      : []),
+                    ...m.memberDepartments.map((md) => md.department.id),
+                  ].filter(Boolean)
+                )
+              );
+              const assignedDeptLabels = assignedDeptIds.map((deptId) => {
+                const matched = deptMap.get(deptId);
+                if (matched) return matched.label;
+                const fromRel = m.memberDepartments.find(
+                  (md) => md.department.id === deptId
+                )?.department;
+                return fromRel
+                  ? `${fromRel.regulation.name} → ${fromRel.code} — ${fromRel.name}`
+                  : deptId;
+              });
+
+              return {
+                id: m.id,
+                userId: m.userId,
+                name: m.user.name,
+                username: m.user.username,
+                email: m.user.email,
+                roleId: m.role.id,
+                roleName: m.role.name,
+                scopeType: m.scopeType,
+                scopeId: m.scopeId,
+                departmentId:
+                  assignedDeptIds[0] ??
+                  (m.section?.year.batch.department.id ?? null),
+                departmentIds: assignedDeptIds,
+                batchId: m.section?.year.batchId ?? null,
+                yearId: m.section?.yearId ?? null,
+                sectionId: m.sectionId,
+                departmentLabel:
+                  assignedDeptLabels.length > 0
+                    ? assignedDeptLabels.join(", ")
+                    : m.section
+                      ? `${m.section.year.batch.department.regulation.name} → ${m.section.year.batch.department.code} — ${m.section.year.batch.department.name}`
+                      : null,
+                rollNumber: m.rollNumber,
+                employeeId: m.employeeId,
+                status: m.status,
+                sectionLabel: m.section
+                  ? `${m.section.year.batch.department.regulation.name} → ${m.section.year.batch.department.code} → ${m.section.year.batch.name} → ${m.section.year.label} → ${m.section.name}`
+                  : null,
+              };
+            })}
             roles={roles}
             departments={departments}
             viewerScopeType={scope.scopeType}

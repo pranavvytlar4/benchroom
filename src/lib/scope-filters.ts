@@ -1,10 +1,17 @@
-import { resolveEffectiveMemberScope, type ScopeLevel } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isSectionRestrictedStudentRole,
+  resolveEffectiveMemberScope,
+  type MembershipAuthority,
+  type ScopeLevel,
+} from "@/lib/rbac";
 
 export interface MemberScopeProfile {
   organizationId: string;
   scopeType: ScopeLevel;
   scopeId?: string | null;
   primarySectionId?: string | null;
+  extraDepartmentIds?: string[];
   extraSectionIds?: string[];
 }
 
@@ -37,29 +44,108 @@ export function getAllowedSectionIds(profile: MemberScopeProfile): string[] {
 }
 
 /**
+ * Extracts all unique Department IDs assigned to a DEPARTMENT-scoped membership.
+ */
+export function getAllowedDepartmentIds(profile: MemberScopeProfile): string[] {
+  const ids = new Set<string>();
+  if (profile.scopeType === "DEPARTMENT" && profile.scopeId) {
+    ids.add(profile.scopeId);
+  }
+  if (profile.scopeType === "DEPARTMENT") {
+    for (const extra of profile.extraDepartmentIds ?? []) {
+      if (extra) {
+        ids.add(extra);
+      }
+    }
+  }
+  return Array.from(ids);
+}
+
+function deptFilterClause(deptIds: readonly string[]) {
+  return deptIds.length === 1 ? deptIds[0] : { in: [...deptIds] };
+}
+
+/**
  * Builds a MemberScopeProfile from WorkspaceShell / getDashboardContext `activeMembership`.
  */
 export function scopeProfileFromActiveMembership(activeMembership: {
   scopeType: ScopeLevel;
   scopeId: string | null;
   organization: { id: string };
-  role?: { name: string } | null;
+  role?: {
+    name: string;
+    permissions?: readonly { permissionKey: string }[];
+  } | null;
   section: { id: string } | null;
   memberSections: { section: { id: string } }[];
+  memberDepartments?: { department: { id: string } }[];
 }): MemberScopeProfile {
   const primarySectionId = activeMembership.section?.id ?? null;
+  const rawExtraDeptIds = (activeMembership.memberDepartments ?? []).map(
+    (md) => md.department.id
+  );
+  const permissions = (activeMembership.role?.permissions ?? []).map(
+    (p) => p.permissionKey
+  );
   const effective = resolveEffectiveMemberScope({
     roleName: activeMembership.role?.name,
+    permissions,
     scopeType: activeMembership.scopeType,
     scopeId: activeMembership.scopeId,
     sectionId: primarySectionId,
+    extraDepartmentIds: rawExtraDeptIds,
+    organizationId: activeMembership.organization.id,
   });
+  const restrictExtraDepts =
+    isSectionRestrictedStudentRole(activeMembership.role?.name) ||
+    effective.scopeType === "ORG";
   return {
     organizationId: activeMembership.organization.id,
     scopeType: effective.scopeType,
     scopeId: effective.scopeId,
     primarySectionId,
+    extraDepartmentIds: restrictExtraDepts ? [] : rawExtraDeptIds,
     extraSectionIds: activeMembership.memberSections.map((ms) => ms.section.id),
+  };
+}
+
+/**
+ * Builds a MembershipAuthority from WorkspaceShell `activeMembership` and resolved permissions.
+ */
+export function memberAuthorityFromActiveMembership(
+  activeMembership: {
+    scopeType: ScopeLevel;
+    scopeId: string | null;
+    organization: { id: string };
+    role?: {
+      name: string;
+      permissions?: readonly { permissionKey: string }[];
+    } | null;
+    section: { id: string } | null;
+    memberSections: { section: { id: string } }[];
+    memberDepartments?: { department: { id: string } }[];
+  },
+  permissions: readonly string[],
+  userEmail?: string | null
+): MembershipAuthority {
+  const scope = scopeProfileFromActiveMembership(activeMembership);
+  if (isPlatformOwnerEmail(userEmail)) {
+    return {
+      organizationId: activeMembership.organization.id,
+      scopeType: "ORG",
+      scopeId: activeMembership.organization.id,
+      extraDepartmentIds: [],
+      extraSectionIds: [],
+      permissions,
+    };
+  }
+  return {
+    organizationId: activeMembership.organization.id,
+    scopeType: scope.scopeType,
+    scopeId: scope.scopeId,
+    extraDepartmentIds: scope.extraDepartmentIds ?? [],
+    extraSectionIds: scope.extraSectionIds ?? [],
+    permissions,
   };
 }
 
@@ -73,20 +159,30 @@ export function scopeProfileFromMemberCtx(memberCtx: {
   authority: {
     scopeType: ScopeLevel;
     scopeId?: string | null;
+    extraDepartmentIds?: string[];
     extraSectionIds?: string[];
+    permissions?: readonly string[];
   };
 }): MemberScopeProfile {
+  const rawExtraDeptIds = memberCtx.authority.extraDepartmentIds ?? [];
   const effective = resolveEffectiveMemberScope({
     roleName: memberCtx.roleName,
+    permissions: memberCtx.authority.permissions,
     scopeType: memberCtx.authority.scopeType,
     scopeId: memberCtx.authority.scopeId,
     sectionId: memberCtx.sectionId,
+    extraDepartmentIds: rawExtraDeptIds,
+    organizationId: memberCtx.organizationId,
   });
+  const restrictExtraDepts =
+    isSectionRestrictedStudentRole(memberCtx.roleName) ||
+    effective.scopeType === "ORG";
   return {
     organizationId: memberCtx.organizationId,
     scopeType: effective.scopeType,
     scopeId: effective.scopeId,
     primarySectionId: memberCtx.sectionId,
+    extraDepartmentIds: restrictExtraDepts ? [] : rawExtraDeptIds,
     extraSectionIds: memberCtx.authority.extraSectionIds ?? [],
   };
 }
@@ -108,8 +204,10 @@ export function canAccessScopedResource(
       return true;
     case "REGULATION":
       return Boolean(profile.scopeId && target.regulationId === profile.scopeId);
-    case "DEPARTMENT":
-      return Boolean(profile.scopeId && target.departmentId === profile.scopeId);
+    case "DEPARTMENT": {
+      const deptIds = getAllowedDepartmentIds(profile);
+      return Boolean(target.departmentId && deptIds.includes(target.departmentId));
+    }
     case "BATCH":
       return Boolean(profile.scopeId && target.batchId === profile.scopeId);
     case "YEAR":
@@ -162,10 +260,12 @@ export function buildSectionNodeWhere(profile: MemberScopeProfile) {
       return profile.scopeId
         ? { year: { batch: { department: { regulationId: profile.scopeId } } } }
         : { id: { in: [] as string[] } };
-    case "DEPARTMENT":
-      return profile.scopeId
-        ? { year: { batch: { departmentId: profile.scopeId } } }
+    case "DEPARTMENT": {
+      const deptIds = getAllowedDepartmentIds(profile);
+      return deptIds.length > 0
+        ? { year: { batch: { departmentId: deptFilterClause(deptIds) } } }
         : { id: { in: [] as string[] } };
+    }
     case "BATCH":
       return profile.scopeId
         ? { year: { batchId: profile.scopeId } }
@@ -201,13 +301,15 @@ export function buildSectionResourceWhere(profile: MemberScopeProfile) {
             }
           : { id: { in: [] as string[] } }),
       };
-    case "DEPARTMENT":
+    case "DEPARTMENT": {
+      const deptIds = getAllowedDepartmentIds(profile);
       return {
         organizationId: profile.organizationId,
-        ...(profile.scopeId
-          ? { section: { year: { batch: { departmentId: profile.scopeId } } } }
+        ...(deptIds.length > 0
+          ? { section: { year: { batch: { departmentId: deptFilterClause(deptIds) } } } }
           : { id: { in: [] as string[] } }),
       };
+    }
     case "BATCH":
       return {
         organizationId: profile.organizationId,
@@ -258,18 +360,21 @@ export function buildHierarchicalResourceWhere(profile: MemberScopeProfile) {
             }
           : { id: { in: [] as string[] } }),
       };
-    case "DEPARTMENT":
+    case "DEPARTMENT": {
+      const deptIds = getAllowedDepartmentIds(profile);
+      const deptClause = deptFilterClause(deptIds);
       return {
         organizationId: profile.organizationId,
-        ...(profile.scopeId
+        ...(deptIds.length > 0
           ? {
               OR: [
-                { departmentId: profile.scopeId },
-                { section: { year: { batch: { departmentId: profile.scopeId } } } },
+                { departmentId: deptClause },
+                { section: { year: { batch: { departmentId: deptClause } } } },
               ],
             }
           : { id: { in: [] as string[] } }),
       };
+    }
     case "BATCH":
       return {
         organizationId: profile.organizationId,
@@ -340,21 +445,28 @@ export function buildMembershipScopeWhere(profile: MemberScopeProfile) {
             }
           : { id: { in: [] as string[] } }),
       };
-    case "DEPARTMENT":
+    case "DEPARTMENT": {
+      const deptIds = getAllowedDepartmentIds(profile);
+      const deptClause = deptFilterClause(deptIds);
       return {
         organizationId: profile.organizationId,
-        ...(profile.scopeId
+        ...(deptIds.length > 0
           ? {
               OR: [
-                { scopeType: "DEPARTMENT" as const, scopeId: profile.scopeId },
+                { scopeType: "DEPARTMENT" as const, scopeId: deptClause },
                 {
-                  section: { year: { batch: { departmentId: profile.scopeId } } },
+                  memberDepartments: {
+                    some: { departmentId: deptClause },
+                  },
+                },
+                {
+                  section: { year: { batch: { departmentId: deptClause } } },
                 },
                 {
                   memberSections: {
                     some: {
                       section: {
-                        year: { batch: { departmentId: profile.scopeId } },
+                        year: { batch: { departmentId: deptClause } },
                       },
                     },
                   },
@@ -363,6 +475,7 @@ export function buildMembershipScopeWhere(profile: MemberScopeProfile) {
             }
           : { id: { in: [] as string[] } }),
       };
+    }
     case "BATCH":
       return {
         organizationId: profile.organizationId,
@@ -433,9 +546,13 @@ export function pruneStructureTreeForScope<
         return null;
       }
 
+      const deptIds =
+        profile.scopeType === "DEPARTMENT"
+          ? getAllowedDepartmentIds(profile)
+          : [];
       const departments = reg.departments
         .map((dept) => {
-          if (profile.scopeType === "DEPARTMENT" && dept.id !== profile.scopeId) {
+          if (profile.scopeType === "DEPARTMENT" && !deptIds.includes(dept.id)) {
             return null;
           }
 

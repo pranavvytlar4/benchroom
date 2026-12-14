@@ -8,7 +8,9 @@ import {
   canMemberAccessContentItem,
   canMemberAccessProjectRecord,
   filterScopedInvites,
+  getAllowedDepartmentIds,
   getAllowedSectionIds,
+  memberAuthorityFromActiveMembership,
   pruneStructureTreeForScope,
   scopeProfileFromActiveMembership,
   scopeProfileFromMemberCtx,
@@ -348,17 +350,36 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
       })
     ).toBe(false);
 
-    const faculty = scopeProfileFromActiveMembership({
+    const legacyUnassignedFaculty = scopeProfileFromActiveMembership({
       scopeType: "ORG",
       scopeId: "org-1",
       organization: { id: "org-1" },
       role: { name: "Faculty" },
       section: null,
       memberSections: [],
+      memberDepartments: [],
     });
-    expect(faculty.scopeType).toBe("ORG");
+    expect(legacyUnassignedFaculty.scopeType).toBe("DEPARTMENT");
+    expect(legacyUnassignedFaculty.scopeId).toBeNull();
     expect(
-      canAccessScopedResource(faculty, {
+      canAccessScopedResource(legacyUnassignedFaculty, {
+        organizationId: "org-1",
+        departmentId: "dept-csm",
+        sectionId: "sec-csm-b",
+      })
+    ).toBe(false);
+
+    const orgGovernanceAdmin = scopeProfileFromActiveMembership({
+      scopeType: "ORG",
+      scopeId: "org-1",
+      organization: { id: "org-1" },
+      role: { name: "Admin" },
+      section: null,
+      memberSections: [],
+    });
+    expect(orgGovernanceAdmin.scopeType).toBe("ORG");
+    expect(
+      canAccessScopedResource(orgGovernanceAdmin, {
         organizationId: "org-1",
         sectionId: "sec-csm-b",
       })
@@ -472,6 +493,7 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
       organizationId: "org-1",
       OR: [
         { scopeType: "DEPARTMENT", scopeId: "dept-csm" },
+        { memberDepartments: { some: { departmentId: "dept-csm" } } },
         { section: { year: { batch: { departmentId: "dept-csm" } } } },
         {
           memberSections: {
@@ -540,5 +562,82 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
       ]
     );
     expect(filteredInvites.map((inv) => inv.id)).toEqual(["csm", "csm-sec"]);
+  });
+
+  it("grants multi-department faculty access strictly to all assigned departments and blocks unassigned ones", () => {
+    const multiDeptFaculty = scopeProfileFromActiveMembership({
+      scopeType: "DEPARTMENT",
+      scopeId: "dept-csm",
+      organization: { id: "org-1" },
+      role: { name: "Faculty" },
+      section: null,
+      memberSections: [],
+      memberDepartments: [
+        { department: { id: "dept-csm" } },
+        { department: { id: "dept-csd" } },
+      ],
+    });
+
+    expect(getAllowedDepartmentIds(multiDeptFaculty)).toEqual([
+      "dept-csm",
+      "dept-csd",
+    ]);
+
+    expect(
+      canMemberAccessContentItem({
+        scope: multiDeptFaculty,
+        target: { organizationId: "org-1", departmentId: "dept-csd", sectionId: "sec-csd-a" },
+        userId: "fac-1",
+        uploaderId: "student-1",
+        isFacultyOrStaff: true,
+      })
+    ).toBe(true);
+    expect(
+      canMemberAccessProjectRecord({
+        scope: multiDeptFaculty,
+        target: { organizationId: "org-1", departmentId: "dept-cse", sectionId: "sec-cse-a" },
+        isTeamMember: false,
+        isFacultyOrMentor: true,
+      })
+    ).toBe(false);
+    expect(
+      canAccessScopedResource(multiDeptFaculty, {
+        organizationId: "org-1",
+        departmentId: null,
+        sectionId: null,
+      })
+    ).toBe(false);
+
+    expect(buildHierarchicalResourceWhere(multiDeptFaculty)).toEqual({
+      organizationId: "org-1",
+      OR: [
+        { departmentId: { in: ["dept-csm", "dept-csd"] } },
+        {
+          section: {
+            year: { batch: { departmentId: { in: ["dept-csm", "dept-csd"] } } },
+          },
+        },
+      ],
+    });
+
+    const authority = memberAuthorityFromActiveMembership(
+      {
+        scopeType: "ORG",
+        scopeId: "org-1",
+        organization: { id: "org-1" },
+        role: { name: "Faculty" },
+        section: null,
+        memberSections: [],
+        memberDepartments: [
+          { department: { id: "dept-csm" } },
+          { department: { id: "dept-csd" } },
+        ],
+      },
+      ["UPLOAD_CONTENT", "VIEW_CONTENT"],
+      "faculty@college.edu"
+    );
+    expect(authority.scopeType).toBe("DEPARTMENT");
+    expect(authority.scopeId).toBe("dept-csm");
+    expect(authority.extraDepartmentIds).toEqual(["dept-csm", "dept-csd"]);
   });
 });

@@ -9,7 +9,10 @@ import {
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
-import { getOrganizationSections } from "@/server/org-queries";
+import {
+  getOrganizationSections,
+  getScopedDepartments,
+} from "@/server/org-queries";
 import { formatSemesterLabel } from "@/server/semesters";
 
 async function ContentView() {
@@ -24,7 +27,7 @@ async function ContentView() {
           permissions
         );
 
-        const [items, sections, subjects] = await Promise.all([
+        const [items, sections, departments, subjects] = await Promise.all([
           prisma.contentItem.findMany({
             where: {
               AND: [buildHierarchicalResourceWhere(scope), { archivedAt: null }],
@@ -50,6 +53,7 @@ async function ContentView() {
             },
           }),
           getOrganizationSections(orgId, scope),
+          getScopedDepartments(orgId, scope),
           prisma.subject.findMany({
             where: {
               AND: [buildSectionResourceWhere(scope), { archivedAt: null }],
@@ -93,10 +97,20 @@ async function ContentView() {
               label: s.label,
               yearNumber: s.yearNumber,
             }))}
+            departments={departments.map((d) => ({
+              id: d.id,
+              code: d.code,
+              regulationName: d.regulationName,
+              label: d.label,
+            }))}
             subjects={subjects}
             canUpload={
               permissions.includes("UPLOAD_CONTENT") &&
-              (isFaculty || sections.length > 0)
+              (isFaculty
+                ? sections.length > 0 ||
+                  departments.length > 0 ||
+                  scope.scopeType === "ORG"
+                : sections.length > 0)
             }
             isFaculty={isFaculty}
             canPublishOrgWide={scope.scopeType === "ORG"}
