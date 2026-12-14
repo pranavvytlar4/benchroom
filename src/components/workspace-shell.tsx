@@ -1,5 +1,6 @@
 import { signOutAction } from "@/app/actions/auth";
 import { AppShell } from "@/components/app-shell";
+import { isFacultyOrStaffRole } from "@/lib/rbac";
 import { getActivePageContext } from "@/server/active-context";
 
 type ActiveContext = Awaited<ReturnType<typeof getActivePageContext>>;
@@ -31,6 +32,10 @@ export async function WorkspaceShell({
       }))}
       unreadNotifications={ctx.unreadNotifications}
       permissions={ctx.permissions}
+      isFaculty={isFacultyOrStaffRole(
+        ctx.activeMembership.role.name,
+        ctx.permissions
+      )}
       signOutAction={signOutAction}
     >
       {await children(ctx)}

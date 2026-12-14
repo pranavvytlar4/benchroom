@@ -11,6 +11,7 @@ import {
   ChevronDown,
   FolderGit2,
   FolderOpen,
+  GraduationCap,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -45,6 +46,7 @@ interface AppShellProps {
   organizations?: OrgOption[];
   unreadNotifications?: number;
   permissions?: string[];
+  isFaculty?: boolean;
   signOutAction: () => Promise<void>;
   children: React.ReactNode;
 }
@@ -57,7 +59,7 @@ type NavIconName =
   | "ppt"
   | "calendar"
   | "projects"
-  | "notifications"
+  | "students"
   | "members"
   | "roles"
   | "audit";
@@ -90,8 +92,8 @@ function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
       return <CalendarDays className={cls} />;
     case "projects":
       return <FolderGit2 className={cls} />;
-    case "notifications":
-      return <Bell className={cls} />;
+    case "students":
+      return <GraduationCap className={cls} />;
     case "members":
       return <Users className={cls} />;
     case "roles":
@@ -108,6 +110,7 @@ export function AppShell({
   organizations = [],
   unreadNotifications = 0,
   permissions = [],
+  isFaculty = false,
   signOutAction,
   children,
 }: AppShellProps) {
@@ -198,12 +201,11 @@ export function AppShell({
       visible: true,
     },
     {
-      href: "/notifications",
-      label: "Notifications",
+      href: "/students",
+      label: "Students",
       group: "Workspace",
-      iconName: "notifications",
-      badgeCount: unreadNotifications,
-      visible: true,
+      iconName: "students",
+      visible: isFaculty,
     },
     {
       href: "/members",

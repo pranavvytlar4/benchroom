@@ -33,6 +33,7 @@ export const config = {
     "/structure/:path*",
     "/org/:path*",
     "/subjects/:path*",
+    "/students/:path*",
     "/members/:path*",
     "/content/:path*",
     "/notes/:path*",
