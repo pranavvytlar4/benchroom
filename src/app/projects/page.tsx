@@ -242,6 +242,7 @@ async function ProjectsView() {
               yearLabel: s.yearLabel,
               batchId: s.batchId,
               batchName: s.batchName,
+              departmentId: s.departmentId,
               departmentCode: s.departmentCode,
               regulationName: s.regulationName,
             }))}

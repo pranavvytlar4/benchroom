@@ -19,6 +19,7 @@ import {
   getOrganizationSections,
   getScopedSectionStudents,
 } from "@/server/org-queries";
+import { resolveContentTargetHierarchy } from "@/server/rbac";
 import { formatSemesterLabel } from "@/server/semesters";
 
 async function PptView() {
@@ -124,14 +125,7 @@ async function PptView() {
               canSubmitPptRecord(memberAuthority, { organizationId: orgId });
 
         const mappedItems: PptCardItem[] = items.map((i) => {
-          const targetHierarchy = {
-            organizationId: i.organizationId,
-            regulationId: i.regulationId,
-            departmentId: i.departmentId,
-            batchId: i.batchId,
-            yearId: i.yearId,
-            sectionId: i.sectionId,
-          };
+          const targetHierarchy = resolveContentTargetHierarchy(i);
           const membership = i.uploader.memberships[0];
 
           return {
@@ -208,6 +202,7 @@ async function PptView() {
               yearLabel: s.yearLabel,
               batchId: s.batchId,
               batchName: s.batchName,
+              departmentId: s.departmentId,
               departmentCode: s.departmentCode,
               regulationName: s.regulationName,
             }))}

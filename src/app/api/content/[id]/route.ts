@@ -11,8 +11,10 @@ import { semesterNumberSchema } from "@/lib/validators";
 import { parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import {
+  CONTENT_SECTION_HIERARCHY_SELECT,
   requireAuthenticatedUser,
   requireOrgMember,
+  resolveContentTargetHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
 import { resolveResourceSemester } from "@/server/semesters";
@@ -58,18 +60,22 @@ export async function GET(
           select: {
             id: true,
             name: true,
+            yearId: true,
             year: {
               select: {
+                batchId: true,
                 label: true,
                 batch: {
                   select: {
                     name: true,
+                    departmentId: true,
                     department: {
                       select: {
                         id: true,
                         name: true,
                         code: true,
-                        regulation: { select: { name: true } },
+                        regulationId: true,
+                        regulation: { select: { id: true, name: true } },
                       },
                     },
                   },
@@ -104,14 +110,7 @@ export async function GET(
     if (
       !canMemberAccessContentItem({
         scope,
-        target: {
-          organizationId: item.organizationId,
-          regulationId: item.regulationId,
-          departmentId: item.departmentId,
-          batchId: item.batchId,
-          yearId: item.yearId,
-          sectionId: item.sectionId,
-        },
+        target: resolveContentTargetHierarchy(item),
         userId: user.id,
         uploaderId: item.uploaderId,
         isFacultyOrStaff: isFaculty,
@@ -146,6 +145,7 @@ export async function PATCH(
 
     const item = await prisma.contentItem.findFirst({
       where: { id, archivedAt: null },
+      include: { section: CONTENT_SECTION_HIERARCHY_SELECT },
     });
     if (!item) throw new AppError(404, "Content item not found.");
 
@@ -157,14 +157,7 @@ export async function PATCH(
     );
     const body = updateContentSchema.parse(await request.json());
 
-    const targetHierarchy = {
-      organizationId: item.organizationId,
-      regulationId: item.regulationId,
-      departmentId: item.departmentId,
-      batchId: item.batchId,
-      yearId: item.yearId,
-      sectionId: item.sectionId,
-    };
+    const targetHierarchy = resolveContentTargetHierarchy(item);
 
     if (
       !canMemberAccessContentItem({
@@ -349,6 +342,7 @@ export async function DELETE(
 
     const item = await prisma.contentItem.findFirst({
       where: { id, archivedAt: null },
+      include: { section: CONTENT_SECTION_HIERARCHY_SELECT },
     });
     if (!item) throw new AppError(404, "Content item not found.");
 
@@ -358,14 +352,7 @@ export async function DELETE(
       memberCtx.roleName,
       memberCtx.authority.permissions
     );
-    const targetHierarchy = {
-      organizationId: item.organizationId,
-      regulationId: item.regulationId,
-      departmentId: item.departmentId,
-      batchId: item.batchId,
-      yearId: item.yearId,
-      sectionId: item.sectionId,
-    };
+    const targetHierarchy = resolveContentTargetHierarchy(item);
     const inAllowedScope = canMemberAccessContentItem({
       scope,
       target: targetHierarchy,

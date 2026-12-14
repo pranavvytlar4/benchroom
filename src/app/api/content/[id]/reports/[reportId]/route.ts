@@ -5,8 +5,10 @@ import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
 import { createNotifications } from "@/server/notifications";
 import {
+  CONTENT_SECTION_HIERARCHY_SELECT,
   requireAuthenticatedUser,
   requireOrgMember,
+  resolveContentTargetHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
 
@@ -28,7 +30,11 @@ export async function PATCH(
     const report = await prisma.submissionReport.findFirst({
       where: { id: reportId, contentItemId: id },
       include: {
-        contentItem: true,
+        contentItem: {
+          include: {
+            section: CONTENT_SECTION_HIERARCHY_SELECT,
+          },
+        },
       },
     });
     if (!report || !report.contentItem || report.contentItem.archivedAt) {
@@ -37,14 +43,7 @@ export async function PATCH(
 
     const item = report.contentItem;
     const memberCtx = await requireOrgMember(user.id, item.organizationId);
-    const targetHierarchy = {
-      organizationId: item.organizationId,
-      regulationId: item.regulationId,
-      departmentId: item.departmentId,
-      batchId: item.batchId,
-      yearId: item.yearId,
-      sectionId: item.sectionId,
-    };
+    const targetHierarchy = resolveContentTargetHierarchy(item);
 
     if (
       !canReportSubmissionRecord({

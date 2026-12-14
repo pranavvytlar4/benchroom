@@ -62,6 +62,7 @@ function getScopedMatchingSectionIds(
       matchesAcademicScopeFilter(
         sections,
         {
+          departmentId: sec.departmentId,
           batchId: sec.batchId,
           yearId: sec.yearId,
           sectionId: sec.id,
@@ -89,7 +90,10 @@ export function buildSectionSubmissionChecklist(params: {
   const sectionsById = new Map(sections.map((s) => [s.id, s]));
   const matchingSectionIds = getScopedMatchingSectionIds(sections, scopeFilter);
   const hasScopeFilter = Boolean(
-    scopeFilter.batchId || scopeFilter.yearId || scopeFilter.sectionId
+    scopeFilter.departmentId ||
+      scopeFilter.batchId ||
+      scopeFilter.yearId ||
+      scopeFilter.sectionId
   );
 
   const scopedStudents = hasScopeFilter
@@ -300,6 +304,13 @@ export function buildRosterCsvFilename(params: {
     const sec = params.sections.find((s) => s.batchId === params.scopeFilter.batchId);
     if (sec) {
       scopePart = slugify(sec.batchName);
+    }
+  } else if (params.scopeFilter.departmentId) {
+    const sec = params.sections.find(
+      (s) => s.departmentId === params.scopeFilter.departmentId
+    );
+    if (sec?.departmentCode) {
+      scopePart = slugify(sec.departmentCode);
     }
   }
 

@@ -9,8 +9,10 @@ import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
 import { createNotifications } from "@/server/notifications";
 import {
+  CONTENT_SECTION_HIERARCHY_SELECT,
   requireAuthenticatedUser,
   requireOrgMember,
+  resolveContentTargetHierarchy,
   writeAuditLog,
 } from "@/server/rbac";
 
@@ -30,6 +32,7 @@ export async function GET(
 
     const item = await prisma.contentItem.findFirst({
       where: { id, archivedAt: null },
+      include: { section: CONTENT_SECTION_HIERARCHY_SELECT },
     });
     if (!item) throw new AppError(404, "Content item not found.");
 
@@ -42,14 +45,7 @@ export async function GET(
     if (
       !canMemberAccessContentItem({
         scope,
-        target: {
-          organizationId: item.organizationId,
-          regulationId: item.regulationId,
-          departmentId: item.departmentId,
-          batchId: item.batchId,
-          yearId: item.yearId,
-          sectionId: item.sectionId,
-        },
+        target: resolveContentTargetHierarchy(item),
         userId: user.id,
         uploaderId: item.uploaderId,
         isFacultyOrStaff: isFaculty,
@@ -85,6 +81,7 @@ export async function POST(
 
     const item = await prisma.contentItem.findFirst({
       where: { id, archivedAt: null },
+      include: { section: CONTENT_SECTION_HIERARCHY_SELECT },
     });
     if (!item) throw new AppError(404, "PPT not found.");
     if (item.type !== "PPT") {
@@ -92,14 +89,7 @@ export async function POST(
     }
 
     const memberCtx = await requireOrgMember(user.id, item.organizationId);
-    const targetHierarchy = {
-      organizationId: item.organizationId,
-      regulationId: item.regulationId,
-      departmentId: item.departmentId,
-      batchId: item.batchId,
-      yearId: item.yearId,
-      sectionId: item.sectionId,
-    };
+    const targetHierarchy = resolveContentTargetHierarchy(item);
 
     if (
       !canReportSubmissionRecord({

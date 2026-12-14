@@ -7,7 +7,12 @@ import {
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
-import { requireAuthenticatedUser, requireOrgMember } from "@/server/rbac";
+import {
+  CONTENT_SECTION_HIERARCHY_SELECT,
+  requireAuthenticatedUser,
+  requireOrgMember,
+  resolveContentTargetHierarchy,
+} from "@/server/rbac";
 import { readStoredFileBuffer, resolveDownloadUrl } from "@/server/storage";
 
 export async function GET(
@@ -21,6 +26,7 @@ export async function GET(
 
     const item = await prisma.contentItem.findFirst({
       where: { id, archivedAt: null },
+      include: { section: CONTENT_SECTION_HIERARCHY_SELECT },
     });
     if (!item) throw new AppError(404, "Content item not found.");
 
@@ -33,14 +39,7 @@ export async function GET(
     if (
       !canMemberAccessContentItem({
         scope,
-        target: {
-          organizationId: item.organizationId,
-          regulationId: item.regulationId,
-          departmentId: item.departmentId,
-          batchId: item.batchId,
-          yearId: item.yearId,
-          sectionId: item.sectionId,
-        },
+        target: resolveContentTargetHierarchy(item),
         userId: user.id,
         uploaderId: item.uploaderId,
         isFacultyOrStaff: isFaculty,

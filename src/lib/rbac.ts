@@ -351,9 +351,30 @@ export const ORG_GOVERNANCE_ROLES = new Set([
   "Principal / Dean",
 ]);
 
+export const DEPARTMENT_WIDE_ROLES = new Set(["HOD", "Coordinator"]);
+
+const EXPLICIT_SUB_ORG_ROLES = new Set([
+  "HOD",
+  "Coordinator",
+  "Class Teacher / Coordinator",
+  "Class Teacher",
+  "Faculty",
+  "Project Mentor",
+  "Student",
+  "CR",
+  "Guest",
+]);
+
+/**
+ * Returns true when a role naturally operates across entire Department(s) rather than a single section.
+ */
+export function isDepartmentWideRole(roleName?: string | null): boolean {
+  return Boolean(roleName && DEPARTMENT_WIDE_ROLES.has(roleName));
+}
+
 /**
  * Returns true when a role is allowed institution-wide (ORG / REGULATION) governance scope.
- * Faculty, Coordinators, HODs, Students, CRs, and Guests remain bound to assigned Department(s) / Section(s).
+ * Faculty, Coordinators, HODs, Class Teachers, Students, CRs, and Guests remain bound to assigned Department(s) / Section(s).
  */
 export function isOrgGovernanceRole(
   roleName?: string | null,
@@ -362,12 +383,15 @@ export function isOrgGovernanceRole(
   if (roleName && ORG_GOVERNANCE_ROLES.has(roleName)) {
     return true;
   }
+  if (roleName && EXPLICIT_SUB_ORG_ROLES.has(roleName)) {
+    return false;
+  }
   return permissions.includes("MANAGE_ROLES");
 }
 
 /**
- * Clamps Student and CR roles to strictly SECTION scope, Faculty/HOD/Coordinator roles
- * out of ORG/REGULATION scope into their assigned Department(s)/Section(s),
+ * Clamps Student and CR roles to strictly SECTION scope, ensures HOD/Coordinator roles operate
+ * at DEPARTMENT scope across all assigned departments, clamps Faculty out of ORG/REGULATION scope,
  * and keeps the platform Owner email permanently bound to ORG scope.
  */
 export function resolveEffectiveMemberScope(params: {
@@ -377,6 +401,7 @@ export function resolveEffectiveMemberScope(params: {
   scopeType: ScopeLevel;
   scopeId?: string | null;
   sectionId?: string | null;
+  sectionDepartmentId?: string | null;
   extraDepartmentIds?: readonly string[];
   organizationId?: string | null;
 }): { scopeType: ScopeLevel; scopeId: string | null } {
@@ -398,8 +423,24 @@ export function resolveEffectiveMemberScope(params: {
   }
   const primaryDeptId =
     params.scopeType === "DEPARTMENT"
-      ? (params.scopeId ?? params.extraDepartmentIds?.[0] ?? null)
-      : (params.extraDepartmentIds?.[0] ?? null);
+      ? (params.scopeId ??
+        params.extraDepartmentIds?.[0] ??
+        params.sectionDepartmentId ??
+        null)
+      : (params.extraDepartmentIds?.[0] ?? params.sectionDepartmentId ?? null);
+
+  if (isDepartmentWideRole(params.roleName)) {
+    if (params.scopeType === "DEPARTMENT") {
+      return { scopeType: "DEPARTMENT", scopeId: primaryDeptId };
+    }
+    if (
+      primaryDeptId ||
+      params.scopeType === "ORG" ||
+      params.scopeType === "REGULATION"
+    ) {
+      return { scopeType: "DEPARTMENT", scopeId: primaryDeptId };
+    }
+  }
 
   if (params.roleName && !isOrgGovernanceRole(params.roleName, params.permissions)) {
     if (params.scopeType === "ORG" || params.scopeType === "REGULATION") {

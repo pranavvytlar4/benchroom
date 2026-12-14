@@ -76,11 +76,23 @@ export function scopeProfileFromActiveMembership(activeMembership: {
     name: string;
     permissions?: readonly { permissionKey: string }[];
   } | null;
-  section: { id: string } | null;
+  section: {
+    id: string;
+    year?: {
+      batch?: {
+        departmentId?: string;
+        department?: { id: string };
+      };
+    };
+  } | null;
   memberSections: { section: { id: string } }[];
   memberDepartments?: { department: { id: string } }[];
 }): MemberScopeProfile {
   const primarySectionId = activeMembership.section?.id ?? null;
+  const sectionDepartmentId =
+    activeMembership.section?.year?.batch?.department?.id ??
+    activeMembership.section?.year?.batch?.departmentId ??
+    null;
   const rawExtraDeptIds = (activeMembership.memberDepartments ?? []).map(
     (md) => md.department.id
   );
@@ -93,6 +105,7 @@ export function scopeProfileFromActiveMembership(activeMembership: {
     scopeType: activeMembership.scopeType,
     scopeId: activeMembership.scopeId,
     sectionId: primarySectionId,
+    sectionDepartmentId,
     extraDepartmentIds: rawExtraDeptIds,
     organizationId: activeMembership.organization.id,
   });
@@ -155,6 +168,7 @@ export function memberAuthorityFromActiveMembership(
 export function scopeProfileFromMemberCtx(memberCtx: {
   organizationId: string;
   sectionId: string | null;
+  sectionDepartmentId?: string | null;
   roleName?: string | null;
   authority: {
     scopeType: ScopeLevel;
@@ -171,6 +185,7 @@ export function scopeProfileFromMemberCtx(memberCtx: {
     scopeType: memberCtx.authority.scopeType,
     scopeId: memberCtx.authority.scopeId,
     sectionId: memberCtx.sectionId,
+    sectionDepartmentId: memberCtx.sectionDepartmentId ?? null,
     extraDepartmentIds: rawExtraDeptIds,
     organizationId: memberCtx.organizationId,
   });
@@ -369,6 +384,8 @@ export function buildHierarchicalResourceWhere(profile: MemberScopeProfile) {
           ? {
               OR: [
                 { departmentId: deptClause },
+                { batch: { departmentId: deptClause } },
+                { year: { batch: { departmentId: deptClause } } },
                 { section: { year: { batch: { departmentId: deptClause } } } },
               ],
             }

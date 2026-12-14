@@ -127,6 +127,7 @@ export function PptManager({
   const [semesterFilter, setSemesterFilter] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("");
   const [scopeFilter, setScopeFilter] = useState<AcademicScopeSelection>({
+    departmentId: "",
     batchId: "",
     yearId: "",
     sectionId: "",
@@ -668,6 +669,7 @@ export function PptManager({
             {isFaculty ? (
               <AcademicScopeSelectors
                 mode="form"
+                includeDepartment
                 sections={sections}
                 value={submitScope}
                 onChange={handleSubmitScopeChange}
@@ -933,6 +935,7 @@ export function PptManager({
         {isFaculty ? (
           <AcademicScopeSelectors
             mode="filter"
+            includeDepartment
             sections={sections}
             value={scopeFilter}
             onChange={(nextScope) => {

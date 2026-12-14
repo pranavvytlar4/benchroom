@@ -12,6 +12,10 @@ import {
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
+import {
+  CONTENT_SECTION_HIERARCHY_SELECT,
+  resolveContentTargetHierarchy,
+} from "@/server/rbac";
 import { formatSemesterLabel } from "@/server/semesters";
 import { resolveDownloadUrl } from "@/server/storage";
 
@@ -54,6 +58,7 @@ export async function ContentDetailPageShell({
             },
             subject: { select: { id: true, name: true } },
             semester: { select: { label: true } },
+            section: CONTENT_SECTION_HIERARCHY_SELECT,
             versions: {
               orderBy: { versionNumber: "desc" },
               include: {
@@ -77,14 +82,7 @@ export async function ContentDetailPageShell({
           activeMembership.role.name,
           permissions
         );
-        const targetHierarchy = {
-          organizationId: item.organizationId,
-          regulationId: item.regulationId,
-          departmentId: item.departmentId,
-          batchId: item.batchId,
-          yearId: item.yearId,
-          sectionId: item.sectionId,
-        };
+        const targetHierarchy = resolveContentTargetHierarchy(item);
 
         if (
           !canMemberAccessContentItem({

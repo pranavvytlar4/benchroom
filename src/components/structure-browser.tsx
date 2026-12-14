@@ -100,6 +100,7 @@ interface StructureBrowserProps {
   organizationSlug: string;
   initialRegulations: RegulationNode[];
   canManageStructure: boolean;
+  canManageOrgRoot?: boolean;
   canInviteMembers?: boolean;
   focusNodeId?: string;
 }
@@ -109,6 +110,7 @@ export function StructureBrowser({
   organizationSlug,
   initialRegulations,
   canManageStructure,
+  canManageOrgRoot = true,
   canInviteMembers = false,
   focusNodeId,
 }: StructureBrowserProps) {
@@ -478,7 +480,7 @@ export function StructureBrowser({
         </div>
       )}
 
-      {canManageStructure && (
+      {canManageStructure && canManageOrgRoot && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -576,7 +578,7 @@ export function StructureBrowser({
                 )}
               </div>
 
-              {canManageStructure && (
+              {canManageStructure && canManageOrgRoot && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"

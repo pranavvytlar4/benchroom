@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import {
+  isDepartmentWideRole,
   isOrgGovernanceRole,
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
@@ -41,6 +42,15 @@ export async function PATCH(
       include: {
         role: { include: { permissions: { select: { permissionKey: true } } } },
         user: { select: { email: true } },
+        section: {
+          select: {
+            year: {
+              select: {
+                batch: { select: { departmentId: true } },
+              },
+            },
+          },
+        },
         memberDepartments: { select: { departmentId: true } },
       },
     });
@@ -196,8 +206,40 @@ export async function PATCH(
       );
     }
 
-    const effectiveDeptIds =
+    const autoPromoteDeptIds =
       !nextIsStudent &&
+      isDepartmentWideRole(nextRoleName) &&
+      body.scopeType === undefined &&
+      body.extraDepartmentIds === undefined
+        ? (() => {
+            const candidate =
+              (target.scopeType === "DEPARTMENT" ? target.scopeId : null) ??
+              target.memberDepartments[0]?.departmentId ??
+              target.section?.year.batch.departmentId ??
+              null;
+            if (!candidate) return undefined;
+            if (
+              target.scopeType !== "DEPARTMENT" ||
+              !target.scopeId ||
+              target.sectionId ||
+              !target.memberDepartments.some(
+                (md) => md.departmentId === candidate
+              )
+            ) {
+              return Array.from(
+                new Set([
+                  candidate,
+                  ...target.memberDepartments.map((md) => md.departmentId),
+                ])
+              );
+            }
+            return undefined;
+          })()
+        : undefined;
+
+    const effectiveDeptIds =
+      autoPromoteDeptIds ??
+      (!nextIsStudent &&
       (body.scopeType === "DEPARTMENT" || body.extraDepartmentIds !== undefined)
         ? Array.from(
             new Set(
@@ -210,7 +252,7 @@ export async function PATCH(
               ].filter((v): v is string => Boolean(v && v.trim()))
             )
           )
-        : undefined;
+        : undefined);
 
     const nextScopeType = nextIsStudent
       ? "SECTION"
@@ -296,7 +338,12 @@ export async function PATCH(
       metadata: body,
     });
 
-    return NextResponse.json({ member: updated });
+    return NextResponse.json({
+      member: updated,
+      departmentIds:
+        effectiveDeptIds ??
+        target.memberDepartments.map((md) => md.departmentId),
+    });
   } catch (err) {
     return handleApiError(err);
   }

@@ -143,6 +143,7 @@ export function ProjectsManager({
   );
   const [statusFilter, setStatusFilter] = useState("");
   const [scopeFilter, setScopeFilter] = useState<AcademicScopeSelection>({
+    departmentId: "",
     batchId: "",
     yearId: "",
     sectionId: "",
@@ -848,6 +849,7 @@ export function ProjectsManager({
             {isFaculty ? (
               <AcademicScopeSelectors
                 mode="form"
+                includeDepartment
                 sections={sections}
                 value={submitScope}
                 onChange={handleSubmitScopeChange}
@@ -1092,6 +1094,7 @@ export function ProjectsManager({
         {isFaculty ? (
           <AcademicScopeSelectors
             mode="filter"
+            includeDepartment
             sections={sections}
             value={scopeFilter}
             onChange={setScopeFilter}

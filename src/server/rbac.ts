@@ -23,6 +23,7 @@ export interface ResolvedMemberContext {
   roleId: string;
   roleName: string;
   sectionId: string | null;
+  sectionDepartmentId: string | null;
   authority: MembershipAuthority;
 }
 
@@ -59,6 +60,17 @@ export async function requireOrgMember(
           permissions: { select: { permissionKey: true } },
         },
       },
+      section: {
+        select: {
+          year: {
+            select: {
+              batch: {
+                select: { departmentId: true },
+              },
+            },
+          },
+        },
+      },
       memberSections: { select: { sectionId: true } },
       memberDepartments: { select: { departmentId: true } },
     },
@@ -75,6 +87,9 @@ export async function requireOrgMember(
   const extraDepartmentIds = ownerLocked
     ? []
     : membership.memberDepartments.map((md) => md.departmentId);
+  const sectionDepartmentId = ownerLocked
+    ? null
+    : (membership.section?.year.batch.departmentId ?? null);
   const effective = resolveEffectiveMemberScope({
     email: membership.user.email,
     roleName: ownerLocked ? "Owner" : membership.role.name,
@@ -82,6 +97,7 @@ export async function requireOrgMember(
     scopeType: membership.scopeType,
     scopeId: membership.scopeId,
     sectionId: membership.sectionId,
+    sectionDepartmentId,
     extraDepartmentIds,
     organizationId,
   });
@@ -96,6 +112,7 @@ export async function requireOrgMember(
     roleId: membership.role.id,
     roleName: ownerLocked ? "Owner" : membership.role.name,
     sectionId: ownerLocked ? null : membership.sectionId,
+    sectionDepartmentId,
     authority: {
       organizationId,
       scopeType: effective.scopeType,
@@ -106,6 +123,75 @@ export async function requireOrgMember(
         : membership.memberSections.map((ms) => ms.sectionId),
       permissions: rolePermissions,
     },
+  };
+}
+
+export const CONTENT_SECTION_HIERARCHY_SELECT = {
+  select: {
+    yearId: true,
+    year: {
+      select: {
+        batchId: true,
+        batch: {
+          select: {
+            departmentId: true,
+            department: {
+              select: {
+                regulationId: true,
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+/**
+ * Resolves full hierarchy metadata for a ContentItem, falling back to its linked section's
+ * parent year, batch, department, and regulation when denormalized columns are absent.
+ */
+export function resolveContentTargetHierarchy(item: {
+  organizationId: string;
+  regulationId: string | null;
+  departmentId: string | null;
+  batchId: string | null;
+  yearId: string | null;
+  sectionId: string | null;
+  section?: {
+    yearId?: string | null;
+    year?: {
+      batchId?: string | null;
+      batch?: {
+        departmentId?: string | null;
+        department?: {
+          id?: string | null;
+          regulationId?: string | null;
+          regulation?: {
+            id?: string | null;
+            name?: string | null;
+          } | null;
+        } | null;
+      } | null;
+    } | null;
+  } | null;
+}): ScopeHierarchy {
+  const sec = item.section;
+  return {
+    organizationId: item.organizationId,
+    regulationId:
+      item.regulationId ??
+      sec?.year?.batch?.department?.regulationId ??
+      sec?.year?.batch?.department?.regulation?.id ??
+      null,
+    departmentId:
+      item.departmentId ??
+      sec?.year?.batch?.departmentId ??
+      sec?.year?.batch?.department?.id ??
+      null,
+    batchId: item.batchId ?? sec?.year?.batchId ?? null,
+    yearId: item.yearId ?? sec?.yearId ?? null,
+    sectionId: item.sectionId,
   };
 }
 

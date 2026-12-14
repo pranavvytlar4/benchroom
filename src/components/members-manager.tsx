@@ -290,8 +290,51 @@ export function MembersManager({
       return;
     }
     const roleName = roles.find((r) => r.id === roleId)?.name ?? "";
+    const updatedMember = json.member as
+      | {
+          scopeType?: string;
+          scopeId?: string | null;
+          sectionId?: string | null;
+        }
+      | undefined;
+    const updatedDeptIds = Array.isArray(json.departmentIds)
+      ? (json.departmentIds as string[])
+      : undefined;
+    const deptLabels = updatedDeptIds
+      ?.map((id) => departments.find((d) => d.id === id)?.label ?? id)
+      .filter(Boolean);
+
     setMembers((prev) =>
-      prev.map((m) => (m.id === memberId ? { ...m, roleId, roleName } : m))
+      prev.map((m) =>
+        m.id === memberId
+          ? {
+              ...m,
+              roleId,
+              roleName,
+              ...(updatedMember?.scopeType
+                ? { scopeType: updatedMember.scopeType }
+                : {}),
+              ...(updatedMember && "scopeId" in updatedMember
+                ? { scopeId: updatedMember.scopeId ?? null }
+                : {}),
+              ...(updatedMember && "sectionId" in updatedMember
+                ? {
+                    sectionId: updatedMember.sectionId ?? null,
+                    ...(updatedMember.sectionId === null
+                      ? { sectionLabel: null, batchId: null, yearId: null }
+                      : {}),
+                  }
+                : {}),
+              ...(updatedDeptIds && updatedMember?.scopeType === "DEPARTMENT"
+                ? {
+                    departmentIds: updatedDeptIds,
+                    departmentId: updatedDeptIds[0] ?? null,
+                    departmentLabel: deptLabels?.join(", ") ?? m.departmentLabel,
+                  }
+                : {}),
+            }
+          : m
+      )
     );
     router.refresh();
   }

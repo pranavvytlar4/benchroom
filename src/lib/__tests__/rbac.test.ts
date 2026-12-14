@@ -5,6 +5,7 @@ import {
   DEFAULT_ROLES,
   hasScopedPermission,
   isBroaderOrEqualScope,
+  isDepartmentWideRole,
   isOrgGovernanceRole,
   isPlatformOwnerEmail,
   OWNER_EMAIL,
@@ -324,6 +325,73 @@ describe("RBAC default roles and scoped permission evaluation", () => {
         organizationId: "org_1",
         departmentId: "dept_csm",
         sectionId: "sec_csm_a",
+      })
+    ).toBe(false);
+  });
+
+  it("keeps HOD strictly bound to all assigned departments and upgrades section-scoped HODs to DEPARTMENT", () => {
+    const hod = DEFAULT_ROLES.find((r) => r.name === "HOD")!;
+    expect(isDepartmentWideRole("HOD")).toBe(true);
+    expect(isDepartmentWideRole("Coordinator")).toBe(true);
+    expect(isDepartmentWideRole("Faculty")).toBe(false);
+
+    // Even if a legacy role record carries MANAGE_ROLES, HOD stays department-scoped
+    expect(isOrgGovernanceRole("HOD", [...hod.permissions, "MANAGE_ROLES"])).toBe(
+      false
+    );
+
+    // HOD promoted from a single Section automatically sees full Department
+    expect(
+      resolveEffectiveMemberScope({
+        roleName: "HOD",
+        permissions: hod.permissions,
+        scopeType: "SECTION",
+        scopeId: "sec_csd_a",
+        sectionId: "sec_csd_a",
+        sectionDepartmentId: "dept_csd",
+        organizationId: "org_1",
+      })
+    ).toEqual({
+      scopeType: "DEPARTMENT",
+      scopeId: "dept_csd",
+    });
+
+    // Multi-department HOD has full view/moderation permissions across assigned departments only
+    const hodAuthority = {
+      organizationId: "org_1",
+      scopeType: "DEPARTMENT" as const,
+      scopeId: "dept_csd",
+      extraDepartmentIds: ["dept_csd", "dept_csm"],
+      permissions: hod.permissions,
+    };
+
+    for (const perm of [
+      "MANAGE_STRUCTURE",
+      "INVITE_MEMBERS",
+      "MANAGE_MEMBERS",
+      "UPLOAD_CONTENT",
+      "MANAGE_SCHEDULES",
+      "ADD_PROJECT",
+      "DELETE_OTHERS_CONTENT",
+      "APPROVE_CONTENT",
+      "VIEW_CONTENT",
+    ] as const) {
+      expect(
+        hasScopedPermission(hodAuthority, perm, {
+          organizationId: "org_1",
+          departmentId: "dept_csm",
+          batchId: "batch_2026",
+          yearId: "yr_1",
+          sectionId: "sec_csm_b",
+        })
+      ).toBe(true);
+    }
+
+    expect(
+      hasScopedPermission(hodAuthority, "VIEW_CONTENT", {
+        organizationId: "org_1",
+        departmentId: "dept_mech",
+        sectionId: "sec_mech_a",
       })
     ).toBe(false);
   });

@@ -570,6 +570,15 @@ export async function validateAssignedSubjectFaculty(
           permissions: { select: { permissionKey: true } },
         },
       },
+      section: {
+        select: {
+          year: {
+            select: {
+              batch: { select: { departmentId: true } },
+            },
+          },
+        },
+      },
       memberSections: { select: { sectionId: true } },
       memberDepartments: { select: { departmentId: true } },
     },
@@ -599,6 +608,7 @@ export async function validateAssignedSubjectFaculty(
       scopeType: m.scopeType,
       scopeId: m.scopeId,
       sectionId: m.sectionId,
+      sectionDepartmentId: m.section?.year.batch.departmentId ?? null,
       extraDepartmentIds: extraDeptIds,
       organizationId,
     });

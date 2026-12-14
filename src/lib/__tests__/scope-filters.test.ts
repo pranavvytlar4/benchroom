@@ -536,6 +536,8 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
       organizationId: "org-1",
       OR: [
         { departmentId: "dept-csm" },
+        { batch: { departmentId: "dept-csm" } },
+        { year: { batch: { departmentId: "dept-csm" } } },
         { section: { year: { batch: { departmentId: "dept-csm" } } } },
       ],
     });
@@ -612,6 +614,8 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
       organizationId: "org-1",
       OR: [
         { departmentId: { in: ["dept-csm", "dept-csd"] } },
+        { batch: { departmentId: { in: ["dept-csm", "dept-csd"] } } },
+        { year: { batch: { departmentId: { in: ["dept-csm", "dept-csd"] } } } },
         {
           section: {
             year: { batch: { departmentId: { in: ["dept-csm", "dept-csd"] } } },
@@ -639,5 +643,45 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
     expect(authority.scopeType).toBe("DEPARTMENT");
     expect(authority.scopeId).toBe("dept-csm");
     expect(authority.extraDepartmentIds).toEqual(["dept-csm", "dept-csd"]);
+
+    // HOD promoted from a Section still resolves DEPARTMENT-wide visibility over every section in their department
+    const hodFromSection = scopeProfileFromActiveMembership({
+      scopeType: "SECTION",
+      scopeId: "sec-csd-a",
+      organization: { id: "org-1" },
+      role: {
+        name: "HOD",
+        permissions: [
+          { permissionKey: "MANAGE_STRUCTURE" },
+          { permissionKey: "MANAGE_MEMBERS" },
+          { permissionKey: "MANAGE_ROLES" },
+        ],
+      },
+      section: {
+        id: "sec-csd-a",
+        year: { batch: { departmentId: "dept-csd", department: { id: "dept-csd" } } },
+      },
+      memberSections: [{ section: { id: "sec-csd-a" } }],
+      memberDepartments: [],
+    });
+
+    expect(hodFromSection.scopeType).toBe("DEPARTMENT");
+    expect(hodFromSection.scopeId).toBe("dept-csd");
+    expect(
+      canAccessScopedResource(hodFromSection, {
+        organizationId: "org-1",
+        departmentId: "dept-csd",
+        batchId: "batch-csd-2026",
+        yearId: "yr-csd-2",
+        sectionId: "sec-csd-d",
+      })
+    ).toBe(true);
+    expect(
+      canAccessScopedResource(hodFromSection, {
+        organizationId: "org-1",
+        departmentId: "dept-cse",
+        sectionId: "sec-cse-a",
+      })
+    ).toBe(false);
   });
 });

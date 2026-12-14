@@ -35,6 +35,7 @@ async function OrgNodeContent({
             organizationSlug={activeMembership.organization.slug}
             initialRegulations={serialized}
             canManageStructure={permissions.includes("MANAGE_STRUCTURE")}
+            canManageOrgRoot={scope.scopeType === "ORG"}
             canInviteMembers={
               permissions.includes("INVITE_MEMBERS") ||
               permissions.includes("MANAGE_MEMBERS") ||
