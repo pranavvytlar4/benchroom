@@ -18,6 +18,7 @@ import {
   Menu,
   Pencil,
   Presentation,
+  Settings,
   Shield,
   Users,
   X,
@@ -64,6 +65,7 @@ type NavIconName =
   | "students"
   | "members"
   | "roles"
+  | "settings"
   | "audit";
 
 interface NavItemConfig {
@@ -100,6 +102,8 @@ function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
       return <Users className={cls} />;
     case "roles":
       return <Shield className={cls} />;
+    case "settings":
+      return <Settings className={cls} />;
     case "audit":
       return <CheckCircle2 className={cls} />;
   }
@@ -219,9 +223,16 @@ export function AppShell({
     },
     {
       href: "/settings/roles",
-      label: "Roles & Settings",
+      label: "Roles",
       group: "Management",
       iconName: "roles",
+      visible: canManageRoles,
+    },
+    {
+      href: "/settings/organization",
+      label: "Settings",
+      group: "Management",
+      iconName: "settings",
       visible: canManageRoles,
     },
     {

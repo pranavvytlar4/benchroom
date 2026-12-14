@@ -212,7 +212,7 @@ async function DashboardView() {
                         </div>
                         {canManageRoles && (
                           <Link
-                            href="/settings/roles#organization-branding"
+                            href="/settings/organization#organization-branding"
                             className="inline-flex items-center gap-1 rounded-full border border-line bg-bg-subtle/60 px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition hover:border-accent/40 hover:text-ink"
                           >
                             <ImageIcon className="h-3 w-3 text-accent" />

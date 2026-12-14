@@ -90,8 +90,8 @@ export function OrgSetupWizard({
         } catch (uploadErr) {
           setError(
             uploadErr instanceof Error
-              ? `Organization created, but branding upload failed: ${uploadErr.message}. You can re-upload in Roles & Settings.`
-              : "Organization created, but branding upload failed. You can re-upload in Roles & Settings."
+              ? `Organization created, but branding upload failed: ${uploadErr.message}. You can re-upload in Settings.`
+              : "Organization created, but branding upload failed. You can re-upload in Settings."
           );
           return;
         }
