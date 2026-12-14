@@ -31,6 +31,7 @@ import {
   type SubmissionReportItem,
 } from "@/components/submission-report-modal";
 import { SubmissionRosterPanel } from "@/components/submission-roster-panel";
+import { UndoBanner, useUndoStack } from "@/components/ui/undo-banner";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
@@ -207,6 +208,10 @@ export function ProjectsManager({
 
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const undo = useUndoStack({
+    enableShortcut: true,
+    onError: (msg) => setError(msg),
+  });
 
   const reportedCount = useMemo(
     () =>
@@ -679,6 +684,26 @@ export function ProjectsManager({
         return;
       }
       setProjects((prev) => prev.filter((item) => item.id !== proj.id));
+      undo.pushUndo({
+        label: `Removed project "${proj.title}"`,
+        undoLabel: "Undo Delete",
+        undo: async () => {
+          const restoreRes = await fetch(`/api/projects/${proj.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ archived: false }),
+          });
+          const restoreJson = await restoreRes.json();
+          if (!restoreRes.ok) {
+            throw new Error(restoreJson.error || "Unable to restore project.");
+          }
+          setProjects((prev) =>
+            prev.some((item) => item.id === proj.id) ? prev : [proj, ...prev]
+          );
+          setMessage(`Restored project "${proj.title}".`);
+          router.refresh();
+        },
+      });
       router.refresh();
     } finally {
       setDeletingId(null);
@@ -754,6 +779,16 @@ export function ProjectsManager({
         </div>
       </div>
 
+      {undo.bannerEntry && (
+        <UndoBanner
+          label={undo.bannerEntry.label}
+          undoLabel={undo.bannerEntry.undoLabel ?? "Undo"}
+          remainingCount={undo.undoCount}
+          busy={undo.undoing}
+          onUndo={() => void undo.triggerUndo(undo.bannerEntry!.id)}
+          onDismiss={undo.dismissBanner}
+        />
+      )}
       {error && (
         <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-400">
           {error}

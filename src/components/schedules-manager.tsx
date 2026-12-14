@@ -19,6 +19,7 @@ import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { ScheduleDocumentViewer } from "@/components/schedule-document-preview";
 import { ShareButton } from "@/components/share-button";
 import { UploadedAt } from "@/components/uploaded-at";
+import { UndoBanner, useUndoStack } from "@/components/ui/undo-banner";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
@@ -210,6 +211,10 @@ export function SchedulesManager({
   const [previewing, setPreviewing] = useState<ScheduleCardItem | null>(null);
   const [busyDeleteId, setBusyDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const undo = useUndoStack({
+    enableShortcut: canManageSchedules,
+    onError: (msg) => setError(msg),
+  });
 
   const visible = useMemo(
     () =>
@@ -602,6 +607,25 @@ export function SchedulesManager({
         return;
       }
       setSchedules((prev) => prev.filter((item) => item.id !== sch.id));
+      undo.pushUndo({
+        label: `Removed schedule "${sch.title}"`,
+        undoLabel: "Undo Delete",
+        undo: async () => {
+          const restoreRes = await fetch(`/api/schedules/${sch.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ archived: false }),
+          });
+          const restoreJson = await restoreRes.json();
+          if (!restoreRes.ok) {
+            throw new Error(restoreJson.error || "Unable to restore schedule.");
+          }
+          setSchedules((prev) =>
+            prev.some((item) => item.id === sch.id) ? prev : [sch, ...prev]
+          );
+          router.refresh();
+        },
+      });
       router.refresh();
     } finally {
       setBusyDeleteId(null);
@@ -641,6 +665,17 @@ export function SchedulesManager({
         <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-400">
           {error}
         </div>
+      )}
+
+      {canManageSchedules && undo.bannerEntry && (
+        <UndoBanner
+          label={undo.bannerEntry.label}
+          undoLabel={undo.bannerEntry.undoLabel ?? "Undo"}
+          remainingCount={undo.undoCount}
+          busy={undo.undoing}
+          onUndo={() => void undo.triggerUndo(undo.bannerEntry!.id)}
+          onDismiss={undo.dismissBanner}
+        />
       )}
 
       {showForm && canManageSchedules && (

@@ -61,6 +61,7 @@ const updateScheduleSchema = z.object({
   entries: z.array(scheduleEntrySchema).optional(),
   document: scheduleDocumentSchema.nullable().optional(),
   removeDocument: z.boolean().optional(),
+  archived: z.boolean().optional(),
 });
 
 function isValidOrgStorageUrl(orgId: string, fileUrl: string): boolean {
@@ -178,7 +179,7 @@ export async function PATCH(
     const prisma = getPrisma();
 
     const existing = await prisma.schedule.findFirst({
-      where: { id, archivedAt: null },
+      where: { id },
       include: {
         section: {
           select: {
@@ -222,6 +223,10 @@ export async function PATCH(
     }
 
     const body = updateScheduleSchema.parse(await request.json());
+
+    if (existing.archivedAt && body.archived !== false) {
+      throw new AppError(404, "Schedule not found.");
+    }
 
     if (
       memberCtx.authority.scopeType !== "ORG" &&
@@ -359,6 +364,9 @@ export async function PATCH(
             }
           : {}),
         ...(body.visibility ? { visibility: body.visibility } : {}),
+        ...(body.archived !== undefined
+          ? { archivedAt: body.archived ? new Date() : null }
+          : {}),
         data: serializeScheduleData(nextEntries, nextDocument),
       },
       include: {
@@ -408,7 +416,12 @@ export async function PATCH(
     await writeAuditLog({
       organizationId: existing.organizationId,
       actorUserId: user.id,
-      action: "SCHEDULE_UPDATED",
+      action:
+        body.archived === true
+          ? "SCHEDULE_ARCHIVED"
+          : body.archived === false
+            ? "SCHEDULE_RESTORED"
+            : "SCHEDULE_UPDATED",
       targetType: "Schedule",
       targetId: updated.id,
       metadata: {

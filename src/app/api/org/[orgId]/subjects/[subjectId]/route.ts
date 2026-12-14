@@ -201,7 +201,12 @@ export async function PATCH(
     await writeAuditLog({
       organizationId: orgId,
       actorUserId: user.id,
-      action: body.archived ? "SUBJECT_ARCHIVED" : "SUBJECT_UPDATED",
+      action:
+        body.archived === true
+          ? "SUBJECT_ARCHIVED"
+          : body.archived === false
+            ? "SUBJECT_RESTORED"
+            : "SUBJECT_UPDATED",
       targetType: "Subject",
       targetId: subject.id,
       metadata: body,

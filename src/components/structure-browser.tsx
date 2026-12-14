@@ -12,12 +12,14 @@ import {
   FolderPlus,
   MailPlus,
   RotateCcw,
+  Undo2,
   Users,
   X,
 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { DepartmentFacultyModal } from "@/components/department-faculty-modal";
 import { SectionStudentsModal } from "@/components/section-students-modal";
+import { UndoBanner, useUndoStack } from "@/components/ui/undo-banner";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { getDefaultSemestersForYear } from "@/lib/semesters";
 import {
@@ -31,6 +33,11 @@ import {
   type StructureCopySourceType,
   type StructureCopyTargetType,
 } from "@/lib/structure-copy";
+import {
+  collectArchivedStructureNodes,
+  type ArchivedStructureNodeItem,
+  type StructureNodeTypeSlug,
+} from "@/lib/undo-history";
 
 interface SemesterNode {
   id: string;
@@ -99,6 +106,7 @@ interface StructureBrowserProps {
   organizationId: string;
   organizationSlug: string;
   initialRegulations: RegulationNode[];
+  initialArchivedNodes?: ArchivedStructureNodeItem[];
   canManageStructure: boolean;
   canManageOrgRoot?: boolean;
   canInviteMembers?: boolean;
@@ -109,6 +117,7 @@ export function StructureBrowser({
   organizationId,
   organizationSlug,
   initialRegulations,
+  initialArchivedNodes = [],
   canManageStructure,
   canManageOrgRoot = true,
   canInviteMembers = false,
@@ -117,11 +126,18 @@ export function StructureBrowser({
   const router = useRouter();
   const dialog = useStudioDialog();
   const [regulations, setRegulations] = useState(initialRegulations);
+  const [archivedNodes, setArchivedNodes] =
+    useState<ArchivedStructureNodeItem[]>(initialArchivedNodes);
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [showArchivedTray, setShowArchivedTray] = useState(false);
   const [newRegName, setNewRegName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const undo = useUndoStack({
+    enableShortcut: canManageStructure,
+    onError: (msg) => setError(msg),
+  });
   const [copiedNode, setCopiedNode] = useState<
     | { type: "REGULATION"; id: string; label: string; detail: string }
     | {
@@ -161,14 +177,102 @@ export function StructureBrowser({
   } | null>(null);
 
   async function refreshTree(showArchived = includeArchived) {
-    const res = await fetch(
-      `/api/org/${organizationId}/structure?includeArchived=${showArchived}`
-    );
-    const json = await res.json();
-    if (res.ok) {
-      setRegulations(json.regulations ?? []);
+    if (showArchived) {
+      const res = await fetch(
+        `/api/org/${organizationId}/structure?includeArchived=true`
+      );
+      const json = await res.json();
+      if (res.ok) {
+        const list = (json.regulations ?? []) as RegulationNode[];
+        setRegulations(list);
+        setArchivedNodes(collectArchivedStructureNodes(list));
+      }
+    } else {
+      const [activeRes, allRes] = await Promise.all([
+        fetch(`/api/org/${organizationId}/structure?includeArchived=false`),
+        fetch(`/api/org/${organizationId}/structure?includeArchived=true`),
+      ]);
+      const [activeJson, allJson] = await Promise.all([
+        activeRes.json(),
+        allRes.json(),
+      ]);
+      if (activeRes.ok) {
+        setRegulations(activeJson.regulations ?? []);
+      }
+      if (allRes.ok) {
+        setArchivedNodes(
+          collectArchivedStructureNodes(allJson.regulations ?? [])
+        );
+      }
     }
     router.refresh();
+  }
+
+  async function patchNodeArchive(
+    nodeType: StructureNodeTypeSlug,
+    nodeId: string,
+    archived: boolean
+  ) {
+    const res = await fetch(
+      `/api/org/${organizationId}/structure/${nodeType}/${nodeId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived }),
+      }
+    );
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.error || "Unable to update archive state.");
+    }
+    return json;
+  }
+
+  async function patchNodeName(
+    nodeType: StructureNodeTypeSlug,
+    nodeId: string,
+    value: string
+  ) {
+    const payload =
+      nodeType === "year" || nodeType === "semester"
+        ? { label: value }
+        : { name: value };
+    const res = await fetch(
+      `/api/org/${organizationId}/structure/${nodeType}/${nodeId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.error || "Unable to rename node.");
+    }
+    return json;
+  }
+
+  function resolveSingleSlug(
+    nodeType: string
+  ): StructureNodeTypeSlug | null {
+    switch (nodeType) {
+      case "REGULATION":
+      case "DEPARTMENTS":
+      case "DEPARTMENT":
+        return nodeType === "REGULATION" ? "regulation" : "department";
+      case "BATCH":
+        return "batch";
+      case "YEAR":
+      case "YEARS":
+        return "year";
+      case "SEMESTER":
+        return "semester";
+      case "SECTION":
+      case "SECTIONS":
+        return "section";
+      default:
+        return null;
+    }
   }
 
   async function createNode(payload: Record<string, unknown>) {
@@ -193,61 +297,124 @@ export function StructureBrowser({
           }.`
         );
       }
+      const slug = resolveSingleSlug(String(payload.nodeType ?? ""));
+      const singleId = json.node?.id as string | undefined;
+      const singleName =
+        (json.node?.name as string | undefined) ??
+        (json.node?.label as string | undefined) ??
+        (json.node?.code as string | undefined) ??
+        "item";
+      const batchNodes = Array.isArray(json.nodes)
+        ? (json.nodes as Array<{ id: string }>)
+        : null;
+
+      if (slug && singleId) {
+        undo.pushUndo({
+          label: `Added ${slug} "${singleName}"`,
+          undoLabel: "Undo Add",
+          undo: async () => {
+            await patchNodeArchive(slug, singleId, true);
+            setNotice(`Undid adding ${slug} "${singleName}".`);
+            await refreshTree();
+          },
+        });
+      } else if (slug && batchNodes && batchNodes.length > 0) {
+        const createdIds = batchNodes.map((n) => n.id);
+        undo.pushUndo({
+          label: `Added ${createdIds.length} ${slug}${createdIds.length === 1 ? "" : "s"}`,
+          undoLabel: "Undo Add",
+          undo: async () => {
+            await Promise.all(
+              createdIds.map((id) => patchNodeArchive(slug, id, true))
+            );
+            setNotice(`Undid adding ${createdIds.length} ${slug}(s).`);
+            await refreshTree();
+          },
+        });
+      }
+
       await refreshTree();
     } finally {
       setBusy(false);
     }
   }
 
-  async function renameNode(nodeType: string, nodeId: string, current: string) {
+  async function renameNode(
+    nodeType: StructureNodeTypeSlug,
+    nodeId: string,
+    current: string
+  ) {
     const next = await dialog.prompt({
       title: `Rename ${nodeType}`,
       label: "New name",
       defaultValue: current,
       confirmLabel: "Save Name",
     });
-    if (!next || next.trim() === current) return;
+    const nextTrimmed = next?.trim();
+    if (!nextTrimmed || nextTrimmed === current) return;
 
-    const payload =
-      nodeType === "year" || nodeType === "semester"
-        ? { label: next.trim() }
-        : { name: next.trim() };
-
-    const res = await fetch(
-      `/api/org/${organizationId}/structure/${nodeType}/${nodeId}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      }
-    );
-    const json = await res.json();
-    if (!res.ok) {
-      setError(json.error || "Unable to rename node.");
-      return;
+    setError(null);
+    setBusy(true);
+    try {
+      await patchNodeName(nodeType, nodeId, nextTrimmed);
+      undo.pushUndo({
+        label: `Renamed ${nodeType} "${current}" → "${nextTrimmed}"`,
+        undoLabel: "Undo Rename",
+        undo: async () => {
+          await patchNodeName(nodeType, nodeId, current);
+          setNotice(`Restored ${nodeType} name to "${current}".`);
+          await refreshTree();
+        },
+      });
+      await refreshTree();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to rename node.");
+    } finally {
+      setBusy(false);
     }
-    await refreshTree();
   }
 
   async function toggleArchive(
-    nodeType: string,
+    nodeType: StructureNodeTypeSlug,
     nodeId: string,
-    archived: boolean
+    archived: boolean,
+    displayLabel?: string
   ) {
-    const res = await fetch(
-      `/api/org/${organizationId}/structure/${nodeType}/${nodeId}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ archived }),
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    const labelText = displayLabel || nodeType;
+    try {
+      await patchNodeArchive(nodeType, nodeId, archived);
+      if (archived) {
+        undo.pushUndo({
+          label: `Archived ${nodeType} "${labelText}"`,
+          undoLabel: "Undo Archive",
+          undo: async () => {
+            await patchNodeArchive(nodeType, nodeId, false);
+            setNotice(`Restored ${nodeType} "${labelText}".`);
+            await refreshTree();
+          },
+        });
+      } else {
+        undo.pushUndo({
+          label: `Restored ${nodeType} "${labelText}"`,
+          undoLabel: "Undo Restore",
+          undo: async () => {
+            await patchNodeArchive(nodeType, nodeId, true);
+            setNotice(`Re-archived ${nodeType} "${labelText}".`);
+            await refreshTree();
+          },
+        });
       }
-    );
-    const json = await res.json();
-    if (!res.ok) {
-      setError(json.error || "Unable to update archive state.");
-      return;
+      await refreshTree();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to update archive state."
+      );
+    } finally {
+      setBusy(false);
     }
-    await refreshTree();
   }
 
   async function executePaste(payload: {
@@ -273,7 +440,36 @@ export function StructureBrowser({
         setError(json.error || "Unable to paste structure item.");
         return;
       }
-      setNotice(json.summary?.description || "Pasted successfully.");
+      const desc = json.summary?.description || "Pasted successfully.";
+      setNotice(desc);
+
+      const pastedSlug = resolveSingleSlug(payload.sourceType);
+      const createdTargetId = json.summary?.targetId as string | undefined;
+      const createdNewContainer =
+        (payload.sourceType as string) !== (payload.targetType as string) &&
+        ((payload.sourceType === "REGULATION" &&
+          json.summary?.createdRegulations === 1) ||
+          (payload.sourceType === "DEPARTMENT" &&
+            json.summary?.createdDepartments === 1) ||
+          (payload.sourceType === "BATCH" &&
+            json.summary?.createdBatches === 1) ||
+          (payload.sourceType === "YEAR" &&
+            json.summary?.createdYears === 1) ||
+          (payload.sourceType === "SECTION" &&
+            json.summary?.createdSections === 1));
+
+      if (pastedSlug && createdTargetId && createdNewContainer) {
+        undo.pushUndo({
+          label: desc,
+          undoLabel: "Undo Paste",
+          undo: async () => {
+            await patchNodeArchive(pastedSlug, createdTargetId, true);
+            setNotice(`Undid paste: archived newly created ${pastedSlug}.`);
+            await refreshTree();
+          },
+        });
+      }
+
       await refreshTree();
     } finally {
       setBusy(false);
@@ -445,20 +641,144 @@ export function StructureBrowser({
           </p>
         </div>
 
-        <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-          <input
-            type="checkbox"
-            checked={includeArchived}
-            onChange={(e) => {
-              const checked = e.target.checked;
-              setIncludeArchived(checked);
-              void refreshTree(checked);
-            }}
-            className="rounded border-slate-300"
-          />
-          Show archived nodes
-        </label>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {canManageStructure && (
+            <>
+              <button
+                type="button"
+                disabled={busy || undo.undoing || undo.undoCount === 0}
+                onClick={() => void undo.triggerUndo()}
+                title={
+                  undo.latestEntry
+                    ? `Undo: ${undo.latestEntry.label} (Ctrl+Z)`
+                    : "No recent action to undo"
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/12 px-3 py-1.5 text-xs font-semibold text-amber-400 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+                Undo
+                {undo.undoCount > 0 ? ` (${undo.undoCount})` : ""}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !showArchivedTray;
+                  setShowArchivedTray(next);
+                  if (next) {
+                    void refreshTree(includeArchived);
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                  showArchivedTray
+                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
+                    : archivedNodes.length > 0
+                      ? "border-amber-500/30 bg-bg-elev text-amber-300 hover:border-amber-400/50"
+                      : "border-line bg-bg-elev text-ink-muted hover:text-ink"
+                }`}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Restore Archived ({archivedNodes.length})
+              </button>
+            </>
+          )}
+
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={includeArchived}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setIncludeArchived(checked);
+                void refreshTree(checked);
+              }}
+              className="rounded border-slate-300"
+            />
+            Show archived nodes
+          </label>
+        </div>
       </div>
+
+      {canManageStructure && undo.bannerEntry && (
+        <UndoBanner
+          label={undo.bannerEntry.label}
+          undoLabel={undo.bannerEntry.undoLabel ?? "Undo"}
+          remainingCount={undo.undoCount}
+          busy={undo.undoing}
+          onUndo={() => void undo.triggerUndo(undo.bannerEntry!.id)}
+          onDismiss={undo.dismissBanner}
+        />
+      )}
+
+      {canManageStructure && showArchivedTray && (
+        <div className="rounded-2xl border border-line bg-bg-elev p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">
+                Archived Structure Nodes — Undo Archive / Restore
+              </h2>
+              <p className="text-xs text-ink-muted">
+                Anything archived earlier (even before refreshing the page) can
+                be restored in one click without losing its subjects or files.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowArchivedTray(false)}
+              className="rounded-lg p-1 text-ink-muted hover:bg-bg-subtle hover:text-ink"
+              aria-label="Close archived items tray"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {archivedNodes.length === 0 ? (
+            <p className="py-4 text-center text-xs text-ink-muted">
+              No archived regulations, departments, batches, years, semesters,
+              or sections.
+            </p>
+          ) : (
+            <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
+              {archivedNodes.map((item) => (
+                <div
+                  key={`${item.nodeType}-${item.nodeId}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-bg-subtle/60 px-3 py-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">
+                        {item.nodeTypeLabel}
+                      </span>
+                      <span className="font-semibold text-ink">
+                        {item.label}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-ink-muted">
+                      Location: {item.parentPath}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void toggleArchive(
+                        item.nodeType,
+                        item.nodeId,
+                        false,
+                        item.label
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Restore
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-400">
@@ -680,13 +1000,29 @@ export function StructureBrowser({
                   <button
                     type="button"
                     onClick={() =>
-                      void toggleArchive("regulation", reg.id, !reg.archivedAt)
+                      void toggleArchive(
+                        "regulation",
+                        reg.id,
+                        !reg.archivedAt,
+                        reg.name
+                      )
                     }
-                    className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-                    title={reg.archivedAt ? "Restore" : "Archive"}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition ${
+                      reg.archivedAt
+                        ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-500 hover:bg-emerald-500/20"
+                        : "border-slate-200 p-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                    }`}
+                    title={
+                      reg.archivedAt
+                        ? `Restore ${reg.name}`
+                        : `Archive ${reg.name}`
+                    }
                   >
                     {reg.archivedAt ? (
-                      <RotateCcw className="h-3.5 w-3.5 text-emerald-600" />
+                      <>
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Restore
+                      </>
                     ) : (
                       <Archive className="h-3.5 w-3.5 text-amber-600" />
                     )}
@@ -808,13 +1144,26 @@ export function StructureBrowser({
                             void toggleArchive(
                               "department",
                               dept.id,
-                              !dept.archivedAt
+                              !dept.archivedAt,
+                              `${dept.code} — ${dept.name}`
                             )
                           }
-                          className="rounded-lg border border-slate-200 p-1 hover:bg-slate-100 dark:border-slate-700"
+                          title={
+                            dept.archivedAt
+                              ? `Restore ${dept.code}`
+                              : `Archive ${dept.code}`
+                          }
+                          className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-1 text-[11px] font-medium transition ${
+                            dept.archivedAt
+                              ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-500 hover:bg-emerald-500/20"
+                              : "border-slate-200 p-1 hover:bg-slate-100 dark:border-slate-700"
+                          }`}
                         >
                           {dept.archivedAt ? (
-                            <RotateCcw className="h-3 w-3 text-emerald-600" />
+                            <>
+                              <RotateCcw className="h-3 w-3" />
+                              Restore
+                            </>
                           ) : (
                             <Archive className="h-3 w-3 text-amber-600" />
                           )}
@@ -970,13 +1319,26 @@ export function StructureBrowser({
                                   void toggleArchive(
                                     "batch",
                                     batch.id,
-                                    !batch.archivedAt
+                                    !batch.archivedAt,
+                                    `${dept.code} · ${batch.name}`
                                   )
                                 }
-                                className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-800"
+                                title={
+                                  batch.archivedAt
+                                    ? `Restore ${batch.name}`
+                                    : `Archive ${batch.name}`
+                                }
+                                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium transition ${
+                                  batch.archivedAt
+                                    ? "bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25"
+                                    : "p-1 hover:bg-slate-200 dark:hover:bg-slate-800"
+                                }`}
                               >
                                 {batch.archivedAt ? (
-                                  <RotateCcw className="h-3 w-3 text-emerald-600" />
+                                  <>
+                                    <RotateCcw className="h-3 w-3" />
+                                    Restore
+                                  </>
                                 ) : (
                                   <Archive className="h-3 w-3 text-amber-600" />
                                 )}
@@ -1129,13 +1491,26 @@ export function StructureBrowser({
                                         void toggleArchive(
                                           "year",
                                           yr.id,
-                                          !yr.archivedAt
+                                          !yr.archivedAt,
+                                          `${dept.code} · ${yr.label}`
                                         )
                                       }
-                                      className="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-800"
+                                      title={
+                                        yr.archivedAt
+                                          ? `Restore ${yr.label}`
+                                          : `Archive ${yr.label}`
+                                      }
+                                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium transition ${
+                                        yr.archivedAt
+                                          ? "bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25"
+                                          : "p-1 hover:bg-slate-200 dark:hover:bg-slate-800"
+                                      }`}
                                     >
                                       {yr.archivedAt ? (
-                                        <RotateCcw className="h-3 w-3 text-emerald-600" />
+                                        <>
+                                          <RotateCcw className="h-3 w-3" />
+                                          Restore
+                                        </>
                                       ) : (
                                         <Archive className="h-3 w-3 text-amber-600" />
                                       )}
@@ -1218,6 +1593,29 @@ export function StructureBrowser({
                                           className="opacity-70 hover:opacity-100"
                                         >
                                           <Edit3 className="h-2.5 w-2.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            void toggleArchive(
+                                              "semester",
+                                              sem.id,
+                                              !sem.archivedAt,
+                                              `${dept.code} · ${sem.label}`
+                                            )
+                                          }
+                                          title={
+                                            sem.archivedAt
+                                              ? `Restore ${sem.label}`
+                                              : `Archive ${sem.label}`
+                                          }
+                                          className="opacity-75 hover:opacity-100"
+                                        >
+                                          {sem.archivedAt ? (
+                                            <RotateCcw className="h-2.5 w-2.5 text-emerald-500" />
+                                          ) : (
+                                            <Archive className="h-2.5 w-2.5 text-amber-500" />
+                                          )}
                                         </button>
                                       </>
                                     )}
@@ -1361,15 +1759,26 @@ export function StructureBrowser({
                                           void toggleArchive(
                                             "section",
                                             sec.id,
-                                            !sec.archivedAt
+                                            !sec.archivedAt,
+                                            sec.name
                                           )
                                         }
                                         title={
-                                          sec.archivedAt ? "Restore" : "Archive"
+                                          sec.archivedAt
+                                            ? `Restore ${sec.name}`
+                                            : `Archive ${sec.name}`
+                                        }
+                                        className={
+                                          sec.archivedAt
+                                            ? "inline-flex items-center gap-0.5 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-500 hover:bg-emerald-500/25"
+                                            : undefined
                                         }
                                       >
                                         {sec.archivedAt ? (
-                                          <RotateCcw className="h-3 w-3 text-emerald-600" />
+                                          <>
+                                            <RotateCcw className="h-3 w-3" />
+                                            Restore
+                                          </>
                                         ) : (
                                           <Archive className="h-3 w-3 text-amber-600" />
                                         )}

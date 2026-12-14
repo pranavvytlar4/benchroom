@@ -3,9 +3,18 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Archive, BookMarked, Copy, Pencil, Plus } from "lucide-react";
+import {
+  Archive,
+  BookMarked,
+  Copy,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Undo2,
+} from "lucide-react";
 import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { StudioSelect } from "@/components/ui/studio-select";
+import { UndoBanner, useUndoStack } from "@/components/ui/undo-banner";
 import {
   getDepartmentOptions,
   getEligibleFacultyForTargetSections,
@@ -37,6 +46,7 @@ export interface SubjectListItem {
   sectionLabel: string;
   faculty: { id: string; name: string; username: string | null }[];
   counts: { contentItems: number; schedules: number; projects: number };
+  archivedAt?: string | null;
   canEdit?: boolean;
 }
 
@@ -79,6 +89,7 @@ export function SubjectsManager({
   const [defaultYearSem] = getDefaultSemesterPair(initialSectionYear);
 
   const [subjects, setSubjects] = useState(initialSubjects);
+  const [showArchivedSubjects, setShowArchivedSubjects] = useState(false);
   const [filterScope, setFilterScope] = useState<AcademicScopeSelection>(() => {
     const matched = defaultSectionId
       ? sections.find((s) => s.id === defaultSectionId)
@@ -159,6 +170,12 @@ export function SubjectsManager({
   const [overrideCopyFaculty, setOverrideCopyFaculty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const canAnyEditSubject =
+    canCreateSubject || subjects.some((s) => Boolean(s.canEdit));
+  const undo = useUndoStack({
+    enableShortcut: canAnyEditSubject,
+    onError: (msg) => setError(msg),
+  });
 
   const visibleSubjects = useMemo(
     () =>
@@ -299,8 +316,29 @@ export function SubjectsManager({
     return selectedFaculty.filter((id) => allowed.has(id));
   }, [scopedFacultyOptions, selectedFaculty]);
 
-  async function refresh() {
-    const res = await fetch(`/api/org/${organizationId}/subjects`);
+  async function patchSubject(
+    subjectId: string,
+    payload: Record<string, unknown>
+  ) {
+    const res = await fetch(
+      `/api/org/${organizationId}/subjects/${subjectId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.error || "Unable to update subject.");
+    }
+    return json;
+  }
+
+  async function refresh(includeArchived = showArchivedSubjects) {
+    const res = await fetch(
+      `/api/org/${organizationId}/subjects?includeArchived=${includeArchived}`
+    );
     const json = await res.json();
     if (res.ok) {
       setSubjects(
@@ -313,6 +351,7 @@ export function SubjectsManager({
             maxTeamSize?: number | null;
             sectionId: string;
             semesterNumber: number;
+            archivedAt?: string | null;
             semester?: { label: string } | null;
             section: {
               name: string;
@@ -354,6 +393,7 @@ export function SubjectsManager({
             sectionLabel: `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`,
             faculty: s.faculty.map((f) => f.user),
             counts: s._count,
+            archivedAt: s.archivedAt ?? null,
             canEdit: canCreateSubject,
           })
         )
@@ -427,6 +467,24 @@ export function SubjectsManager({
           json.skippedCount ? ` (${json.skippedCount} skipped as duplicates)` : ""
         }.`
       );
+      const createdIds = Array.isArray(json.subjects)
+        ? (json.subjects as Array<{ id: string }>).map((s) => s.id)
+        : [];
+      if (createdIds.length > 0) {
+        undo.pushUndo({
+          label: `Added ${createdIds.length} subject${createdIds.length === 1 ? "" : "s"}`,
+          undoLabel: "Undo Add",
+          undo: async () => {
+            await Promise.all(
+              createdIds.map((id) => patchSubject(id, { archived: true }))
+            );
+            setMessage(
+              `Undid adding ${createdIds.length} subject${createdIds.length === 1 ? "" : "s"}.`
+            );
+            await refresh();
+          },
+        });
+      }
       await refresh();
       return;
     }
@@ -467,6 +525,19 @@ export function SubjectsManager({
     setMaxTeamSize("");
     setSelectedFaculty([]);
     setMessage(`Subject "${json.subject.name}" created.`);
+    if (json.subject?.id) {
+      const createdId = json.subject.id as string;
+      const createdName = json.subject.name as string;
+      undo.pushUndo({
+        label: `Added subject "${createdName}"`,
+        undoLabel: "Undo Add",
+        undo: async () => {
+          await patchSubject(createdId, { archived: true });
+          setMessage(`Undid adding subject "${createdName}".`);
+          await refresh();
+        },
+      });
+    }
     await refresh();
   }
 
@@ -493,10 +564,19 @@ export function SubjectsManager({
     setMessage(null);
     setSavingEdit(true);
     try {
+      const prevSnapshot = {
+        name: editingSubject.name,
+        code: editingSubject.code ?? "",
+        description: editingSubject.description ?? "",
+        semesterNumber: editingSubject.semesterNumber,
+        maxTeamSize: editingSubject.maxTeamSize ?? null,
+        facultyUserIds: editingSubject.faculty.map((f) => f.id),
+      };
+      const editedId = editingSubject.id;
       const eligibleIds = new Set(editEligibleFaculty.map((f) => f.id));
       const cleanFacultyIds = editFacultyIds.filter((id) => eligibleIds.has(id));
       const res = await fetch(
-        `/api/org/${organizationId}/subjects/${editingSubject.id}`,
+        `/api/org/${organizationId}/subjects/${editedId}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -515,8 +595,18 @@ export function SubjectsManager({
         setError(json.error || "Unable to update subject.");
         return;
       }
+      const nextName = editName.trim();
       setEditingSubject(null);
-      setMessage(`Updated subject "${editName.trim()}".`);
+      setMessage(`Updated subject "${nextName}".`);
+      undo.pushUndo({
+        label: `Updated subject "${nextName}"`,
+        undoLabel: "Undo Edit",
+        undo: async () => {
+          await patchSubject(editedId, prevSnapshot);
+          setMessage(`Restored previous details for "${prevSnapshot.name}".`);
+          await refresh();
+        },
+      });
       await refresh();
     } finally {
       setSavingEdit(false);
@@ -548,18 +638,58 @@ export function SubjectsManager({
     setCopyTargets([]);
     setCopyFacultyIds([]);
     setOverrideCopyFaculty(false);
-    setMessage(`Copied subject to ${json.createdIds?.length ?? 0} sections.`);
+    const copiedIds = Array.isArray(json.createdIds)
+      ? (json.createdIds as string[])
+      : [];
+    setMessage(`Copied subject to ${copiedIds.length} sections.`);
+    if (copiedIds.length > 0) {
+      undo.pushUndo({
+        label: `Copied subject to ${copiedIds.length} section${copiedIds.length === 1 ? "" : "s"}`,
+        undoLabel: "Undo Copy",
+        undo: async () => {
+          await Promise.all(
+            copiedIds.map((id) => patchSubject(id, { archived: true }))
+          );
+          setMessage(`Undid copying subject to ${copiedIds.length} section(s).`);
+          await refresh();
+        },
+      });
+    }
     await refresh();
   }
 
-  async function handleArchive(id: string) {
-    const res = await fetch(`/api/org/${organizationId}/subjects/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ archived: true }),
-    });
-    if (res.ok) {
-      setSubjects((prev) => prev.filter((s) => s.id !== id));
+  async function handleArchive(sub: SubjectListItem, archived = true) {
+    setError(null);
+    try {
+      await patchSubject(sub.id, { archived });
+      if (archived) {
+        setMessage(`Archived subject "${sub.name}".`);
+        undo.pushUndo({
+          label: `Archived subject "${sub.name}"`,
+          undoLabel: "Undo Archive",
+          undo: async () => {
+            await patchSubject(sub.id, { archived: false });
+            setMessage(`Restored subject "${sub.name}".`);
+            await refresh();
+          },
+        });
+      } else {
+        setMessage(`Restored subject "${sub.name}".`);
+        undo.pushUndo({
+          label: `Restored subject "${sub.name}"`,
+          undoLabel: "Undo Restore",
+          undo: async () => {
+            await patchSubject(sub.id, { archived: true });
+            setMessage(`Re-archived subject "${sub.name}".`);
+            await refresh();
+          },
+        });
+      }
+      await refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to update subject."
+      );
     }
   }
 
@@ -575,6 +705,39 @@ export function SubjectsManager({
               Add subjects and assign different faculty across Regulations,
               Departments, Batches, Years, Sections &amp; Semesters.
             </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {canAnyEditSubject && (
+              <button
+                type="button"
+                disabled={undo.undoing || undo.undoCount === 0}
+                onClick={() => void undo.triggerUndo()}
+                title={
+                  undo.latestEntry
+                    ? `Undo: ${undo.latestEntry.label} (Ctrl+Z)`
+                    : "No recent action to undo"
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/12 px-3 py-1.5 text-xs font-semibold text-amber-400 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+                Undo
+                {undo.undoCount > 0 ? ` (${undo.undoCount})` : ""}
+              </button>
+            )}
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={showArchivedSubjects}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setShowArchivedSubjects(checked);
+                  void refresh(checked);
+                }}
+                className="rounded border-slate-300"
+              />
+              Show archived subjects
+            </label>
           </div>
         </div>
 
@@ -620,6 +783,17 @@ export function SubjectsManager({
           )}
         </div>
       </div>
+
+      {undo.bannerEntry && (
+        <UndoBanner
+          label={undo.bannerEntry.label}
+          undoLabel={undo.bannerEntry.undoLabel ?? "Undo"}
+          remainingCount={undo.undoCount}
+          busy={undo.undoing}
+          onUndo={() => void undo.triggerUndo(undo.bannerEntry!.id)}
+          onDismiss={undo.dismissBanner}
+        />
+      )}
 
       {error && (
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
@@ -1081,6 +1255,11 @@ export function SubjectsManager({
                         {sub.code}
                       </span>
                     )}
+                    {sub.archivedAt && (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400">
+                        Archived
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
                     {sub.sectionLabel}
@@ -1126,12 +1305,31 @@ export function SubjectsManager({
                     )}
                     <button
                       type="button"
-                      onClick={() => void handleArchive(sub.id)}
-                      title="Archive subject"
-                      aria-label={`Archive ${sub.name}`}
-                      className="rounded-lg border border-slate-200 p-1.5 text-amber-600 hover:bg-amber-50 dark:border-slate-700"
+                      onClick={() =>
+                        void handleArchive(sub, !sub.archivedAt)
+                      }
+                      title={
+                        sub.archivedAt ? "Restore subject" : "Archive subject"
+                      }
+                      aria-label={
+                        sub.archivedAt
+                          ? `Restore ${sub.name}`
+                          : `Archive ${sub.name}`
+                      }
+                      className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-1.5 text-xs font-medium transition ${
+                        sub.archivedAt
+                          ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25"
+                          : "border-slate-200 p-1.5 text-amber-600 hover:bg-amber-50 dark:border-slate-700"
+                      }`}
                     >
-                      <Archive className="h-3.5 w-3.5" />
+                      {sub.archivedAt ? (
+                        <>
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Restore
+                        </>
+                      ) : (
+                        <Archive className="h-3.5 w-3.5" />
+                      )}
                     </button>
                   </div>
                 )}

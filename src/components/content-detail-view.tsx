@@ -23,6 +23,7 @@ import {
   uploadOrgFile,
 } from "@/lib/client-upload";
 import { StudioSelect } from "@/components/ui/studio-select";
+import { UndoBanner } from "@/components/ui/undo-banner";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 
 interface VersionRow {
@@ -106,6 +107,8 @@ export function ContentDetailView({
   const [allowDownload, setAllowDownload] = useState(item.allowDownload);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [archived, setArchived] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   const backHref = item.type === "PPT" ? "/ppt" : "/content";
   const backLabel = item.type === "PPT" ? "Back to PPT" : "Back to Content Library";
@@ -209,15 +212,44 @@ export function ContentDetailView({
   async function handleDelete() {
     const ok = await dialog.confirm({
       title: `Archive this ${item.type === "PPT" ? "PPT" : "item"}?`,
-      description: `This ${item.type === "PPT" ? "PPT" : "item"} will be hidden from active listings.`,
+      description: `This ${item.type === "PPT" ? "PPT" : "item"} will be hidden from active listings. You can undo immediately afterward.`,
       confirmLabel: "Archive",
       danger: true,
     });
     if (!ok) return;
+    setError(null);
     const res = await fetch(`/api/content/${item.id}`, { method: "DELETE" });
     if (res.ok) {
-      router.push(backHref);
+      setArchived(true);
+      setMessage(
+        `Archived ${item.type === "PPT" ? "PPT" : "item"} "${title}". Click Undo Archive below to restore it, or use Back to return.`
+      );
       router.refresh();
+    } else {
+      const json = await res.json().catch(() => ({}));
+      setError(json.error || "Unable to archive this item.");
+    }
+  }
+
+  async function handleUndoArchive() {
+    setError(null);
+    setRestoring(true);
+    try {
+      const res = await fetch(`/api/content/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: false }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Unable to restore this item.");
+        return;
+      }
+      setArchived(false);
+      setMessage(`Restored "${title}" back to active listings.`);
+      router.refresh();
+    } finally {
+      setRestoring(false);
     }
   }
 
@@ -230,6 +262,15 @@ export function ContentDetailView({
         <ArrowLeft className="h-3.5 w-3.5" /> {backLabel}
       </Link>
 
+      {archived && (
+        <UndoBanner
+          label={`This ${item.type === "PPT" ? "PPT" : "item"} is currently archived and hidden from active listings.`}
+          undoLabel="Undo Archive"
+          busy={restoring}
+          shortcutHint=""
+          onUndo={() => void handleUndoArchive()}
+        />
+      )}
       {error && (
         <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-400">
           {error}

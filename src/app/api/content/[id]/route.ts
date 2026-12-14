@@ -32,6 +32,7 @@ const updateContentSchema = z.object({
     .optional(),
   allowDownload: z.boolean().optional(),
   approved: z.boolean().optional(),
+  archived: z.boolean().optional(),
   newVersion: z
     .object({
       fileUrl: z.string().min(1),
@@ -144,7 +145,7 @@ export async function PATCH(
     const prisma = getPrisma();
 
     const item = await prisma.contentItem.findFirst({
-      where: { id, archivedAt: null },
+      where: { id },
       include: { section: CONTENT_SECTION_HIERARCHY_SELECT },
     });
     if (!item) throw new AppError(404, "Content item not found.");
@@ -156,6 +157,10 @@ export async function PATCH(
       memberCtx.authority.permissions
     );
     const body = updateContentSchema.parse(await request.json());
+
+    if (item.archivedAt && body.archived !== false) {
+      throw new AppError(404, "Content item not found.");
+    }
 
     const targetHierarchy = resolveContentTargetHierarchy(item);
 
@@ -215,6 +220,7 @@ export async function PATCH(
         body.subjectId !== undefined ||
         body.visibility !== undefined ||
         body.allowDownload !== undefined ||
+        body.archived !== undefined ||
         body.newVersion !== undefined) &&
       !isOwner &&
       !canDeleteOrEditOthers
@@ -304,6 +310,9 @@ export async function PATCH(
           ...(body.approved !== undefined
             ? { approved: body.approved, approvedById: user.id }
             : {}),
+          ...(body.archived !== undefined
+            ? { archivedAt: body.archived ? new Date() : null }
+            : {}),
           ...(body.newVersion
             ? {
                 version: nextVersionNumber,
@@ -320,7 +329,14 @@ export async function PATCH(
     await writeAuditLog({
       organizationId: item.organizationId,
       actorUserId: user.id,
-      action: body.newVersion ? "CONTENT_VERSION_ADDED" : "CONTENT_UPDATED",
+      action:
+        body.archived === true
+          ? "CONTENT_ARCHIVED"
+          : body.archived === false
+            ? "CONTENT_RESTORED"
+            : body.newVersion
+              ? "CONTENT_VERSION_ADDED"
+              : "CONTENT_UPDATED",
       targetType: item.type,
       targetId: item.id,
     });

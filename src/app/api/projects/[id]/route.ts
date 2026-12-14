@@ -61,6 +61,7 @@ const updateProjectSchema = z.object({
     .optional(),
   mentorId: z.string().nullable().optional(),
   maxTeamSize: z.coerce.number().int().min(1).max(20).optional(),
+  archived: z.boolean().optional(),
 });
 
 export async function GET(
@@ -197,7 +198,7 @@ export async function PATCH(
     const prisma = getPrisma();
 
     const project = await prisma.project.findFirst({
-      where: { id, archivedAt: null },
+      where: { id },
       include: {
         members: { where: { status: "ACCEPTED" } },
       },
@@ -207,6 +208,10 @@ export async function PATCH(
     const memberCtx = await requireOrgMember(user.id, project.organizationId);
     const scope = scopeProfileFromMemberCtx(memberCtx);
     const body = updateProjectSchema.parse(await request.json());
+
+    if (project.archivedAt && body.archived !== false) {
+      throw new AppError(404, "Project not found.");
+    }
 
     const isTeamMember = canEditProjectRecord({
       userId: user.id,
@@ -288,6 +293,22 @@ export async function PATCH(
 
     if (editingProjectFields && !isTeamMember) {
       throw new AppError(403, "Only accepted team members can edit this project.");
+    }
+
+    if (body.archived !== undefined) {
+      const canToggleArchive = canDeleteProjectRecord({
+        userId: user.id,
+        createdById: project.createdById,
+        members: project.members,
+        authority: memberCtx.authority,
+        target: hierarchy,
+      });
+      if (!canToggleArchive) {
+        throw new AppError(
+          403,
+          "Only the project creator, team lead, or HOD/Admin can archive or restore this project."
+        );
+      }
     }
 
     if (
@@ -399,13 +420,21 @@ export async function PATCH(
         ...(body.maxTeamSize !== undefined
           ? { maxTeamSize: body.maxTeamSize }
           : {}),
+        ...(body.archived !== undefined
+          ? { archivedAt: body.archived ? new Date() : null }
+          : {}),
       },
     });
 
     await writeAuditLog({
       organizationId: project.organizationId,
       actorUserId: user.id,
-      action: "PROJECT_UPDATED",
+      action:
+        body.archived === true
+          ? "PROJECT_ARCHIVED"
+          : body.archived === false
+            ? "PROJECT_RESTORED"
+            : "PROJECT_UPDATED",
       targetType: "Project",
       targetId: project.id,
       metadata: { title: updated.title, status: updated.status },

@@ -132,6 +132,7 @@ async function SubjectsView({
                 sectionLabel: `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`,
                 faculty: s.faculty.map((f) => f.user),
                 counts: s._count,
+                archivedAt: s.archivedAt ? s.archivedAt.toISOString() : null,
                 canEdit,
               };
             })}
