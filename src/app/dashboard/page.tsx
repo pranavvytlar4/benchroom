@@ -201,8 +201,8 @@ async function DashboardView() {
                       size="lg"
                       className={
                         orgBannerUrl
-                          ? "relative z-10 -mt-12 border-4 border-bg-elev shadow-lg"
-                          : "h-14 w-14 rounded-2xl"
+                          ? "relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-lg"
+                          : ""
                       }
                     />
                     <div className="min-w-0 space-y-1.5">

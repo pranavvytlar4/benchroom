@@ -41,7 +41,7 @@ export function OrgBanner({
       )}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg-elev/85 via-bg-elev/20 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg-elev/55 via-transparent to-transparent"
       />
       {children}
     </div>

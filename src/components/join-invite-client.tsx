@@ -88,20 +88,22 @@ export function JoinInviteClient({
         />
       )}
       <form onSubmit={handleAccept} className="space-y-4 p-6">
-      <div className="flex items-center gap-3">
+      <div
+        className={`flex gap-3.5 ${organizationBannerUrl ? "items-start" : "items-center"}`}
+      >
         {organizationLogoUrl ? (
           <OrgLogo
             name={organizationName}
             logoUrl={organizationLogoUrl}
-            size="md"
+            size={organizationBannerUrl ? "lg" : "md"}
             className={
               organizationBannerUrl
-                ? "relative z-10 -mt-10 h-12 w-12 border-2 border-bg-elev shadow-md"
+                ? "relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-lg"
                 : ""
             }
           />
         ) : (
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
             <GraduationCap className="h-5 w-5" />
           </div>
         )}

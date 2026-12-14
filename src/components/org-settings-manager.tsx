@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { OrgBrandingFields } from "@/components/org-branding-fields";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { uploadOrgFile } from "@/lib/client-upload";
 import {
@@ -239,204 +240,217 @@ export function OrgSettingsManager({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
           Organization Settings
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-sm text-ink-muted">
           Manage organization branding, college profile details, security
           policies, and workspace limits.
         </p>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-400">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
           {message}
         </div>
       )}
 
-      <form
-        id="organization-branding"
-        onSubmit={handleSaveBranding}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <ImageIcon className="h-5 w-5 text-accent" />
+      <SpotlightCard beam className="p-6">
+        <form
+          id="organization-branding"
+          onSubmit={handleSaveBranding}
+          className="space-y-5"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/12 text-accent">
+                <ImageIcon className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-ink">
+                  Organization Branding
+                </h2>
+                <p className="text-xs text-ink-muted">
+                  Upload a logo or banner directly, or paste an image URL below
+                  and click Save Branding.
+                </p>
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={savingBranding || uploadingAsset !== null}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-ink shadow-[0_8px_24px_-8px_var(--glow)] transition hover:brightness-110 disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {savingBranding ? "Saving..." : "Save Branding"}
+            </button>
+          </div>
+
+          <OrgBrandingFields
+            organizationName={orgName || savedOrgName}
+            logoInputUrl={logoUrl}
+            bannerInputUrl={bannerUrl}
+            logoPreviewUrl={logoPreviewUrl}
+            bannerPreviewUrl={bannerPreviewUrl}
+            uploadingLogo={uploadingAsset === "logo"}
+            uploadingBanner={uploadingAsset === "banner"}
+            disabled={savingBranding}
+            onLogoUrlChange={(next) => {
+              setLogoUrl(next);
+              const normalized = normalizeOptionalImageUrl(next);
+              setLogoPreviewUrl(
+                normalized.startsWith("http://") ||
+                  normalized.startsWith("https://")
+                  ? normalized
+                  : null
+              );
+            }}
+            onBannerUrlChange={(next) => {
+              setBannerUrl(next);
+              const normalized = normalizeOptionalImageUrl(next);
+              setBannerPreviewUrl(
+                normalized.startsWith("http://") ||
+                  normalized.startsWith("https://")
+                  ? normalized
+                  : null
+              );
+            }}
+            onSelectLogoFile={(file) => void handleUploadBrandingFile("logo", file)}
+            onSelectBannerFile={(file) =>
+              void handleUploadBrandingFile("banner", file)
+            }
+            onClearLogo={() => void handleClearBranding("logo")}
+            onClearBanner={() => void handleClearBranding("banner")}
+          />
+        </form>
+      </SpotlightCard>
+
+      <SpotlightCard className="p-6">
+        <form onSubmit={handleSaveSettings} className="space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-bg-subtle text-accent">
+              <Settings className="h-4 w-4" />
+            </div>
             <div>
-              <h2 className="text-base font-semibold">
-                Organization Branding
+              <h2 className="text-base font-semibold text-ink">
+                Organization Security &amp; Limits
               </h2>
-              <p className="text-xs text-slate-500">
-                Upload or link a college logo and banner displayed on the
-                dashboard, sidebar, and invitation pages.
+              <p className="text-xs text-ink-muted">
+                Configure organization name, allowed email domains, team size,
+                and sharing policies.
               </p>
             </div>
           </div>
+
+          <div>
+            <label className="block text-xs font-medium text-ink">
+              Organization / College Name
+            </label>
+            <input
+              minLength={3}
+              maxLength={100}
+              value={orgName}
+              onChange={(e) => setOrgName(e.target.value)}
+              placeholder="e.g. CMR Technical Campus"
+              className="mt-1.5 w-full rounded-xl border border-line bg-bg-subtle/70 px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-ink">
+              Allowed Email Domains (comma-separated, blank = any Gmail)
+            </label>
+            <input
+              value={domainsText}
+              onChange={(e) => setDomainsText(e.target.value)}
+              placeholder="horizon.edu, cs.horizon.edu"
+              className="mt-1.5 w-full rounded-xl border border-line bg-bg-subtle/70 px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-ink">
+                Default Max Team Size
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={settings.defaultMaxTeamSize}
+                onChange={(e) =>
+                  setSettings((s) => ({
+                    ...s,
+                    defaultMaxTeamSize: Number(e.target.value) || 4,
+                  }))
+                }
+                className="mt-1.5 w-full rounded-xl border border-line bg-bg-subtle/70 px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-ink">
+                Max Upload Limit (MB)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={settings.maxUploadMb}
+                onChange={(e) =>
+                  setSettings((s) => ({
+                    ...s,
+                    maxUploadMb: Number(e.target.value) || 25,
+                  }))
+                }
+                className="mt-1.5 w-full rounded-xl border border-line bg-bg-subtle/70 px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2.5 border-t border-line pt-4">
+            <label className="flex items-center gap-2.5 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={settings.inviteOnly}
+                onChange={(e) =>
+                  setSettings((s) => ({ ...s, inviteOnly: e.target.checked }))
+                }
+                className="rounded border-line accent-accent"
+              />
+              Restrict self-signup (require invite link or email invite)
+            </label>
+
+            <label className="flex items-center gap-2.5 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={settings.allowPublicShareLinks}
+                onChange={(e) =>
+                  setSettings((s) => ({
+                    ...s,
+                    allowPublicShareLinks: e.target.checked,
+                  }))
+                }
+                className="rounded border-line accent-accent"
+              />
+              Allow &quot;Anyone with the link&quot; public share links
+            </label>
+          </div>
+
           <button
             type="submit"
-            disabled={savingBranding || uploadingAsset !== null}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-ink shadow-[0_8px_24px_-8px_var(--glow)] transition hover:brightness-110"
           >
-            <Save className="h-4 w-4" />
-            {savingBranding ? "Saving..." : "Save Branding"}
+            <Save className="h-3.5 w-3.5" /> Save Settings
           </button>
-        </div>
-
-        <OrgBrandingFields
-          organizationName={orgName || savedOrgName}
-          logoInputUrl={logoUrl}
-          bannerInputUrl={bannerUrl}
-          logoPreviewUrl={logoPreviewUrl}
-          bannerPreviewUrl={bannerPreviewUrl}
-          uploadingLogo={uploadingAsset === "logo"}
-          uploadingBanner={uploadingAsset === "banner"}
-          disabled={savingBranding}
-          onLogoUrlChange={(next) => {
-            setLogoUrl(next);
-            const normalized = normalizeOptionalImageUrl(next);
-            setLogoPreviewUrl(
-              normalized.startsWith("http://") ||
-                normalized.startsWith("https://")
-                ? normalized
-                : null
-            );
-          }}
-          onBannerUrlChange={(next) => {
-            setBannerUrl(next);
-            const normalized = normalizeOptionalImageUrl(next);
-            setBannerPreviewUrl(
-              normalized.startsWith("http://") ||
-                normalized.startsWith("https://")
-                ? normalized
-                : null
-            );
-          }}
-          onSelectLogoFile={(file) => void handleUploadBrandingFile("logo", file)}
-          onSelectBannerFile={(file) =>
-            void handleUploadBrandingFile("banner", file)
-          }
-          onClearLogo={() => void handleClearBranding("logo")}
-          onClearBanner={() => void handleClearBranding("banner")}
-        />
-      </form>
-
-      <form
-        onSubmit={handleSaveSettings}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
-      >
-        <div className="flex items-center gap-2">
-          <Settings className="h-5 w-5 text-indigo-500" />
-          <h2 className="text-base font-semibold">
-            Organization Security &amp; Limits
-          </h2>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium">
-            Organization / College Name
-          </label>
-          <input
-            minLength={3}
-            maxLength={100}
-            value={orgName}
-            onChange={(e) => setOrgName(e.target.value)}
-            placeholder="e.g. CMR Technical Campus"
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium">
-            Allowed Email Domains (comma-separated, blank = any Gmail)
-          </label>
-          <input
-            value={domainsText}
-            onChange={(e) => setDomainsText(e.target.value)}
-            placeholder="horizon.edu, cs.horizon.edu"
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium">
-              Default Max Team Size
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={settings.defaultMaxTeamSize}
-              onChange={(e) =>
-                setSettings((s) => ({
-                  ...s,
-                  defaultMaxTeamSize: Number(e.target.value) || 4,
-                }))
-              }
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium">
-              Max Upload Limit (MB)
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={100}
-              value={settings.maxUploadMb}
-              onChange={(e) =>
-                setSettings((s) => ({
-                  ...s,
-                  maxUploadMb: Number(e.target.value) || 25,
-                }))
-              }
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-            />
-          </div>
-        </div>
-
-        <label className="flex items-center gap-2.5 text-sm">
-          <input
-            type="checkbox"
-            checked={settings.inviteOnly}
-            onChange={(e) =>
-              setSettings((s) => ({ ...s, inviteOnly: e.target.checked }))
-            }
-            className="rounded border-slate-300"
-          />
-          Restrict self-signup (require invite link or email invite)
-        </label>
-
-        <label className="flex items-center gap-2.5 text-sm">
-          <input
-            type="checkbox"
-            checked={settings.allowPublicShareLinks}
-            onChange={(e) =>
-              setSettings((s) => ({
-                ...s,
-                allowPublicShareLinks: e.target.checked,
-              }))
-            }
-            className="rounded border-slate-300"
-          />
-          Allow &quot;Anyone with the link&quot; public share links
-        </label>
-
-        <button
-          type="submit"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
-        >
-          <Save className="h-4 w-4" /> Save Settings
-        </button>
-      </form>
+        </form>
+      </SpotlightCard>
 
       {canDeleteOrganization && (
         <section className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6">
@@ -459,7 +473,7 @@ export function OrgSettingsManager({
               type="button"
               disabled={deletingOrg}
               onClick={() => void handleDeleteOrganization()}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-500 disabled:opacity-60"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-500 disabled:opacity-60"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {deletingOrg ? "Deleting..." : "Delete Organization"}

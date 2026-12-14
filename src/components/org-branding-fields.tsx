@@ -10,6 +10,8 @@ interface BrandingSlotProps {
   kind: "logo" | "banner";
   label: string;
   hint: string;
+  organizationName: string;
+  previewUrl: string | null;
   urlValue: string;
   hasAsset: boolean;
   uploading?: boolean;
@@ -24,6 +26,8 @@ function BrandingAssetSlot({
   kind,
   label,
   hint,
+  organizationName,
+  previewUrl,
   urlValue,
   hasAsset,
   uploading = false,
@@ -38,16 +42,38 @@ function BrandingAssetSlot({
     urlValue.startsWith("local://") || urlValue.startsWith("s3://");
 
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold text-ink">{label}</p>
-          <p className="text-[11px] text-ink-muted">{hint}</p>
+    <div className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-bg-subtle/50 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {kind === "logo" ? (
+            <OrgLogo
+              name={organizationName || "Organization"}
+              logoUrl={previewUrl}
+              size="md"
+              className="shrink-0"
+            />
+          ) : (
+            <div className="h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-line-strong/60">
+              <OrgBanner
+                bannerUrl={previewUrl}
+                organizationName={organizationName || "Organization"}
+                className="h-full border-b-0"
+              />
+            </div>
+          )}
+
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-ink">{label}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-ink-muted">
+              {hint}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5">
+
+        <div className="flex shrink-0 items-center gap-1.5">
           <label
             htmlFor={inputId}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-bg-elev px-2.5 py-1.5 text-[11px] font-semibold text-ink transition hover:border-accent/50 hover:text-accent ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-bg-elev px-3 py-1.5 text-[11px] font-semibold text-ink shadow-xs transition hover:border-accent/50 hover:text-accent ${
               uploading || disabled ? "pointer-events-none opacity-60" : ""
             }`}
           >
@@ -56,9 +82,7 @@ function BrandingAssetSlot({
             ) : (
               <ImagePlus className="h-3.5 w-3.5 text-accent" />
             )}
-            {uploading
-              ? "Uploading..."
-              : `Upload ${kind === "logo" ? "Logo" : "Banner"}`}
+            {uploading ? "Uploading..." : "Upload"}
           </label>
           <input
             id={inputId}
@@ -78,10 +102,10 @@ function BrandingAssetSlot({
               disabled={uploading || disabled}
               onClick={onClear}
               aria-label={`Remove organization ${kind}`}
-              className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 py-1.5 text-[11px] font-medium text-rose-500 transition hover:bg-rose-500/20 disabled:opacity-50"
+              title={`Remove ${kind}`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-rose-500/30 bg-rose-500/10 text-rose-400 transition hover:bg-rose-500/20 disabled:opacity-50"
             >
-              <Trash2 className="h-3 w-3" />
-              Remove
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
@@ -100,10 +124,10 @@ function BrandingAssetSlot({
           onChange={(e) => onUrlChange(e.target.value)}
           placeholder={
             isStoredInternal
-              ? "Uploaded image stored securely — or paste replacement https:// URL"
+              ? "Image uploaded — or paste external https:// URL"
               : "Or paste an image URL (https://...)"
           }
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-ink dark:border-slate-700 dark:bg-slate-950"
+          className="w-full rounded-xl border border-line bg-bg-elev px-3 py-2 text-xs text-ink placeholder:text-ink-muted/70 focus:border-accent focus:outline-none"
         />
       </div>
     </div>
@@ -182,28 +206,40 @@ export function OrgBrandingFields({
       ? localBannerPreview.url
       : null) || bannerPreviewUrl;
 
+  const displayOrgName =
+    organizationName.trim() || "Your College / Organization";
+
   return (
     <div className="space-y-4">
       {/* Live Organization Identity Card Preview */}
-      <div className="overflow-hidden rounded-2xl border border-line bg-bg-elev shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-line bg-bg-subtle/35">
         <OrgBanner
           bannerUrl={effectiveBannerPreview}
-          organizationName={organizationName || "Organization"}
-          className="h-24 sm:h-28"
-        />
-        <div className="flex items-end gap-3 px-4 pb-3.5 pt-2">
+          organizationName={displayOrgName}
+          className="h-28 sm:h-32"
+        >
+          {!effectiveBannerPreview && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4">
+              <span className="rounded-full border border-line bg-bg-elev/75 px-3 py-1 font-mono text-[11px] text-ink-muted backdrop-blur-sm">
+                No custom banner set · 1200 × 360 recommended
+              </span>
+            </div>
+          )}
+        </OrgBanner>
+
+        <div className="flex items-start gap-4 px-5 pb-4 pt-0">
           <OrgLogo
-            name={organizationName || "Organization"}
+            name={displayOrgName}
             logoUrl={effectiveLogoPreview}
-            size="md"
-            className="relative z-10 -mt-8 h-12 w-12 border-2 border-bg-elev shadow-md"
+            size="lg"
+            className="relative z-20 -mt-8 border-4 border-bg-elev bg-bg-elev shadow-lg"
           />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-ink">
-              {organizationName.trim() || "Your College / Organization"}
+          <div className="min-w-0 pt-2.5">
+            <p className="truncate text-base font-semibold text-ink">
+              {displayOrgName}
             </p>
-            <p className="text-[11px] text-ink-muted">
-              Live logo &amp; banner preview across Dashboard &amp; Invites
+            <p className="text-xs text-ink-muted">
+              Live preview across dashboard header, sidebar &amp; invitations
             </p>
           </div>
         </div>
@@ -213,9 +249,11 @@ export function OrgBrandingFields({
         <BrandingAssetSlot
           kind="logo"
           label="Organization Logo"
-          hint="Square PNG, JPG, WEBP, or GIF (recommended 256×256+)"
+          hint="Square PNG, JPG, WEBP, or GIF (256×256+)"
+          organizationName={displayOrgName}
+          previewUrl={effectiveLogoPreview}
           urlValue={logoInputUrl}
-          hasAsset={Boolean(logoPreviewUrl || selectedLogoFile)}
+          hasAsset={Boolean(effectiveLogoPreview || selectedLogoFile)}
           uploading={uploadingLogo}
           disabled={disabled}
           selectedFileName={selectedLogoFile?.name ?? null}
@@ -233,9 +271,11 @@ export function OrgBrandingFields({
         <BrandingAssetSlot
           kind="banner"
           label="Organization Banner"
-          hint="Wide cover PNG, JPG, WEBP, or GIF (recommended 1200×360)"
+          hint="Wide cover PNG, JPG, WEBP, or GIF (1200×360)"
+          organizationName={displayOrgName}
+          previewUrl={effectiveBannerPreview}
           urlValue={bannerInputUrl}
-          hasAsset={Boolean(bannerPreviewUrl || selectedBannerFile)}
+          hasAsset={Boolean(effectiveBannerPreview || selectedBannerFile)}
           uploading={uploadingBanner}
           disabled={disabled}
           selectedFileName={selectedBannerFile?.name ?? null}
