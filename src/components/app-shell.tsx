@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { PasswordSetupPrompt } from "@/components/password-setup-prompt";
 import { AuroraBackground } from "@/components/ui/aurora-background";
-import { BenchroomLogo } from "@/components/ui/benchroom-logo";
+import { BenchroomBrand } from "@/components/ui/benchroom-brand";
 import { OrgLogo } from "@/components/ui/org-logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { StudioSelect } from "@/components/ui/studio-select";
@@ -286,16 +286,14 @@ export function AppShell({
         <div className="flex items-center justify-between">
           <Link
             href="/"
+            aria-label="Benchroom"
             onClick={() => {
               playUiTick("tap");
               setMobileOpen(false);
             }}
-            className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 text-ink transition hover:opacity-85"
+            className="inline-flex items-center rounded-xl px-1.5 py-1 text-ink transition hover:opacity-85"
           >
-            <BenchroomLogo className="h-7 w-7 shrink-0" />
-            <span className="text-base font-semibold tracking-tight text-ink">
-              Benchroom
-            </span>
+            <BenchroomBrand size="sm" onceKey="app-sidebar" />
           </Link>
           <button
             type="button"

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BenchroomLogo } from "@/components/ui/benchroom-logo";
+import { BenchroomBrand } from "@/components/ui/benchroom-brand";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface BrandHeaderProps {
@@ -21,12 +21,10 @@ export function BrandHeader({
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
         <Link
           href={href}
-          className="flex items-center gap-3 text-ink transition-opacity hover:opacity-85"
+          aria-label="Benchroom"
+          className="inline-flex items-center text-ink transition-opacity hover:opacity-85"
         >
-          <BenchroomLogo className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" />
-          <span className="text-base font-semibold tracking-tight sm:text-lg">
-            Benchroom
-          </span>
+          <BenchroomBrand size="md" />
         </Link>
 
         <div className="flex items-center gap-3">

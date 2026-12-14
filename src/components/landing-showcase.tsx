@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { LandingAmbientMotion } from "@/components/landing-ambient-motion";
 import { LandingHeroText } from "@/components/landing-hero-text";
 import { AuroraBackground } from "@/components/ui/aurora-background";
+import { BenchroomBrand } from "@/components/ui/benchroom-brand";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
@@ -46,20 +47,16 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
         <motion.header
           initial={prefersReduced ? false : { opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           className="sticky top-0 z-30 w-full px-5 pt-5 sm:px-10"
         >
           <div className="flex items-center justify-between">
             <a
               href="#top"
-              className="group flex items-center gap-3 text-ink transition-opacity hover:opacity-90"
+              aria-label="Benchroom"
+              className="inline-flex items-center text-ink transition-opacity hover:opacity-90"
             >
-              <span className="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3">
-                <BenchroomLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
-              </span>
-              <span className="text-lg font-semibold tracking-tight sm:text-xl">
-                Benchroom
-              </span>
+              <BenchroomBrand size="lg" replayOnClick />
             </a>
 
             <div className="flex items-center gap-2">
