@@ -132,7 +132,7 @@ export function AddFacultyPanel({
   const [removingKey, setRemovingKey] = useState<string | null>(null);
   const [rawEmails, setRawEmails] = useState("");
   const [roleName, setRoleName] = useState<
-    "Faculty" | "HOD" | "Class Teacher / Coordinator"
+    "Faculty" | "HOD" | "Class Teacher" | "Coordinator"
   >("Faculty");
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<AddFacultySummary | null>(null);
@@ -405,7 +405,8 @@ export function AddFacultyPanel({
                     e.target.value as
                       | "Faculty"
                       | "HOD"
-                      | "Class Teacher / Coordinator"
+                      | "Class Teacher"
+                      | "Coordinator"
                   )
                 }
                 disabled={submitting || !activeDepartmentId}
@@ -414,9 +415,10 @@ export function AddFacultyPanel({
                 <option value="Faculty">Role: Faculty</option>
                 {canManageRoles && <option value="HOD">Role: HOD</option>}
                 {canManageRoles && (
-                  <option value="Class Teacher / Coordinator">
-                    Role: Coordinator
-                  </option>
+                  <>
+                    <option value="Class Teacher">Role: Class Teacher</option>
+                    <option value="Coordinator">Role: Coordinator</option>
+                  </>
                 )}
               </StudioSelect>
             </div>
@@ -436,7 +438,8 @@ export function AddFacultyPanel({
                   e.target.value as
                     | "Faculty"
                     | "HOD"
-                    | "Class Teacher / Coordinator"
+                    | "Class Teacher"
+                    | "Coordinator"
                 )
               }
               disabled={submitting}
@@ -445,9 +448,10 @@ export function AddFacultyPanel({
               <option value="Faculty">Role: Faculty</option>
               {canManageRoles && <option value="HOD">Role: HOD</option>}
               {canManageRoles && (
-                <option value="Class Teacher / Coordinator">
-                  Role: Coordinator
-                </option>
+                <>
+                  <option value="Class Teacher">Role: Class Teacher</option>
+                  <option value="Coordinator">Role: Coordinator</option>
+                </>
               )}
             </StudioSelect>
           </div>

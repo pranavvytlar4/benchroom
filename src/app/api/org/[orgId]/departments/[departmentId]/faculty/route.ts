@@ -33,7 +33,7 @@ const addDepartmentFacultySchema = z.object({
     .min(3, "Enter at least one faculty email address.")
     .max(12000),
   roleName: z
-    .enum(["Faculty", "HOD", "Class Teacher / Coordinator"])
+    .enum(["Faculty", "HOD", "Class Teacher", "Coordinator"])
     .optional()
     .default("Faculty"),
   extraDepartmentIds: z.array(z.string().min(1)).optional().default([]),
@@ -280,7 +280,7 @@ export async function POST(
     if (body.roleName !== "Faculty" && !canManageRoles) {
       throw new AppError(
         403,
-        "Only HOD or Admin can assign HOD or Coordinator roles in a department."
+        "Only HOD or Admin can assign HOD, Class Teacher, or Coordinator roles in a department."
       );
     }
     const targetDepartmentIds = Array.from(
@@ -301,7 +301,7 @@ export async function POST(
       if (body.roleName !== "Faculty" && !extraCtx.canManageRoles) {
         throw new AppError(
           403,
-          "Only HOD or Admin can assign HOD or Coordinator roles across selected departments."
+          "Only HOD or Admin can assign HOD, Class Teacher, or Coordinator roles across selected departments."
         );
       }
       targetDepartmentsMeta.set(extraDeptId, extraCtx.departmentMeta);

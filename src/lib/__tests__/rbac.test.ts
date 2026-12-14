@@ -20,7 +20,8 @@ describe("RBAC default roles and scoped permission evaluation", () => {
       "Principal / Dean",
       "HOD",
       "Faculty",
-      "Class Teacher / Coordinator",
+      "Class Teacher",
+      "Coordinator",
       "CR",
       "Student",
       "Guest",
@@ -253,7 +254,8 @@ describe("RBAC default roles and scoped permission evaluation", () => {
     for (const restrictedRoleName of [
       "Principal / Dean",
       "Faculty",
-      "Class Teacher / Coordinator",
+      "Class Teacher",
+      "Coordinator",
       "CR",
       "Student",
       "Guest",
@@ -269,6 +271,8 @@ describe("RBAC default roles and scoped permission evaluation", () => {
     expect(isOrgGovernanceRole("Principal / Dean")).toBe(true);
     expect(isOrgGovernanceRole("Faculty")).toBe(false);
     expect(isOrgGovernanceRole("HOD")).toBe(false);
+    expect(isOrgGovernanceRole("Class Teacher")).toBe(false);
+    expect(isOrgGovernanceRole("Coordinator")).toBe(false);
     expect(isOrgGovernanceRole("Student")).toBe(false);
 
     expect(

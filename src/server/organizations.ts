@@ -19,6 +19,23 @@ export async function seedDefaultRolesForOrganization(
   tx: TxClient,
   organizationId: string
 ): Promise<Record<string, string>> {
+  const legacyCombined = await tx.role.findFirst({
+    where: { organizationId, name: "Class Teacher / Coordinator" },
+    select: { id: true },
+  });
+  if (legacyCombined) {
+    const hasClassTeacher = await tx.role.findFirst({
+      where: { organizationId, name: "Class Teacher" },
+      select: { id: true },
+    });
+    if (!hasClassTeacher) {
+      await tx.role.update({
+        where: { id: legacyCombined.id },
+        data: { name: "Class Teacher" },
+      });
+    }
+  }
+
   const roleIdByName: Record<string, string> = {};
 
   for (const roleDef of DEFAULT_ROLES) {

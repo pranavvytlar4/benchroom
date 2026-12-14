@@ -94,9 +94,23 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
     ],
   },
   {
-    name: "Class Teacher / Coordinator",
-    description: "Manage section members, schedules, and section content",
+    name: "Class Teacher",
+    description: "Manage class section members, schedules, and section content",
     scopeType: "SECTION",
+    permissions: [
+      "INVITE_MEMBERS",
+      "MANAGE_MEMBERS",
+      "UPLOAD_CONTENT",
+      "MANAGE_SCHEDULES",
+      "ADD_PROJECT",
+      "CREATE_SHARE_LINKS",
+      "VIEW_CONTENT",
+    ],
+  },
+  {
+    name: "Coordinator",
+    description: "Coordinate department/batch schedules, events, and submissions",
+    scopeType: "DEPARTMENT",
     permissions: [
       "INVITE_MEMBERS",
       "MANAGE_MEMBERS",
@@ -289,6 +303,8 @@ export const FACULTY_AND_STAFF_ROLES = new Set([
   "Principal / Dean",
   "HOD",
   "Faculty",
+  "Class Teacher",
+  "Coordinator",
   "Class Teacher / Coordinator",
 ]);
 

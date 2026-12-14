@@ -1060,11 +1060,19 @@ export function MembersManager({
                     setLinkScopeType("SECTION");
                     setLinkScopeId(sections[0]?.id ?? "");
                   } else if (
-                    (nextRole?.name === "Faculty" || nextRole?.name === "HOD") &&
+                    (nextRole?.name === "Faculty" ||
+                      nextRole?.name === "HOD" ||
+                      nextRole?.name === "Coordinator") &&
                     departments.length > 0
                   ) {
                     setLinkScopeType("DEPARTMENT");
                     setLinkScopeId(departments[0].id);
+                  } else if (
+                    nextRole?.name === "Class Teacher" &&
+                    sections.length > 0
+                  ) {
+                    setLinkScopeType("SECTION");
+                    setLinkScopeId(sections[0].id);
                   }
                 }}
                 className="mt-1 w-full text-xs"
@@ -1288,11 +1296,18 @@ export function MembersManager({
                       setEmailScopeId(sections[0]?.id ?? "");
                     } else if (
                       (nextRole?.name === "Faculty" ||
-                        nextRole?.name === "HOD") &&
+                        nextRole?.name === "HOD" ||
+                        nextRole?.name === "Coordinator") &&
                       departments.length > 0
                     ) {
                       setEmailScopeType("DEPARTMENT");
                       setEmailScopeId(departments[0].id);
+                    } else if (
+                      nextRole?.name === "Class Teacher" &&
+                      sections.length > 0
+                    ) {
+                      setEmailScopeType("SECTION");
+                      setEmailScopeId(sections[0].id);
                     }
                   }}
                   className="mt-1 w-full text-xs"

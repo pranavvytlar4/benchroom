@@ -476,6 +476,8 @@ export async function getScopedFacultyOptions(
                 "Admin",
                 "HOD",
                 "Faculty",
+                "Class Teacher",
+                "Coordinator",
                 "Class Teacher / Coordinator",
               ],
             },
