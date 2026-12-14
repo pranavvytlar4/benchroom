@@ -8,24 +8,39 @@ export function generateRandomToken(byteLength = 16): string {
 }
 
 /**
- * Hashes a share-link password using Node's native scrypt with random salt.
+ * Hashes a user account password using Node's native scrypt with a random 16-byte salt.
  */
-export function hashSharePassword(password: string): string {
+export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
   return `${salt}:${derived}`;
 }
 
 /**
- * Timing-safe verification of a share-link password against its stored salt:hash.
+ * Timing-safe verification of a plaintext password against a stored salt:hash value.
  */
-export function verifySharePassword(password: string, storedHash: string): boolean {
+export function verifyPassword(password: string, storedHash: string): boolean {
   const [salt, expectedHex] = storedHash.split(":");
   if (!salt || !expectedHex) return false;
   const expected = Buffer.from(expectedHex, "hex");
+  if (expected.length === 0) return false;
   const actual = crypto.scryptSync(password, salt, 64);
   if (expected.length !== actual.length) return false;
   return crypto.timingSafeEqual(expected, actual);
+}
+
+/**
+ * Hashes a share-link password using Node's native scrypt with random salt.
+ */
+export function hashSharePassword(password: string): string {
+  return hashPassword(password);
+}
+
+/**
+ * Timing-safe verification of a share-link password against its stored salt:hash.
+ */
+export function verifySharePassword(password: string, storedHash: string): boolean {
+  return verifyPassword(password, storedHash);
 }
 
 /**

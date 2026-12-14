@@ -3,7 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ExternalLink, Loader2, LogOut, Save } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  LogOut,
+  Save,
+  ShieldCheck,
+} from "lucide-react";
 import { RoleBadge } from "@/components/ui/role-badge";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
@@ -12,6 +23,7 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 interface ProfileSettingsClientProps {
   initialProfile: {
     email: string;
+    hasPassword?: boolean;
     name: string;
     username: string | null;
     photoUrl: string | null;
@@ -94,6 +106,62 @@ export function ProfileSettingsClient({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [hasPassword, setHasPassword] = useState(
+    Boolean(initialProfile.hasPassword)
+  );
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  async function handleSavePassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (passwordSaving) return;
+    setPasswordError(null);
+    setPasswordMessage(null);
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError("Password confirmation does not match.");
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      const res = await fetch("/api/profile/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(hasPassword ? { currentPassword } : {}),
+          newPassword,
+          confirmPassword,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPasswordError(json.error || "Unable to update login password.");
+        return;
+      }
+
+      setHasPassword(true);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordMessage(
+        hasPassword
+          ? "Login password updated successfully."
+          : "Login password set. You can now sign in with your email & password anytime."
+      );
+      router.refresh();
+    } catch {
+      setPasswordError("Network error while updating password.");
+    } finally {
+      setPasswordSaving(false);
+    }
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -423,6 +491,158 @@ export function ProfileSettingsClient({
           </button>
         </form>
       </SpotlightCard>
+
+      <div id="account-password" className="scroll-mt-24">
+        <SpotlightCard className="p-6">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
+              <KeyRound className="h-4 w-4 text-accent" />
+              Email &amp; Password Login
+            </h2>
+            <p className="mt-1 text-xs text-ink-muted">
+              Sign in with{" "}
+              <span className="font-mono text-ink">{initialProfile.email}</span> and
+              this password on devices where Gmail is not available.
+            </p>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+              hasPassword
+                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+            }`}
+          >
+            {hasPassword ? (
+              <>
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Password Set
+              </>
+            ) : (
+              <>
+                <KeyRound className="h-3.5 w-3.5" />
+                Not Set Yet
+              </>
+            )}
+          </span>
+        </div>
+
+        {passwordError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300"
+          >
+            {passwordError}
+          </div>
+        )}
+        {passwordMessage && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {passwordMessage}
+          </div>
+        )}
+
+        <form onSubmit={handleSavePassword} className="space-y-4">
+          {hasPassword && (
+            <div>
+              <label
+                htmlFor="current-login-password"
+                className="mb-1 block text-xs font-medium text-ink"
+              >
+                Current Password
+              </label>
+              <input
+                id="current-login-password"
+                type={showPasswords ? "text" : "password"}
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter your current login password"
+                className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent sm:max-w-md"
+              />
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="new-login-password"
+                className="mb-1 block text-xs font-medium text-ink"
+              >
+                {hasPassword ? "New Password" : "Create Login Password"}
+              </label>
+              <input
+                id="new-login-password"
+                type={showPasswords ? "text" : "password"}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirm-login-password"
+                className="mb-1 block text-xs font-medium text-ink"
+              >
+                Confirm Password
+              </label>
+              <input
+                id="confirm-login-password"
+                type={showPasswords ? "text" : "password"}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter password"
+                className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowPasswords((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition hover:text-ink"
+            >
+              {showPasswords ? (
+                <EyeOff className="h-3.5 w-3.5" />
+              ) : (
+                <Eye className="h-3.5 w-3.5" />
+              )}
+              {showPasswords ? "Hide passwords" : "Show passwords"}
+            </button>
+
+            <button
+              type="submit"
+              disabled={passwordSaving}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-ink shadow-[0_8px_24px_-8px_var(--glow)] transition hover:brightness-110 disabled:opacity-60"
+            >
+              {passwordSaving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <KeyRound className="h-4 w-4" />
+              )}
+              {passwordSaving
+                ? "Saving Password..."
+                : hasPassword
+                  ? "Update Password"
+                  : "Set Login Password"}
+            </button>
+          </div>
+        </form>
+        </SpotlightCard>
+      </div>
     </div>
   );
 }

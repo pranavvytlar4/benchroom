@@ -138,6 +138,14 @@
   user-select: none;
 }
 
+.no-copy-page input,
+.no-copy-page textarea,
+.no-copy-page select {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* Studio Glass & Aura Surfaces (21st.dev / Aura / Godly) */
 .studio-card {
   background: color-mix(in oklab, var(--bg-elev) 92%, transparent);

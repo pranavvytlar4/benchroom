@@ -171,3 +171,53 @@ export const onboardingPayloadSchema = z.discriminatedUnion("mode", [
 ]);
 
 export type OnboardingPayload = z.infer<typeof onboardingPayloadSchema>;
+
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+
+export const passwordSchema = z
+  .string()
+  .min(
+    PASSWORD_MIN_LENGTH,
+    `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`
+  )
+  .max(
+    PASSWORD_MAX_LENGTH,
+    `Password cannot exceed ${PASSWORD_MAX_LENGTH} characters.`
+  )
+  .refine((val) => val.trim().length > 0, {
+    message: "Password cannot be only spaces.",
+  });
+
+export function validatePasswordStrength(
+  password: string
+): { valid: true } | { valid: false; error: string } {
+  const parsed = passwordSchema.safeParse(password);
+  if (!parsed.success) {
+    return {
+      valid: false,
+      error:
+        parsed.error.issues[0]?.message ??
+        `Password must be ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters.`,
+    };
+  }
+  return { valid: true };
+}
+
+export function normalizeEmailInput(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+/**
+ * Ensures post-login redirect paths stay strictly relative to this site.
+ */
+export function sanitizeRedirectPath(
+  raw: string | null | undefined,
+  fallback = "/dashboard"
+): string {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
+    return fallback;
+  }
+  return trimmed;
+}

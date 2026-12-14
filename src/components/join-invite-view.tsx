@@ -2,10 +2,12 @@ import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { signInWithGoogleAction } from "@/app/actions/auth";
 import { getSafeSession } from "@/auth";
+import { AuthLoginPanel } from "@/components/auth-login-panel";
 import { JoinInviteClient } from "@/components/join-invite-client";
 import { OrgBanner } from "@/components/ui/org-banner";
 import { OrgLogo } from "@/components/ui/org-logo";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
+import { getEnvStatus } from "@/lib/env";
 import { resolveOrgBrandingDisplayUrl } from "@/lib/org-branding";
 import { getPrisma } from "@/lib/prisma";
 import { isPlatformOwnerEmail, OWNER_EMAIL } from "@/lib/rbac";
@@ -144,6 +146,7 @@ export async function JoinInviteView({
     "banner"
   );
 
+  const env = getEnvStatus();
   const session = await getSafeSession();
   const dbUser = session?.user?.id
     ? await prisma.user.findUnique({
@@ -152,6 +155,7 @@ export async function JoinInviteView({
           email: true,
           name: true,
           username: true,
+          passwordHash: true,
           memberships: {
             where: {
               organizationId: invite.organizationId,
@@ -180,7 +184,9 @@ export async function JoinInviteView({
     ? !link.active ||
       Boolean(link.expiresAt && link.expiresAt < now) ||
       Boolean(link.maxUses !== null && link.usedCount >= link.maxUses)
-    : (!isAcceptedEmailUnauthenticated && emailInv!.status !== "PENDING") ||
+    : (!isAcceptedEmailUnauthenticated &&
+        emailInv!.status !== "PENDING" &&
+        emailInv!.status !== "FAILED") ||
       emailInv!.expiresAt < now;
 
   if (isInvalid) {
@@ -201,23 +207,49 @@ export async function JoinInviteView({
   }
 
   if (!session?.user?.id || !session.user.email || !dbUser) {
+    if (isAcceptedEmailUnauthenticated) {
+      return (
+        <div className="mx-auto max-w-md space-y-4 text-center">
+          <div className="rounded-2xl border border-line bg-bg-elev/80 p-5">
+            <h1 className="text-lg font-semibold text-ink">
+              Invitation Already Accepted
+            </h1>
+            <p className="mt-1 text-xs text-ink-muted">
+              Sign in with Google or your email &amp; password to open{" "}
+              {invite.organization.name}.
+            </p>
+          </div>
+          <AuthLoginPanel
+            googleReady={env.isGoogleAuthReady}
+            passwordReady={env.isPasswordAuthReady}
+            googleRedirectTo="/dashboard"
+            passwordRedirectTo="/dashboard"
+          />
+        </div>
+      );
+    }
+
     const staleSession = Boolean(session?.user?.id && !dbUser);
     return (
-      <GooglePromptCard
-        title={`You're invited to ${invite.organization.name}`}
-        message={
-          staleSession
-            ? `Your previous session expired or was reset. Sign in with Google as ${invite.role.name} to continue.`
-            : emailInv
-              ? `Role: ${invite.role.name} · Sign in with Google (${emailInv.email}) to accept.`
-              : `Role: ${invite.role.name} · Sign in with Google to accept.`
-        }
-        buttonLabel="Continue with Google"
-        callbackPath={callbackPath}
-        organizationName={invite.organization.name}
-        logoUrl={orgLogoUrl}
-        bannerUrl={orgBannerUrl}
-      />
+      <div className="mx-auto max-w-lg">
+        <JoinInviteClient
+          token={token}
+          callbackPath={callbackPath}
+          organizationName={invite.organization.name}
+          organizationLogoUrl={orgLogoUrl}
+          organizationBannerUrl={orgBannerUrl}
+          roleName={invite.role.name}
+          scopeType={invite.scopeType}
+          authenticated={false}
+          needsUsername={true}
+          hasPassword={false}
+          initialName=""
+          userEmail={emailInv?.email ?? ""}
+          invitedEmailHint={emailInv?.email ?? null}
+          staleSession={staleSession}
+          googleReady={env.isGoogleAuthReady}
+        />
+      </div>
     );
   }
 
@@ -270,14 +302,18 @@ export async function JoinInviteView({
     <div className="mx-auto max-w-lg">
       <JoinInviteClient
         token={token}
+        callbackPath={callbackPath}
         organizationName={invite.organization.name}
         organizationLogoUrl={orgLogoUrl}
         organizationBannerUrl={orgBannerUrl}
         roleName={invite.role.name}
         scopeType={invite.scopeType}
+        authenticated={true}
         needsUsername={!dbUser.username}
+        hasPassword={Boolean(dbUser.passwordHash)}
         initialName={dbUser.name}
         userEmail={dbUser.email}
+        googleReady={env.isGoogleAuthReady}
       />
     </div>
   );

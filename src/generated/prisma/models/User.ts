@@ -30,6 +30,8 @@ export type UserMinAggregateOutputType = {
   email: string | null
   name: string | null
   username: string | null
+  passwordHash: string | null
+  passwordUpdatedAt: Date | null
   photoUrl: string | null
   coverUrl: string | null
   bio: string | null
@@ -48,6 +50,8 @@ export type UserMaxAggregateOutputType = {
   email: string | null
   name: string | null
   username: string | null
+  passwordHash: string | null
+  passwordUpdatedAt: Date | null
   photoUrl: string | null
   coverUrl: string | null
   bio: string | null
@@ -66,6 +70,8 @@ export type UserCountAggregateOutputType = {
   email: number
   name: number
   username: number
+  passwordHash: number
+  passwordUpdatedAt: number
   photoUrl: number
   coverUrl: number
   bio: number
@@ -88,6 +94,8 @@ export type UserMinAggregateInputType = {
   email?: true
   name?: true
   username?: true
+  passwordHash?: true
+  passwordUpdatedAt?: true
   photoUrl?: true
   coverUrl?: true
   bio?: true
@@ -106,6 +114,8 @@ export type UserMaxAggregateInputType = {
   email?: true
   name?: true
   username?: true
+  passwordHash?: true
+  passwordUpdatedAt?: true
   photoUrl?: true
   coverUrl?: true
   bio?: true
@@ -124,6 +134,8 @@ export type UserCountAggregateInputType = {
   email?: true
   name?: true
   username?: true
+  passwordHash?: true
+  passwordUpdatedAt?: true
   photoUrl?: true
   coverUrl?: true
   bio?: true
@@ -217,6 +229,8 @@ export type UserGroupByOutputType = {
   email: string
   name: string
   username: string | null
+  passwordHash: string | null
+  passwordUpdatedAt: Date | null
   photoUrl: string | null
   coverUrl: string | null
   bio: string | null
@@ -258,6 +272,8 @@ export type UserWhereInput = {
   email?: Prisma.StringFilter<"User"> | string
   name?: Prisma.StringFilter<"User"> | string
   username?: Prisma.StringNullableFilter<"User"> | string | null
+  passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
+  passwordUpdatedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   photoUrl?: Prisma.StringNullableFilter<"User"> | string | null
   coverUrl?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
@@ -298,6 +314,8 @@ export type UserOrderByWithRelationInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
   username?: Prisma.SortOrderInput | Prisma.SortOrder
+  passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  passwordUpdatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   photoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   coverUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -341,6 +359,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   name?: Prisma.StringFilter<"User"> | string
+  passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
+  passwordUpdatedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   photoUrl?: Prisma.StringNullableFilter<"User"> | string | null
   coverUrl?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
@@ -381,6 +401,8 @@ export type UserOrderByWithAggregationInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
   username?: Prisma.SortOrderInput | Prisma.SortOrder
+  passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  passwordUpdatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   photoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   coverUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -407,6 +429,8 @@ export type UserScalarWhereWithAggregatesInput = {
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
   name?: Prisma.StringWithAggregatesFilter<"User"> | string
   username?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  passwordHash?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  passwordUpdatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   photoUrl?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   coverUrl?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
@@ -427,6 +451,8 @@ export type UserCreateInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -467,6 +493,8 @@ export type UserUncheckedCreateInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -507,6 +535,8 @@ export type UserUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -547,6 +577,8 @@ export type UserUncheckedUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -587,6 +619,8 @@ export type UserCreateManyInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -607,6 +641,8 @@ export type UserUpdateManyMutationInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -627,6 +663,8 @@ export type UserUncheckedUpdateManyInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -655,6 +693,8 @@ export type UserCountOrderByAggregateInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrder
+  passwordUpdatedAt?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
   coverUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
@@ -675,6 +715,8 @@ export type UserMaxOrderByAggregateInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrder
+  passwordUpdatedAt?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
   coverUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
@@ -693,6 +735,8 @@ export type UserMinOrderByAggregateInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrder
+  passwordUpdatedAt?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
   coverUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
@@ -725,6 +769,10 @@ export type StringFieldUpdateOperationsInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
 }
 
 export type UserUpdateskillsInput = {
@@ -1038,6 +1086,8 @@ export type UserCreateWithoutOwnedOrganizationsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1077,6 +1127,8 @@ export type UserUncheckedCreateWithoutOwnedOrganizationsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1132,6 +1184,8 @@ export type UserUpdateWithoutOwnedOrganizationsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1171,6 +1225,8 @@ export type UserUncheckedUpdateWithoutOwnedOrganizationsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1210,6 +1266,8 @@ export type UserCreateWithoutMembershipsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1249,6 +1307,8 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1304,6 +1364,8 @@ export type UserUpdateWithoutMembershipsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1343,6 +1405,8 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1382,6 +1446,8 @@ export type UserCreateWithoutCreatedSubjectsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1421,6 +1487,8 @@ export type UserUncheckedCreateWithoutCreatedSubjectsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1476,6 +1544,8 @@ export type UserUpdateWithoutCreatedSubjectsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1515,6 +1585,8 @@ export type UserUncheckedUpdateWithoutCreatedSubjectsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1554,6 +1626,8 @@ export type UserCreateWithoutSubjectAssignmentsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1593,6 +1667,8 @@ export type UserUncheckedCreateWithoutSubjectAssignmentsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1648,6 +1724,8 @@ export type UserUpdateWithoutSubjectAssignmentsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1687,6 +1765,8 @@ export type UserUncheckedUpdateWithoutSubjectAssignmentsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1726,6 +1806,8 @@ export type UserCreateWithoutCreatedInviteLinksInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1765,6 +1847,8 @@ export type UserUncheckedCreateWithoutCreatedInviteLinksInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1820,6 +1904,8 @@ export type UserUpdateWithoutCreatedInviteLinksInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1859,6 +1945,8 @@ export type UserUncheckedUpdateWithoutCreatedInviteLinksInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1898,6 +1986,8 @@ export type UserCreateWithoutSentEmailInvitesInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1937,6 +2027,8 @@ export type UserUncheckedCreateWithoutSentEmailInvitesInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -1992,6 +2084,8 @@ export type UserUpdateWithoutSentEmailInvitesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2031,6 +2125,8 @@ export type UserUncheckedUpdateWithoutSentEmailInvitesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2070,6 +2166,8 @@ export type UserCreateWithoutUploadedContentInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2109,6 +2207,8 @@ export type UserUncheckedCreateWithoutUploadedContentInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2153,6 +2253,8 @@ export type UserCreateWithoutApprovedContentInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2192,6 +2294,8 @@ export type UserUncheckedCreateWithoutApprovedContentInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2247,6 +2351,8 @@ export type UserUpdateWithoutUploadedContentInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2286,6 +2392,8 @@ export type UserUncheckedUpdateWithoutUploadedContentInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2336,6 +2444,8 @@ export type UserUpdateWithoutApprovedContentInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2375,6 +2485,8 @@ export type UserUncheckedUpdateWithoutApprovedContentInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2414,6 +2526,8 @@ export type UserCreateWithoutContentVersionsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2453,6 +2567,8 @@ export type UserUncheckedCreateWithoutContentVersionsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2508,6 +2624,8 @@ export type UserUpdateWithoutContentVersionsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2547,6 +2665,8 @@ export type UserUncheckedUpdateWithoutContentVersionsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2586,6 +2706,8 @@ export type UserCreateWithoutCreatedSchedulesInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2625,6 +2747,8 @@ export type UserUncheckedCreateWithoutCreatedSchedulesInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2680,6 +2804,8 @@ export type UserUpdateWithoutCreatedSchedulesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2719,6 +2845,8 @@ export type UserUncheckedUpdateWithoutCreatedSchedulesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2758,6 +2886,8 @@ export type UserCreateWithoutMentoredProjectsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2797,6 +2927,8 @@ export type UserUncheckedCreateWithoutMentoredProjectsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2841,6 +2973,8 @@ export type UserCreateWithoutCreatedProjectsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2880,6 +3014,8 @@ export type UserUncheckedCreateWithoutCreatedProjectsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -2935,6 +3071,8 @@ export type UserUpdateWithoutMentoredProjectsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2974,6 +3112,8 @@ export type UserUncheckedUpdateWithoutMentoredProjectsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3024,6 +3164,8 @@ export type UserUpdateWithoutCreatedProjectsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3063,6 +3205,8 @@ export type UserUncheckedUpdateWithoutCreatedProjectsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3102,6 +3246,8 @@ export type UserCreateWithoutProjectMembershipsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3141,6 +3287,8 @@ export type UserUncheckedCreateWithoutProjectMembershipsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3185,6 +3333,8 @@ export type UserCreateWithoutSentTeamInvitesInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3224,6 +3374,8 @@ export type UserUncheckedCreateWithoutSentTeamInvitesInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3279,6 +3431,8 @@ export type UserUpdateWithoutProjectMembershipsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3318,6 +3472,8 @@ export type UserUncheckedUpdateWithoutProjectMembershipsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3368,6 +3524,8 @@ export type UserUpdateWithoutSentTeamInvitesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3407,6 +3565,8 @@ export type UserUncheckedUpdateWithoutSentTeamInvitesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3446,6 +3606,8 @@ export type UserCreateWithoutProjectCommentsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3485,6 +3647,8 @@ export type UserUncheckedCreateWithoutProjectCommentsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3540,6 +3704,8 @@ export type UserUpdateWithoutProjectCommentsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3579,6 +3745,8 @@ export type UserUncheckedUpdateWithoutProjectCommentsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3618,6 +3786,8 @@ export type UserCreateWithoutAuthoredReportsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3657,6 +3827,8 @@ export type UserUncheckedCreateWithoutAuthoredReportsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3701,6 +3873,8 @@ export type UserCreateWithoutResolvedReportsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3740,6 +3914,8 @@ export type UserUncheckedCreateWithoutResolvedReportsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -3795,6 +3971,8 @@ export type UserUpdateWithoutAuthoredReportsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3834,6 +4012,8 @@ export type UserUncheckedUpdateWithoutAuthoredReportsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3884,6 +4064,8 @@ export type UserUpdateWithoutResolvedReportsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3923,6 +4105,8 @@ export type UserUncheckedUpdateWithoutResolvedReportsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3962,6 +4146,8 @@ export type UserCreateWithoutCreatedShareLinksInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -4001,6 +4187,8 @@ export type UserUncheckedCreateWithoutCreatedShareLinksInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -4056,6 +4244,8 @@ export type UserUpdateWithoutCreatedShareLinksInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4095,6 +4285,8 @@ export type UserUncheckedUpdateWithoutCreatedShareLinksInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4134,6 +4326,8 @@ export type UserCreateWithoutNotificationsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -4173,6 +4367,8 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -4228,6 +4424,8 @@ export type UserUpdateWithoutNotificationsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4267,6 +4465,8 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4306,6 +4506,8 @@ export type UserCreateWithoutAuditLogsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -4345,6 +4547,8 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   email: string
   name: string
   username?: string | null
+  passwordHash?: string | null
+  passwordUpdatedAt?: Date | string | null
   photoUrl?: string | null
   coverUrl?: string | null
   bio?: string | null
@@ -4400,6 +4604,8 @@ export type UserUpdateWithoutAuditLogsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4439,6 +4645,8 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4680,6 +4888,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   email?: boolean
   name?: boolean
   username?: boolean
+  passwordHash?: boolean
+  passwordUpdatedAt?: boolean
   photoUrl?: boolean
   coverUrl?: boolean
   bio?: boolean
@@ -4721,6 +4931,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   name?: boolean
   username?: boolean
+  passwordHash?: boolean
+  passwordUpdatedAt?: boolean
   photoUrl?: boolean
   coverUrl?: boolean
   bio?: boolean
@@ -4741,6 +4953,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   name?: boolean
   username?: boolean
+  passwordHash?: boolean
+  passwordUpdatedAt?: boolean
   photoUrl?: boolean
   coverUrl?: boolean
   bio?: boolean
@@ -4761,6 +4975,8 @@ export type UserSelectScalar = {
   email?: boolean
   name?: boolean
   username?: boolean
+  passwordHash?: boolean
+  passwordUpdatedAt?: boolean
   photoUrl?: boolean
   coverUrl?: boolean
   bio?: boolean
@@ -4775,7 +4991,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "googleId" | "email" | "name" | "username" | "photoUrl" | "coverUrl" | "bio" | "phone" | "skills" | "githubUrl" | "linkedinUrl" | "theme" | "privacySettings" | "onboardingCompleted" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "googleId" | "email" | "name" | "username" | "passwordHash" | "passwordUpdatedAt" | "photoUrl" | "coverUrl" | "bio" | "phone" | "skills" | "githubUrl" | "linkedinUrl" | "theme" | "privacySettings" | "onboardingCompleted" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   ownedOrganizations?: boolean | Prisma.User$ownedOrganizationsArgs<ExtArgs>
   memberships?: boolean | Prisma.User$membershipsArgs<ExtArgs>
@@ -4832,6 +5048,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     email: string
     name: string
     username: string | null
+    passwordHash: string | null
+    passwordUpdatedAt: Date | null
     photoUrl: string | null
     coverUrl: string | null
     bio: string | null
@@ -5292,6 +5510,8 @@ export interface UserFieldRefs {
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly name: Prisma.FieldRef<"User", 'String'>
   readonly username: Prisma.FieldRef<"User", 'String'>
+  readonly passwordHash: Prisma.FieldRef<"User", 'String'>
+  readonly passwordUpdatedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly photoUrl: Prisma.FieldRef<"User", 'String'>
   readonly coverUrl: Prisma.FieldRef<"User", 'String'>
   readonly bio: Prisma.FieldRef<"User", 'String'>

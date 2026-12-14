@@ -12,16 +12,31 @@ interface LandingShowcaseProps {
   authSlot: ReactNode;
 }
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
 export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
   const prefersReduced = useReducedMotion();
 
   return (
     <div
       id="top"
-      onCopy={(e) => e.preventDefault()}
-      onCut={(e) => e.preventDefault()}
-      onContextMenu={(e) => e.preventDefault()}
-      onDragStart={(e) => e.preventDefault()}
+      onCopy={(e) => {
+        if (!isEditableTarget(e.target)) e.preventDefault();
+      }}
+      onCut={(e) => {
+        if (!isEditableTarget(e.target)) e.preventDefault();
+      }}
+      onContextMenu={(e) => {
+        if (!isEditableTarget(e.target)) e.preventDefault();
+      }}
+      onDragStart={(e) => {
+        if (!isEditableTarget(e.target)) e.preventDefault();
+      }}
       className="no-copy-page select-none"
     >
       <AuroraBackground className="flex min-h-screen flex-col justify-between">

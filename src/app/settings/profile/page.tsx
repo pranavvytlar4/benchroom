@@ -30,6 +30,7 @@ async function ProfileSettingsView() {
       githubUrl: true,
       linkedinUrl: true,
       theme: true,
+      passwordHash: true,
       privacySettings: true,
       memberships: {
         where: { status: "ACTIVE" },
@@ -56,6 +57,7 @@ async function ProfileSettingsView() {
 
   const initialProfile = {
     email: profile.email,
+    hasPassword: Boolean(profile.passwordHash),
     name: profile.name,
     username: profile.username,
     photoUrl: profile.photoUrl,

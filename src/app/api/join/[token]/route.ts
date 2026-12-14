@@ -1,24 +1,37 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getPrisma } from "@/lib/prisma";
+import { getSafeSession } from "@/auth";
 import { resolveOrgBrandingDisplayUrl } from "@/lib/org-branding";
+import { getPrisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
   OWNER_EMAIL,
 } from "@/lib/rbac";
+import { hashPassword, verifyPassword } from "@/lib/tokens";
 import {
   isEmailAllowedForOrg,
   normalizeDisplayName,
+  normalizeEmailInput,
   normalizeRollNumber,
   normalizeUsername,
   USERNAME_REGEX,
+  validatePasswordStrength,
 } from "@/lib/validators";
 import { ACTIVE_ORG_COOKIE, parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import { syncPlatformOwnerInTransaction } from "@/server/organizations";
-import { requireAuthenticatedUser, writeAuditLog } from "@/server/rbac";
+import { writeAuditLog } from "@/server/rbac";
+
+function getClientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    return forwarded.split(",")[0]?.trim() || "unknown";
+  }
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
 
 async function setActiveOrgCookie(organizationId: string) {
   const cookieStore = await cookies();
@@ -31,6 +44,9 @@ async function setActiveOrgCookie(organizationId: string) {
 }
 
 const acceptInviteSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address.").max(180).optional(),
+  password: z.string().max(128).optional(),
+  confirmPassword: z.string().max(128).optional(),
   name: z.string().trim().min(2).max(80).optional(),
   username: z.string().trim().regex(USERNAME_REGEX).optional(),
   rollNumber: z.string().trim().max(32).optional().default(""),
@@ -129,7 +145,9 @@ export async function GET(
 
     const emailInv = found.invite;
     const expired = emailInv.expiresAt < now;
-    const valid = emailInv.status === "PENDING" && !expired;
+    const isPendingEmail =
+      emailInv.status === "PENDING" || emailInv.status === "FAILED";
+    const valid = isPendingEmail && !expired;
 
     return NextResponse.json({
       kind: "email",
@@ -168,80 +186,213 @@ export async function POST(
 ) {
   try {
     const { token } = await context.params;
-    const sessionUser = await requireAuthenticatedUser();
+    const session = await getSafeSession();
     const found = await findInviteByToken(token);
 
     if (!found) {
       throw new AppError(404, "Invite link is invalid.");
     }
 
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      throw new AppError(400, "Invalid JSON payload.");
+    }
+    const body = acceptInviteSchema.parse(rawBody);
+
     const prisma = getPrisma();
-    const dbUser = await prisma.user.findUnique({
-      where: { id: sessionUser.id },
-    });
-    if (!dbUser) {
+    const now = new Date();
+    const org = found.invite.organization;
+    const settings = parseOrgSettings(org.settings);
+
+    const sessionUserId = session?.user?.id ?? null;
+    let existingUser = sessionUserId
+      ? await prisma.user.findUnique({ where: { id: sessionUserId } })
+      : null;
+
+    if (sessionUserId && !existingUser) {
       throw new AppError(
         401,
-        "Your previous session expired or was reset. Please refresh the page and sign in with Google again.",
+        "Your previous session expired or was reset. Refresh the page and sign in again.",
         "SESSION_USER_MISSING"
       );
     }
 
-    const now = new Date();
-    const org = found.invite.organization;
-    const settings = parseOrgSettings(org.settings);
-    const isOwnerEmail = isPlatformOwnerEmail(dbUser.email);
+    let unauthenticatedNewPasswordHash: string | null = null;
+    let isUnauthenticatedNewUser = false;
+    let resolvedSignupEmail: string | null = null;
 
-    if (
-      !isOwnerEmail &&
-      !isEmailAllowedForOrg(dbUser.email, settings.allowedEmailDomains)
-    ) {
-      throw new AppError(
-        403,
-        `Only ${settings.allowedEmailDomains.join(", ")} email accounts can join ${org.name}.`
+    if (existingUser) {
+      const isOwnerEmail = isPlatformOwnerEmail(existingUser.email);
+      if (
+        !isOwnerEmail &&
+        !isEmailAllowedForOrg(existingUser.email, settings.allowedEmailDomains)
+      ) {
+        throw new AppError(
+          403,
+          `Only ${settings.allowedEmailDomains.join(", ")} email accounts can join ${org.name}.`
+        );
+      }
+
+      if (found.invite.role.name === "Owner" && !isOwnerEmail) {
+        throw new AppError(
+          403,
+          `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
+        );
+      }
+
+      if (
+        found.kind === "email" &&
+        found.invite.email.toLowerCase() !== existingUser.email.toLowerCase()
+      ) {
+        throw new AppError(
+          403,
+          `This invitation was sent to ${found.invite.email}. Please sign in with that account.`
+        );
+      }
+
+      if (body.password && body.password.length > 0) {
+        if (existingUser.passwordHash) {
+          throw new AppError(
+            400,
+            "Your account already has a password configured. Change it from Profile Settings."
+          );
+        }
+        const pwCheck = validatePasswordStrength(body.password);
+        if (!pwCheck.valid) {
+          throw new AppError(400, pwCheck.error || "Invalid password.");
+        }
+        if (
+          body.confirmPassword !== undefined &&
+          body.password !== body.confirmPassword
+        ) {
+          throw new AppError(400, "Password and confirm password do not match.");
+        }
+        unauthenticatedNewPasswordHash = hashPassword(body.password);
+      }
+    } else {
+      const rate = checkRateLimit(
+        `join:${getClientIp(request)}:${token}`,
+        15,
+        10 * 60 * 1000
       );
+      if (!rate.allowed) {
+        throw new AppError(
+          429,
+          `Too many attempts. Please try again in ${rate.retryAfterSeconds}s.`
+        );
+      }
+
+      const rawEmail =
+        found.kind === "email" ? found.invite.email : body.email ?? "";
+      const targetEmail = normalizeEmailInput(rawEmail);
+      if (!targetEmail) {
+        throw new AppError(400, "Enter your email address to join.");
+      }
+      if (
+        found.kind === "email" &&
+        body.email &&
+        normalizeEmailInput(body.email) !== targetEmail
+      ) {
+        throw new AppError(
+          403,
+          `This invitation was sent specifically to ${found.invite.email}.`
+        );
+      }
+
+      if (isPlatformOwnerEmail(targetEmail) || found.invite.role.name === "Owner") {
+        throw new AppError(
+          403,
+          "Platform owner accounts must sign in with Google."
+        );
+      }
+
+      if (!isEmailAllowedForOrg(targetEmail, settings.allowedEmailDomains)) {
+        throw new AppError(
+          403,
+          `Only ${settings.allowedEmailDomains.join(", ")} email accounts can join ${org.name}.`
+        );
+      }
+
+      if (!body.password) {
+        throw new AppError(
+          400,
+          "Enter a password so you can log in with email and password."
+        );
+      }
+
+      const lookedUpUser = await prisma.user.findUnique({
+        where: { email: targetEmail },
+      });
+
+      if (lookedUpUser) {
+        if (!lookedUpUser.passwordHash) {
+          throw new AppError(
+            409,
+            "An account for this email already exists via Google. Click 'Continue with Google' above to accept this invite, then set a backup password in your profile.",
+            "SIGN_IN_WITH_GOOGLE_REQUIRED"
+          );
+        }
+        if (!verifyPassword(body.password, lookedUpUser.passwordHash)) {
+          throw new AppError(
+            401,
+            "An account already exists for this email. Enter your current login password (or click Continue with Google)."
+          );
+        }
+        existingUser = lookedUpUser;
+      } else {
+        const pwCheck = validatePasswordStrength(body.password);
+        if (!pwCheck.valid) {
+          throw new AppError(400, pwCheck.error || "Invalid password.");
+        }
+        if (body.password !== body.confirmPassword) {
+          throw new AppError(400, "Password and confirm password do not match.");
+        }
+        if (!body.name || body.name.trim().length < 2) {
+          throw new AppError(
+            400,
+            "Please enter your full name (at least 2 characters)."
+          );
+        }
+        unauthenticatedNewPasswordHash = hashPassword(body.password);
+        isUnauthenticatedNewUser = true;
+        resolvedSignupEmail = targetEmail;
+      }
     }
 
-    if (found.invite.role.name === "Owner" && !isOwnerEmail) {
-      throw new AppError(
-        403,
-        `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
-      );
-    }
+    const isOwnerEmail = existingUser
+      ? isPlatformOwnerEmail(existingUser.email)
+      : false;
+    const effectiveEmail = existingUser?.email ?? resolvedSignupEmail!;
 
-    if (
-      found.kind === "email" &&
-      found.invite.email.toLowerCase() !== dbUser.email.toLowerCase()
-    ) {
-      throw new AppError(
-        403,
-        `This invitation was sent to ${found.invite.email}. Please sign in with that Google account.`
-      );
-    }
-
-    const existingMembership = await prisma.membership.findUnique({
-      where: {
-        userId_organizationId: {
-          userId: dbUser.id,
-          organizationId: org.id,
+    if (existingUser) {
+      const existingMembership = await prisma.membership.findUnique({
+        where: {
+          userId_organizationId: {
+            userId: existingUser.id,
+            organizationId: org.id,
+          },
         },
-      },
-      select: { status: true },
-    });
+        select: { status: true },
+      });
 
-    if (existingMembership?.status === "ACTIVE") {
-      if (isOwnerEmail) {
-        await prisma.$transaction(async (tx) => {
-          await syncPlatformOwnerInTransaction(tx, dbUser.id);
+      if (existingMembership?.status === "ACTIVE") {
+        if (isOwnerEmail) {
+          await prisma.$transaction(async (tx) => {
+            await syncPlatformOwnerInTransaction(tx, existingUser!.id);
+          });
+        }
+        await setActiveOrgCookie(org.id);
+        return NextResponse.json({
+          ok: true,
+          alreadyMember: true,
+          requiresSignIn: !sessionUserId,
+          email: effectiveEmail,
+          organizationId: org.id,
+          redirectTo: "/dashboard",
         });
       }
-      await setActiveOrgCookie(org.id);
-      return NextResponse.json({
-        ok: true,
-        alreadyMember: true,
-        organizationId: org.id,
-        redirectTo: "/dashboard",
-      });
     }
 
     if (found.kind === "link") {
@@ -255,7 +406,7 @@ export async function POST(
       }
     } else {
       const emailInv = found.invite;
-      if (emailInv.status !== "PENDING") {
+      if (emailInv.status !== "PENDING" && emailInv.status !== "FAILED") {
         throw new AppError(400, "This email invitation is no longer active.");
       }
       if (emailInv.expiresAt < now) {
@@ -263,16 +414,8 @@ export async function POST(
       }
     }
 
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      throw new AppError(400, "Invalid JSON payload.");
-    }
-    const body = acceptInviteSchema.parse(rawBody);
-
-    const resolvedUsername = dbUser.username
-      ? dbUser.username
+    const resolvedUsername = existingUser?.username
+      ? existingUser.username
       : body.username
         ? normalizeUsername(body.username)
         : null;
@@ -284,11 +427,11 @@ export async function POST(
       );
     }
 
-    if (!dbUser.username) {
+    if (!existingUser?.username) {
       const conflict = await prisma.user.findUnique({
         where: { username: resolvedUsername },
       });
-      if (conflict && conflict.id !== dbUser.id) {
+      if (conflict && (!existingUser || conflict.id !== existingUser.id)) {
         throw new AppError(409, "That username is already taken.");
       }
     }
@@ -319,7 +462,7 @@ export async function POST(
         where: {
           organizationId: org.id,
           rollNumber: normalizedRoll,
-          NOT: { userId: dbUser.id },
+          ...(existingUser ? { NOT: { userId: existingUser.id } } : {}),
         },
       });
       if (rollTaken) {
@@ -365,10 +508,13 @@ export async function POST(
       sectionId = targetSection.id;
     }
 
-    await prisma.$transaction(async (tx) => {
+    const joinedUserId = await prisma.$transaction(async (tx) => {
       if (found.kind === "email") {
         const claimed = await tx.emailInvite.updateMany({
-          where: { id: found.invite.id, status: "PENDING" },
+          where: {
+            id: found.invite.id,
+            status: { in: ["PENDING", "FAILED"] },
+          },
           data: { status: "ACCEPTED" },
         });
         if (claimed.count === 0) {
@@ -396,24 +542,51 @@ export async function POST(
         });
       }
 
-      await tx.user.update({
-        where: { id: dbUser.id },
-        data: {
-          ...(body.name
-            ? { name: normalizeDisplayName(body.name) || body.name }
-            : {}),
-          username: resolvedUsername,
-          onboardingCompleted: true,
-        },
-      });
+      let targetUserId: string;
+      if (isUnauthenticatedNewUser) {
+        const displayName =
+          normalizeDisplayName(body.name ?? "") ||
+          body.name?.trim() ||
+          effectiveEmail.split("@")[0];
+        const createdUser = await tx.user.create({
+          data: {
+            email: effectiveEmail,
+            name: displayName,
+            username: resolvedUsername,
+            passwordHash: unauthenticatedNewPasswordHash,
+            passwordUpdatedAt: new Date(),
+            onboardingCompleted: true,
+          },
+          select: { id: true },
+        });
+        targetUserId = createdUser.id;
+      } else {
+        targetUserId = existingUser!.id;
+        await tx.user.update({
+          where: { id: targetUserId },
+          data: {
+            ...(body.name
+              ? { name: normalizeDisplayName(body.name) || body.name }
+              : {}),
+            username: resolvedUsername,
+            onboardingCompleted: true,
+            ...(unauthenticatedNewPasswordHash
+              ? {
+                  passwordHash: unauthenticatedNewPasswordHash,
+                  passwordUpdatedAt: new Date(),
+                }
+              : {}),
+          },
+        });
+      }
 
       if (isOwnerEmail) {
-        await syncPlatformOwnerInTransaction(tx, dbUser.id);
+        await syncPlatformOwnerInTransaction(tx, targetUserId);
       } else {
         const membership = await tx.membership.upsert({
           where: {
             userId_organizationId: {
-              userId: dbUser.id,
+              userId: targetUserId,
               organizationId: org.id,
             },
           },
@@ -427,7 +600,7 @@ export async function POST(
             status: "ACTIVE",
           },
           create: {
-            userId: dbUser.id,
+            userId: targetUserId,
             organizationId: org.id,
             roleId: found.invite.roleId,
             scopeType: isStudentRole ? "SECTION" : found.invite.scopeType,
@@ -473,9 +646,9 @@ export async function POST(
               ? await tx.emailInvite.findMany({
                   where: {
                     organizationId: org.id,
-                    email: { equals: dbUser.email, mode: "insensitive" },
+                    email: { equals: effectiveEmail, mode: "insensitive" },
                     scopeType: "DEPARTMENT",
-                    status: "PENDING",
+                    status: { in: ["PENDING", "FAILED"] },
                     expiresAt: { gt: new Date() },
                   },
                   select: { id: true, scopeId: true },
@@ -514,11 +687,13 @@ export async function POST(
           });
         }
       }
+
+      return targetUserId;
     });
 
     await writeAuditLog({
       organizationId: org.id,
-      actorUserId: dbUser.id,
+      actorUserId: joinedUserId,
       action: "INVITE_ACCEPTED",
       targetType: found.kind === "link" ? "InviteLink" : "EmailInvite",
       targetId: found.invite.id,
@@ -529,6 +704,8 @@ export async function POST(
 
     return NextResponse.json({
       ok: true,
+      requiresSignIn: !sessionUserId,
+      email: effectiveEmail,
       organizationId: org.id,
       redirectTo: "/dashboard",
     });

@@ -135,6 +135,8 @@ model User {
   email               String          @unique
   name                String
   username            String?         @unique
+  passwordHash        String?         @map("password_hash")
+  passwordUpdatedAt   DateTime?       @map("password_updated_at")
   photoUrl            String?         @map("photo_url")
   coverUrl            String?         @map("cover_url")
   bio                 String?

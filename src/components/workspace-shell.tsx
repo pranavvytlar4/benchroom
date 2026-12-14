@@ -24,6 +24,7 @@ export async function WorkspaceShell({
         email: ctx.user.email,
         username: ctx.user.username,
         photoUrl: ctx.user.photoUrl,
+        hasPassword: ctx.user.hasPassword,
       }}
       activeOrgId={ctx.activeMembership.organization.id}
       activeOrgName={ctx.activeMembership.organization.name}

@@ -12,6 +12,7 @@ export function getEnvStatus() {
   const hasSmtp = Boolean(
     process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim()
   );
+  const isDev = process.env.NODE_ENV !== "production";
 
   return {
     hasDatabase,
@@ -19,7 +20,9 @@ export function getEnvStatus() {
     hasGoogleOAuth,
     hasEmailProvider: hasResend || hasSmtp,
     emailProvider: hasResend ? "resend" : hasSmtp ? "smtp" : "preview",
-    isAuthReady: hasAuthSecret && hasGoogleOAuth,
+    isGoogleAuthReady: hasDatabase && (hasAuthSecret || isDev) && hasGoogleOAuth,
+    isPasswordAuthReady: hasDatabase && (hasAuthSecret || isDev),
+    isAuthReady: hasDatabase && (hasAuthSecret || isDev),
     isFullyConfigured: hasDatabase && hasAuthSecret && hasGoogleOAuth,
   };
 }

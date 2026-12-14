@@ -1,10 +1,13 @@
 import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { getEnvStatus } from "@/lib/env";
 import { getPrisma } from "@/lib/prisma";
-import { normalizeDisplayName } from "@/lib/validators";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { verifyPassword } from "@/lib/tokens";
+import { normalizeDisplayName, normalizeEmailInput } from "@/lib/validators";
 import { ensureUserProvisioned } from "@/server/auto-provision";
 
 const fallbackSecret =
@@ -30,6 +33,65 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         },
       },
     }),
+    Credentials({
+      id: "credentials",
+      name: "Email & Password",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(rawCredentials) {
+        if (!getEnvStatus().hasDatabase) {
+          return null;
+        }
+        const rawEmail =
+          typeof rawCredentials?.email === "string" ? rawCredentials.email : "";
+        const rawPassword =
+          typeof rawCredentials?.password === "string"
+            ? rawCredentials.password
+            : "";
+
+        const email = normalizeEmailInput(rawEmail);
+        if (!email || !rawPassword) {
+          return null;
+        }
+
+        const rate = checkRateLimit(
+          `auth:credentials:${email}`,
+          12,
+          15 * 60 * 1000
+        );
+        if (!rate.allowed) {
+          return null;
+        }
+
+        const prisma = getPrisma();
+        const dbUser = await prisma.user.findUnique({
+          where: { email },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            photoUrl: true,
+            passwordHash: true,
+          },
+        });
+
+        if (!dbUser || !dbUser.passwordHash) {
+          return null;
+        }
+        if (!verifyPassword(rawPassword, dbUser.passwordHash)) {
+          return null;
+        }
+
+        return {
+          id: dbUser.id,
+          email: dbUser.email,
+          name: dbUser.name,
+          image: dbUser.photoUrl,
+        };
+      },
+    }),
   ],
   callbacks: {
     async signIn({ user, account, profile }) {
@@ -37,6 +99,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       if (!getEnvStatus().hasDatabase) {
         return false;
+      }
+
+      if (account?.provider === "credentials") {
+        if (!user.id) return false;
+        try {
+          await ensureUserProvisioned(user.id);
+        } catch (err) {
+          console.error(
+            "Failed to auto-provision credentials user during sign-in:",
+            err
+          );
+        }
+        return true;
       }
 
       const prisma = getPrisma();

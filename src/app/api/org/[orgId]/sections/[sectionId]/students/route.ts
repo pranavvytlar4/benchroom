@@ -194,6 +194,7 @@ export async function GET(
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
+          token: true,
           email: true,
           status: true,
           expiresAt: true,
@@ -243,6 +244,7 @@ export async function GET(
         expiresAt: inv.expiresAt,
         createdAt: inv.createdAt,
         roleName: inv.role.name,
+        joinPath: `/join/student/${inv.token}`,
       })),
       students: studentMemberships.map((m) => ({
         membershipId: m.id,

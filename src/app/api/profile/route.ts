@@ -45,6 +45,7 @@ export async function GET() {
         email: true,
         name: true,
         username: true,
+        passwordHash: true,
         photoUrl: true,
         coverUrl: true,
         bio: true,
@@ -59,7 +60,13 @@ export async function GET() {
     if (!profile) {
       throw new AppError(401, "Your session has expired. Please sign in again.");
     }
-    return NextResponse.json({ profile });
+    const { passwordHash, ...safeProfile } = profile;
+    return NextResponse.json({
+      profile: {
+        ...safeProfile,
+        hasPassword: Boolean(passwordHash),
+      },
+    });
   } catch (err) {
     return handleApiError(err);
   }

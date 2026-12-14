@@ -12,6 +12,7 @@ import {
   FolderGit2,
   FolderOpen,
   GraduationCap,
+  KeyRound,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -23,6 +24,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { PasswordSetupPrompt } from "@/components/password-setup-prompt";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
 import { OrgLogo } from "@/components/ui/org-logo";
@@ -42,6 +44,7 @@ interface AppShellProps {
     email: string;
     username: string | null;
     photoUrl: string | null;
+    hasPassword?: boolean;
   };
   activeOrgId: string;
   activeOrgName: string;
@@ -547,6 +550,28 @@ export function AppShell({
                         Edit Profile
                       </Link>
 
+                      <Link
+                        href="/settings/profile#account-password"
+                        role="menuitem"
+                        onClick={() => {
+                          playUiTick("tap");
+                          setProfileMenuOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink transition hover:bg-bg-subtle"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <KeyRound className="h-3.5 w-3.5 text-accent" />
+                          {user.hasPassword === false
+                            ? "Set Login Password"
+                            : "Password & Security"}
+                        </span>
+                        {user.hasPassword === false && (
+                          <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-amber-400">
+                            Needed
+                          </span>
+                        )}
+                      </Link>
+
                       <form action={signOutAction}>
                         <button
                           type="submit"
@@ -569,6 +594,9 @@ export function AppShell({
             id="main-content"
             className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8"
           >
+            {user.hasPassword === false && (
+              <PasswordSetupPrompt email={user.email} />
+            )}
             {children}
           </main>
         </div>

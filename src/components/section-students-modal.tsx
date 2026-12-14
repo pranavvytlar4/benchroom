@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Loader2,
   MailPlus,
   Trash2,
@@ -20,6 +22,7 @@ interface PendingSectionInvite {
   expiresAt: string;
   createdAt: string;
   roleName: string;
+  joinPath?: string;
 }
 
 interface EnrolledSectionStudent {
@@ -80,6 +83,7 @@ export function SectionStudentsModal({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [removingKey, setRemovingKey] = useState<string | null>(null);
+  const [copiedInviteId, setCopiedInviteId] = useState<string | null>(null);
   const [rawEmails, setRawEmails] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<AddResultSummary | null>(null);
@@ -179,6 +183,20 @@ export function SectionStudentsModal({
       setError("Network error while adding student emails.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleCopyInviteLink(invite: PendingSectionInvite) {
+    if (!invite.joinPath || typeof window === "undefined") return;
+    const url = `${window.location.origin}${invite.joinPath}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedInviteId(invite.id);
+      setTimeout(() => {
+        setCopiedInviteId((prev) => (prev === invite.id ? null : prev));
+      }, 2000);
+    } catch {
+      setError("Could not copy invite link. Copy from browser clipboard permissions.");
     }
   }
 
@@ -305,7 +323,7 @@ export function SectionStudentsModal({
               {summary.pendingEmails.length > 0 && (
                 <p>
                   <strong>Added to allowlist ({summary.pendingEmails.length}):</strong>{" "}
-                  {summary.pendingEmails.join(", ")} (auto-joins on Google login)
+                  {summary.pendingEmails.join(", ")} (auto-joins on Google login or via Invite Link with password)
                 </p>
               )}
               {summary.emailDelivery && summary.emailDelivery.sentCount > 0 && (
@@ -409,15 +427,37 @@ export function SectionStudentsModal({
                             </span>
                           )}
                         </span>
-                        <button
-                          type="button"
-                          disabled={removingKey === inv.id}
-                          onClick={() => void handleRemoveInvite(inv)}
-                          title="Remove from allowlist"
-                          className="shrink-0 rounded p-1 text-ink-muted transition hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-40"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1">
+                          {inv.joinPath && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyInviteLink(inv)}
+                              title="Copy invite link so student can join & set a password without Gmail"
+                              className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[10px] font-medium text-ink-muted transition hover:border-accent/50 hover:text-ink"
+                            >
+                              {copiedInviteId === inv.id ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-400" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  Invite Link
+                                </>
+                              )}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={removingKey === inv.id}
+                            onClick={() => void handleRemoveInvite(inv)}
+                            title="Remove from allowlist"
+                            className="shrink-0 rounded p-1 text-ink-muted transition hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </li>
                     ))}
                   </ul>

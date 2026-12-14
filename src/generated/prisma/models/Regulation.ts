@@ -396,10 +396,6 @@ export type RegulationUncheckedUpdateManyWithoutOrganizationNestedInput = {
   deleteMany?: Prisma.RegulationScalarWhereInput | Prisma.RegulationScalarWhereInput[]
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type RegulationCreateNestedOneWithoutDepartmentsInput = {
   create?: Prisma.XOR<Prisma.RegulationCreateWithoutDepartmentsInput, Prisma.RegulationUncheckedCreateWithoutDepartmentsInput>
   connectOrCreate?: Prisma.RegulationCreateOrConnectWithoutDepartmentsInput

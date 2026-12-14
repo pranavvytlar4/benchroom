@@ -1,0 +1,117 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getPrisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { isPlatformOwnerEmail } from "@/lib/rbac";
+import { hashPassword } from "@/lib/tokens";
+import {
+  normalizeDisplayName,
+  normalizeEmailInput,
+  passwordSchema,
+} from "@/lib/validators";
+import { AppError, handleApiError } from "@/server/errors";
+
+const registerSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters.")
+    .max(80),
+  email: z.string().trim().email("Enter a valid email address.").max(180),
+  password: passwordSchema,
+  confirmPassword: z.string(),
+});
+
+export async function POST(request: Request) {
+  try {
+    const rawBody = await request.json();
+    const body = registerSchema.parse(rawBody);
+    const email = normalizeEmailInput(body.email);
+
+    if (body.password !== body.confirmPassword) {
+      throw new AppError(400, "Password and confirm password do not match.");
+    }
+
+    const rate = checkRateLimit(
+      `auth:register:${email}`,
+      6,
+      15 * 60 * 1000
+    );
+    if (!rate.allowed) {
+      throw new AppError(
+        429,
+        `Too many signup attempts. Please retry in ${rate.retryAfterSeconds}s.`
+      );
+    }
+
+    if (isPlatformOwnerEmail(email)) {
+      throw new AppError(
+        403,
+        "Platform owner must sign in with Google first and set a backup password in Profile Settings."
+      );
+    }
+
+    const prisma = getPrisma();
+    const existing = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, passwordHash: true, googleId: true },
+    });
+
+    if (existing) {
+      if (existing.passwordHash) {
+        throw new AppError(
+          409,
+          "An account with this email already exists. Sign in with your email and password."
+        );
+      }
+      throw new AppError(
+        409,
+        "This email is already linked to a Google sign-in without a password yet. Continue with Google once and set your password in Profile Settings."
+      );
+    }
+
+    const pendingInvite = await prisma.emailInvite.findFirst({
+      where: {
+        email: { equals: email, mode: "insensitive" },
+        status: "PENDING",
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true, organization: { select: { name: true } } },
+    });
+
+    if (pendingInvite) {
+      throw new AppError(
+        409,
+        `Your email already has a pending invitation from ${pendingInvite.organization.name}. Open the invite link from your faculty (or sign in with Google once) to set your password and join.`
+      );
+    }
+
+    const displayName =
+      normalizeDisplayName(body.name) || body.name.trim() || email.split("@")[0];
+
+    const created = await prisma.user.create({
+      data: {
+        email,
+        name: displayName,
+        passwordHash: hashPassword(body.password),
+        passwordUpdatedAt: new Date(),
+        onboardingCompleted: false,
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+      },
+    });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        user: created,
+      },
+      { status: 201 }
+    );
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

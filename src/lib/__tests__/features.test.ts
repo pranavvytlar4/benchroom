@@ -4,9 +4,11 @@ import { buildGoogleCalendarUrl, buildScheduleIcs } from "@/lib/ics";
 import { checkRateLimit, resetRateLimitStore } from "@/lib/rate-limit";
 import {
   generateRandomToken,
+  hashPassword,
   hashSharePassword,
   signLocalStoragePayload,
   verifyLocalStoragePayload,
+  verifyPassword,
   verifySharePassword,
 } from "@/lib/tokens";
 import {
@@ -32,6 +34,15 @@ describe("Security tokens, passwords, and rate limiting", () => {
     const hash = hashSharePassword("secret-123");
     expect(verifySharePassword("secret-123", hash)).toBe(true);
     expect(verifySharePassword("wrong-pass", hash)).toBe(false);
+
+    const userHash1 = hashPassword("CampusNotes2026");
+    const userHash2 = hashPassword("CampusNotes2026");
+    expect(userHash1).not.toBe(userHash2);
+    expect(verifyPassword("CampusNotes2026", userHash1)).toBe(true);
+    expect(verifyPassword("CampusNotes2026", userHash2)).toBe(true);
+    expect(verifyPassword("WrongPassword1", userHash1)).toBe(false);
+    expect(verifyPassword("CampusNotes2026", "malformed-hash")).toBe(false);
+    expect(verifyPassword("", userHash1)).toBe(false);
   });
 
   it("signs and verifies local storage payloads", () => {

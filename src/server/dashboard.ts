@@ -16,6 +16,7 @@ export async function fetchDashboardContext(userId: string) {
       githubUrl: true,
       linkedinUrl: true,
       theme: true,
+      passwordHash: true,
       onboardingCompleted: true,
       createdAt: true,
       memberships: {
@@ -111,7 +112,15 @@ export async function fetchDashboardContext(userId: string) {
     },
   });
 
-  return user;
+  if (!user) {
+    return null;
+  }
+
+  const { passwordHash, ...safeUser } = user;
+  return {
+    ...safeUser,
+    hasPassword: Boolean(passwordHash),
+  };
 }
 
 export const getDashboardContext = cache(fetchDashboardContext);

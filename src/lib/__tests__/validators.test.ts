@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   isEmailAllowedForOrg,
   normalizeDisplayName,
+  normalizeEmailInput,
   normalizeRollNumber,
   normalizeUsername,
   onboardingPayloadSchema,
+  passwordSchema,
+  sanitizeRedirectPath,
   semesterNumberSchema,
   slugifyOrgName,
+  validatePasswordStrength,
 } from "@/lib/validators";
 import {
   formatSemesterLabel,
@@ -113,5 +117,30 @@ describe("Validators and onboarding schemas", () => {
     ]);
     expect(formatSemesterLabel(7)).toBe("Semester 7");
     expect(formatSemesterLabel(null)).toBeNull();
+  });
+
+  it("validates password strength rules and normalizes email & redirect paths", () => {
+    expect(validatePasswordStrength("short1").valid).toBe(false);
+    expect(validatePasswordStrength("        ").valid).toBe(false);
+    expect(validatePasswordStrength("x".repeat(129)).valid).toBe(false);
+    expect(validatePasswordStrength("Campus2026!").valid).toBe(true);
+
+    expect(passwordSchema.safeParse("Pass1234").success).toBe(true);
+    expect(passwordSchema.safeParse("weak").success).toBe(false);
+
+    expect(normalizeEmailInput("  Student@College.EDU ")).toBe(
+      "student@college.edu"
+    );
+
+    expect(sanitizeRedirectPath("/notes/cs301", "/dashboard")).toBe(
+      "/notes/cs301"
+    );
+    expect(sanitizeRedirectPath("https://evil.example.com", "/dashboard")).toBe(
+      "/dashboard"
+    );
+    expect(sanitizeRedirectPath("//evil.example.com", "/dashboard")).toBe(
+      "/dashboard"
+    );
+    expect(sanitizeRedirectPath(undefined, "/dashboard")).toBe("/dashboard");
   });
 });
