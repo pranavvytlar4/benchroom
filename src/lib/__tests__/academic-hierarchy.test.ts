@@ -3,7 +3,9 @@ import {
   getBatchOptions,
   getDepartmentOptions,
   getEligibleFacultyForDepartments,
+  getEligibleFacultyForTargetSections,
   getInitialFormAcademicScope,
+  getRegulationOptions,
   getSectionOptions,
   getYearOptions,
   matchesAcademicScopeFilter,
@@ -255,5 +257,139 @@ describe("academic hierarchy helpers", () => {
         (f) => f.id
       )
     ).toEqual(["org-owner"]);
+  });
+
+  it("supports Regulation -> Department -> Batch -> Year -> Section and per-section faculty eligibility", () => {
+    const multiRegSections: SectionHierarchyOption[] = [
+      {
+        id: "r22-cse-3a",
+        name: "A",
+        label: "R22 → CSE → 2023-2027 → 3rd Year → A",
+        yearId: "yr-r22-cse-3",
+        yearNumber: 3,
+        yearLabel: "3rd Year",
+        batchId: "b-r22-cse",
+        batchName: "2023-2027",
+        departmentId: "dept-r22-cse",
+        departmentCode: "CSE",
+        regulationId: "reg-r22",
+        regulationName: "R22",
+      },
+      {
+        id: "r25-csd-1a",
+        name: "A",
+        label: "R25 → CSD → 2026-2030 → 1st Year → A",
+        yearId: "yr-r25-csd-1",
+        yearNumber: 1,
+        yearLabel: "1st Year",
+        batchId: "b-r25-csd",
+        batchName: "2026-2030",
+        departmentId: "dept-r25-csd",
+        departmentCode: "CSD",
+        regulationId: "reg-r25",
+        regulationName: "R25",
+      },
+      {
+        id: "r25-csd-1b",
+        name: "B",
+        label: "R25 → CSD → 2026-2030 → 1st Year → B",
+        yearId: "yr-r25-csd-1",
+        yearNumber: 1,
+        yearLabel: "1st Year",
+        batchId: "b-r25-csd",
+        batchName: "2026-2030",
+        departmentId: "dept-r25-csd",
+        departmentCode: "CSD",
+        regulationId: "reg-r25",
+        regulationName: "R25",
+      },
+    ];
+
+    expect(getRegulationOptions(multiRegSections)).toEqual([
+      { id: "reg-r22", name: "R22", label: "R22" },
+      { id: "reg-r25", name: "R25", label: "R25" },
+    ]);
+
+    expect(getDepartmentOptions(multiRegSections, "reg-r25")).toEqual([
+      { id: "dept-r25-csd", code: "CSD", label: "CSD" },
+    ]);
+
+    expect(
+      updateCascadingAcademicScope(
+        multiRegSections,
+        {
+          regulationId: "",
+          departmentId: "",
+          batchId: "",
+          yearId: "",
+          sectionId: "",
+        },
+        "sectionId",
+        "r22-cse-3a",
+        "filter"
+      )
+    ).toEqual({
+      regulationId: "reg-r22",
+      departmentId: "dept-r22-cse",
+      batchId: "b-r22-cse",
+      yearId: "yr-r22-cse-3",
+      sectionId: "r22-cse-3a",
+    });
+
+    expect(
+      matchesAcademicScopeFilter(
+        multiRegSections,
+        { sectionId: "r22-cse-3a" },
+        { regulationId: "reg-r25", batchId: "", yearId: "", sectionId: "" }
+      )
+    ).toBe(false);
+    expect(
+      matchesAcademicScopeFilter(
+        multiRegSections,
+        { sectionId: "r22-cse-3a" },
+        { regulationId: "reg-r22", batchId: "", yearId: "", sectionId: "" }
+      )
+    ).toBe(true);
+
+    const staff = [
+      { id: "admin", scopeType: "ORG", departmentIds: [], sectionIds: [] },
+      {
+        id: "hod-csd",
+        scopeType: "DEPARTMENT",
+        departmentIds: ["dept-r25-csd"],
+        sectionIds: [],
+      },
+      {
+        id: "ct-1a",
+        scopeType: "SECTION",
+        scopeId: "r25-csd-1a",
+        departmentIds: ["dept-r25-csd"],
+        sectionIds: ["r25-csd-1a"],
+      },
+      {
+        id: "fac-cse",
+        scopeType: "DEPARTMENT",
+        departmentIds: ["dept-r22-cse"],
+        sectionIds: [],
+      },
+    ];
+
+    expect(
+      getEligibleFacultyForTargetSections(staff, multiRegSections, ["r25-csd-1a"]).map(
+        (f) => f.id
+      )
+    ).toEqual(["admin", "hod-csd", "ct-1a"]);
+
+    expect(
+      getEligibleFacultyForTargetSections(staff, multiRegSections, ["r25-csd-1b"]).map(
+        (f) => f.id
+      )
+    ).toEqual(["admin", "hod-csd"]);
+
+    expect(
+      getEligibleFacultyForTargetSections(staff, multiRegSections, ["r22-cse-3a"]).map(
+        (f) => f.id
+      )
+    ).toEqual(["admin", "fac-cse"]);
   });
 });

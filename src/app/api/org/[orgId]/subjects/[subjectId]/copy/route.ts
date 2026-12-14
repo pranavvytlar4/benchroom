@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasScopedPermission } from "@/lib/rbac";
+import { hasScopedPermission, type ScopeHierarchy } from "@/lib/rbac";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
+import { validateAssignedSubjectFaculty } from "@/server/org-queries";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
@@ -13,6 +14,7 @@ import { resolveSectionSemesterId } from "@/server/semesters";
 
 const copySubjectSchema = z.object({
   targetSectionIds: z.array(z.string().min(1)).min(1),
+  facultyUserIds: z.array(z.string().min(1)).optional(),
 });
 
 export async function POST(
@@ -23,7 +25,9 @@ export async function POST(
     const { orgId, subjectId } = await context.params;
     const user = await requireAuthenticatedUser();
     const memberCtx = await requireOrgMember(user.id, orgId);
-    const { targetSectionIds } = copySubjectSchema.parse(await request.json());
+    const { targetSectionIds, facultyUserIds } = copySubjectSchema.parse(
+      await request.json()
+    );
 
     const prisma = getPrisma();
     const source = await prisma.subject.findFirst({
@@ -32,10 +36,11 @@ export async function POST(
     });
     if (!source) throw new AppError(404, "Source subject not found.");
 
-    const createdCopies: string[] = [];
-    for (const secId of [...new Set(targetSectionIds)]) {
-      if (secId === source.sectionId) continue;
-
+    const uniqueTargetIds = [...new Set(targetSectionIds)].filter(
+      (secId) => secId !== source.sectionId
+    );
+    const targetHierarchies: ScopeHierarchy[] = [];
+    for (const secId of uniqueTargetIds) {
       const hierarchy = await resolveNodeHierarchy(orgId, "SECTION", secId);
       const canCopy =
         hasScopedPermission(memberCtx.authority, "MANAGE_STRUCTURE", hierarchy) ||
@@ -46,7 +51,22 @@ export async function POST(
           "You do not have permission to copy subjects into one of the selected sections."
         );
       }
+      targetHierarchies.push(hierarchy);
+    }
 
+    const validatedFacultyIds =
+      facultyUserIds !== undefined
+        ? await validateAssignedSubjectFaculty(
+            orgId,
+            facultyUserIds,
+            targetHierarchies
+          )
+        : undefined;
+    const facultyIdsForCopy =
+      validatedFacultyIds ?? source.faculty.map((f) => f.userId);
+
+    const createdCopies: string[] = [];
+    for (const secId of uniqueTargetIds) {
       const existing = await prisma.subject.findUnique({
         where: { sectionId_name: { sectionId: secId, name: source.name } },
       });
@@ -71,7 +91,7 @@ export async function POST(
           createdById: user.id,
           faculty: {
             createMany: {
-              data: source.faculty.map((f) => ({ userId: f.userId })),
+              data: facultyIdsForCopy.map((userId) => ({ userId })),
               skipDuplicates: true,
             },
           },

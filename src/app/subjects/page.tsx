@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SubjectsManager } from "@/components/subjects-manager";
 import { WorkspaceShell } from "@/components/workspace-shell";
+import { hasScopedPermission } from "@/lib/rbac";
 import {
   buildSectionResourceWhere,
+  memberAuthorityFromActiveMembership,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -74,6 +76,11 @@ async function SubjectsView({
           ),
         ]);
 
+        const memberAuthority = memberAuthorityFromActiveMembership(
+          activeMembership,
+          permissions,
+          user.email
+        );
         const canCreate =
           permissions.includes("MANAGE_STRUCTURE") ||
           (permissions.includes("UPLOAD_CONTENT") &&
@@ -83,24 +90,51 @@ async function SubjectsView({
         return (
           <SubjectsManager
             organizationId={orgId}
-            initialSubjects={subjects.map((s) => ({
-              id: s.id,
-              name: s.name,
-              code: s.code,
-              description: s.description,
-              departmentId: s.section.year.batch.departmentId,
-              batchId: s.section.year.batchId,
-              yearId: s.section.yearId,
-              sectionId: s.sectionId,
-              semesterNumber: s.semesterNumber,
-              semesterLabel:
-                s.semester?.label ??
-                formatSemesterLabel(s.semesterNumber) ??
-                "Semester 1",
-              sectionLabel: `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`,
-              faculty: s.faculty.map((f) => f.user),
-              counts: s._count,
-            }))}
+            initialSubjects={subjects.map((s) => {
+              const hierarchy = {
+                organizationId: orgId,
+                regulationId: s.section.year.batch.department.regulation.id,
+                departmentId: s.section.year.batch.departmentId,
+                batchId: s.section.year.batchId,
+                yearId: s.section.yearId,
+                sectionId: s.sectionId,
+              };
+              const canEdit =
+                s.createdById === user.id ||
+                s.faculty.some((f) => f.user.id === user.id) ||
+                hasScopedPermission(
+                  memberAuthority,
+                  "MANAGE_STRUCTURE",
+                  hierarchy
+                ) ||
+                hasScopedPermission(
+                  memberAuthority,
+                  "DELETE_OTHERS_CONTENT",
+                  hierarchy
+                );
+
+              return {
+                id: s.id,
+                name: s.name,
+                code: s.code,
+                description: s.description,
+                maxTeamSize: s.maxTeamSize,
+                regulationId: s.section.year.batch.department.regulation.id,
+                departmentId: s.section.year.batch.departmentId,
+                batchId: s.section.year.batchId,
+                yearId: s.section.yearId,
+                sectionId: s.sectionId,
+                semesterNumber: s.semesterNumber,
+                semesterLabel:
+                  s.semester?.label ??
+                  formatSemesterLabel(s.semesterNumber) ??
+                  "Semester 1",
+                sectionLabel: `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`,
+                faculty: s.faculty.map((f) => f.user),
+                counts: s._count,
+                canEdit,
+              };
+            })}
             sections={sections.map((s) => ({
               id: s.id,
               name: s.name,
@@ -112,6 +146,7 @@ async function SubjectsView({
               batchName: s.batchName,
               departmentId: s.departmentId,
               departmentCode: s.departmentCode,
+              regulationId: s.regulationId,
               regulationName: s.regulationName,
             }))}
             facultyOptions={facultyMembers}

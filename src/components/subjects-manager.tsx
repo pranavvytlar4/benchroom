@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Archive, BookMarked, Copy, Plus } from "lucide-react";
+import { Archive, BookMarked, Copy, Pencil, Plus } from "lucide-react";
 import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { StudioSelect } from "@/components/ui/studio-select";
 import {
   getDepartmentOptions,
-  getEligibleFacultyForDepartments,
+  getEligibleFacultyForTargetSections,
+  getRegulationOptions,
   matchesAcademicScopeFilter,
   type AcademicScopeSelection,
   type SectionHierarchyOption,
@@ -25,6 +26,8 @@ export interface SubjectListItem {
   name: string;
   code: string | null;
   description: string | null;
+  maxTeamSize?: number | null;
+  regulationId?: string;
   departmentId?: string;
   batchId?: string;
   yearId?: string;
@@ -34,6 +37,7 @@ export interface SubjectListItem {
   sectionLabel: string;
   faculty: { id: string; name: string; username: string | null }[];
   counts: { contentItems: number; schedules: number; projects: number };
+  canEdit?: boolean;
 }
 
 interface FacultyOption {
@@ -43,6 +47,7 @@ interface FacultyOption {
   scopeType?: string;
   scopeId?: string | null;
   departmentIds?: string[];
+  sectionIds?: string[];
 }
 
 interface SubjectsManagerProps {
@@ -65,6 +70,7 @@ export function SubjectsManager({
   defaultSemester = "",
 }: SubjectsManagerProps) {
   const router = useRouter();
+  const regOptions = getRegulationOptions(sections);
   const deptOptions = getDepartmentOptions(sections);
   const defaultSection = defaultSectionId
     ? sections.find((s) => s.id === defaultSectionId)
@@ -78,6 +84,7 @@ export function SubjectsManager({
       ? sections.find((s) => s.id === defaultSectionId)
       : undefined;
     return {
+      regulationId: matched?.regulationId ?? "",
       departmentId: matched?.departmentId ?? "",
       batchId: matched?.batchId ?? "",
       yearId: matched?.yearId ?? "",
@@ -85,8 +92,12 @@ export function SubjectsManager({
     };
   });
   const [filterSemester, setFilterSemester] = useState(defaultSemester);
+  const [filterFacultyId, setFilterFacultyId] = useState("");
 
   const [formScope, setFormScope] = useState<AcademicScopeSelection>({
+    regulationId:
+      defaultSection?.regulationId ??
+      (regOptions.length === 1 ? regOptions[0].id : ""),
     departmentId:
       defaultSection?.departmentId ??
       (deptOptions.length === 1 ? deptOptions[0].id : ""),
@@ -98,6 +109,7 @@ export function SubjectsManager({
   const [multiMode, setMultiMode] = useState(false);
   const [multiFilterScope, setMultiFilterScope] =
     useState<AcademicScopeSelection>({
+      regulationId: regOptions.length === 1 ? regOptions[0].id : "",
       departmentId: deptOptions.length === 1 ? deptOptions[0].id : "",
       batchId: "",
       yearId: "",
@@ -106,6 +118,10 @@ export function SubjectsManager({
   const [selectedSectionIds, setSelectedSectionIds] = useState<string[]>(
     defaultSection?.id ? [defaultSection.id] : []
   );
+  const [perSectionFacultyMode, setPerSectionFacultyMode] = useState(false);
+  const [perSectionFaculty, setPerSectionFaculty] = useState<
+    Record<string, string[]>
+  >({});
 
   const [bulkSubjectsRaw, setBulkSubjectsRaw] = useState("");
   const [semesterNumber, setSemesterNumber] = useState(
@@ -117,15 +133,30 @@ export function SubjectsManager({
   const [maxTeamSize, setMaxTeamSize] = useState("");
   const [selectedFaculty, setSelectedFaculty] = useState<string[]>([]);
 
+  // Edit subject & reassign faculty modal state
+  const [editingSubject, setEditingSubject] = useState<SubjectListItem | null>(
+    null
+  );
+  const [editName, setEditName] = useState("");
+  const [editCode, setEditCode] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editSemester, setEditSemester] = useState("1");
+  const [editMaxTeamSize, setEditMaxTeamSize] = useState("");
+  const [editFacultyIds, setEditFacultyIds] = useState<string[]>([]);
+  const [savingEdit, setSavingEdit] = useState(false);
+
   const [copySourceId, setCopySourceId] = useState<string | null>(null);
   const [copyFilterScope, setCopyFilterScope] =
     useState<AcademicScopeSelection>({
+      regulationId: "",
       departmentId: "",
       batchId: "",
       yearId: "",
       sectionId: "",
     });
   const [copyTargets, setCopyTargets] = useState<string[]>([]);
+  const [copyFacultyIds, setCopyFacultyIds] = useState<string[]>([]);
+  const [overrideCopyFaculty, setOverrideCopyFaculty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -138,9 +169,17 @@ export function SubjectsManager({
         if (filterSemester && String(s.semesterNumber) !== filterSemester) {
           return false;
         }
+        if (filterFacultyId === "__UNASSIGNED__") {
+          if (s.faculty.length > 0) return false;
+        } else if (
+          filterFacultyId &&
+          !s.faculty.some((f) => f.id === filterFacultyId)
+        ) {
+          return false;
+        }
         return true;
       }),
-    [subjects, sections, filterScope, filterSemester]
+    [subjects, sections, filterScope, filterSemester, filterFacultyId]
   );
 
   const multiVisibleSections = useMemo(
@@ -149,6 +188,7 @@ export function SubjectsManager({
         matchesAcademicScopeFilter(
           sections,
           {
+            regulationId: sec.regulationId,
             departmentId: sec.departmentId,
             batchId: sec.batchId,
             yearId: sec.yearId,
@@ -176,6 +216,7 @@ export function SubjectsManager({
           matchesAcademicScopeFilter(
             sections,
             {
+              regulationId: sec.regulationId,
               departmentId: sec.departmentId,
               batchId: sec.batchId,
               yearId: sec.yearId,
@@ -185,6 +226,16 @@ export function SubjectsManager({
           )
       ),
     [sections, copySourceSubject, copyFilterScope]
+  );
+
+  const targetSectionIds = useMemo(
+    () =>
+      multiMode
+        ? selectedSectionIds
+        : formScope.sectionId
+          ? [formScope.sectionId]
+          : [],
+    [multiMode, selectedSectionIds, formScope.sectionId]
   );
 
   const targetDepartmentIds = useMemo(() => {
@@ -209,8 +260,38 @@ export function SubjectsManager({
   ]);
 
   const scopedFacultyOptions = useMemo(
-    () => getEligibleFacultyForDepartments(facultyOptions, targetDepartmentIds),
-    [facultyOptions, targetDepartmentIds]
+    () =>
+      getEligibleFacultyForTargetSections(
+        facultyOptions,
+        sections,
+        targetSectionIds,
+        targetDepartmentIds
+      ),
+    [facultyOptions, sections, targetSectionIds, targetDepartmentIds]
+  );
+
+  const editEligibleFaculty = useMemo(
+    () =>
+      editingSubject
+        ? getEligibleFacultyForTargetSections(
+            facultyOptions,
+            sections,
+            [editingSubject.sectionId],
+            editingSubject.departmentId ? [editingSubject.departmentId] : []
+          )
+        : [],
+    [editingSubject, facultyOptions, sections]
+  );
+
+  const copyEligibleFaculty = useMemo(
+    () =>
+      getEligibleFacultyForTargetSections(
+        facultyOptions,
+        sections,
+        copyTargets,
+        copyFilterScope.departmentId ? [copyFilterScope.departmentId] : []
+      ),
+    [facultyOptions, sections, copyTargets, copyFilterScope.departmentId]
   );
 
   const visibleSelectedFaculty = useMemo(() => {
@@ -229,6 +310,7 @@ export function SubjectsManager({
             name: string;
             code: string | null;
             description: string | null;
+            maxTeamSize?: number | null;
             sectionId: string;
             semesterNumber: number;
             semester?: { label: string } | null;
@@ -246,7 +328,7 @@ export function SubjectsManager({
                   department: {
                     id: string;
                     code: string;
-                    regulation: { name: string };
+                    regulation: { id: string; name: string };
                   };
                 };
               };
@@ -258,6 +340,8 @@ export function SubjectsManager({
             name: s.name,
             code: s.code,
             description: s.description,
+            maxTeamSize: s.maxTeamSize ?? null,
+            regulationId: s.section.year.batch.department.regulation.id,
             departmentId: s.section.year.batch.department.id,
             batchId: s.section.year.batch.id,
             yearId: s.section.year.id,
@@ -270,6 +354,7 @@ export function SubjectsManager({
             sectionLabel: `${s.section.year.batch.department.regulation.name} → ${s.section.year.batch.department.code} → ${s.section.year.batch.name} → ${s.section.year.label} → ${s.section.name}`,
             faculty: s.faculty.map((f) => f.user),
             counts: s._count,
+            canEdit: canCreateSubject,
           })
         )
       );
@@ -295,6 +380,23 @@ export function SubjectsManager({
         return;
       }
 
+      const assignments = perSectionFacultyMode
+        ? targetSecIds.map((secId) => {
+            const eligibleIds = new Set(
+              getEligibleFacultyForTargetSections(
+                facultyOptions,
+                sections,
+                [secId]
+              ).map((f) => f.id)
+            );
+            const rawList = perSectionFaculty[secId] ?? visibleSelectedFaculty;
+            return {
+              sectionId: secId,
+              facultyUserIds: rawList.filter((id) => eligibleIds.has(id)),
+            };
+          })
+        : undefined;
+
       const res = await fetch(`/api/org/${organizationId}/subjects`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -305,6 +407,7 @@ export function SubjectsManager({
           description,
           maxTeamSize: maxTeamSize ? Number(maxTeamSize) : null,
           facultyUserIds: visibleSelectedFaculty,
+          ...(assignments ? { assignments } : {}),
         }),
       });
       const json = await res.json();
@@ -318,6 +421,7 @@ export function SubjectsManager({
       setDescription("");
       setMaxTeamSize("");
       setSelectedFaculty([]);
+      setPerSectionFaculty({});
       setMessage(
         `Added ${json.createdCount ?? 0} subject${json.createdCount === 1 ? "" : "s"}${
           json.skippedCount ? ` (${json.skippedCount} skipped as duplicates)` : ""
@@ -366,15 +470,73 @@ export function SubjectsManager({
     await refresh();
   }
 
+  function openEditModal(sub: SubjectListItem) {
+    setError(null);
+    setMessage(null);
+    setEditingSubject(sub);
+    setEditName(sub.name);
+    setEditCode(sub.code ?? "");
+    setEditDescription(sub.description ?? "");
+    setEditSemester(String(sub.semesterNumber));
+    setEditMaxTeamSize(
+      sub.maxTeamSize !== null && sub.maxTeamSize !== undefined
+        ? String(sub.maxTeamSize)
+        : ""
+    );
+    setEditFacultyIds(sub.faculty.map((f) => f.id));
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingSubject) return;
+    setError(null);
+    setMessage(null);
+    setSavingEdit(true);
+    try {
+      const eligibleIds = new Set(editEligibleFaculty.map((f) => f.id));
+      const cleanFacultyIds = editFacultyIds.filter((id) => eligibleIds.has(id));
+      const res = await fetch(
+        `/api/org/${organizationId}/subjects/${editingSubject.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: editName.trim(),
+            code: editCode.trim(),
+            description: editDescription.trim(),
+            semesterNumber: Number(editSemester),
+            maxTeamSize: editMaxTeamSize ? Number(editMaxTeamSize) : null,
+            facultyUserIds: cleanFacultyIds,
+          }),
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Unable to update subject.");
+        return;
+      }
+      setEditingSubject(null);
+      setMessage(`Updated subject "${editName.trim()}".`);
+      await refresh();
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   async function handleCopy() {
     if (!copySourceId || copyTargets.length === 0) return;
     setError(null);
+    const eligibleIds = new Set(copyEligibleFaculty.map((f) => f.id));
+    const cleanCopyFaculty = copyFacultyIds.filter((id) => eligibleIds.has(id));
     const res = await fetch(
       `/api/org/${organizationId}/subjects/${copySourceId}/copy`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetSectionIds: copyTargets }),
+        body: JSON.stringify({
+          targetSectionIds: copyTargets,
+          ...(overrideCopyFaculty ? { facultyUserIds: cleanCopyFaculty } : {}),
+        }),
       }
     );
     const json = await res.json();
@@ -384,6 +546,8 @@ export function SubjectsManager({
     }
     setCopySourceId(null);
     setCopyTargets([]);
+    setCopyFacultyIds([]);
+    setOverrideCopyFaculty(false);
     setMessage(`Copied subject to ${json.createdIds?.length ?? 0} sections.`);
     await refresh();
   }
@@ -408,8 +572,8 @@ export function SubjectsManager({
               Subjects &amp; Faculty Assignment
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Add subjects per Department, Batch, Year, Section &amp; Semester
-              with section-level customization and scoped faculty assignments.
+              Add subjects and assign different faculty across Regulations,
+              Departments, Batches, Years, Sections &amp; Semesters.
             </p>
           </div>
         </div>
@@ -417,6 +581,7 @@ export function SubjectsManager({
         <div className="flex flex-wrap items-center gap-2">
           <AcademicScopeSelectors
             mode="filter"
+            includeRegulation
             includeDepartment
             sections={sections}
             value={filterScope}
@@ -436,6 +601,23 @@ export function SubjectsManager({
               </option>
             ))}
           </StudioSelect>
+
+          {facultyOptions.length > 0 && (
+            <StudioSelect
+              aria-label="Filter by faculty"
+              value={filterFacultyId}
+              onChange={(e) => setFilterFacultyId(e.target.value)}
+              className="text-xs font-medium"
+            >
+              <option value="">All faculty</option>
+              <option value="__UNASSIGNED__">Unassigned</option>
+              {facultyOptions.map((f) => (
+                <option key={f.id} value={f.id}>
+                  Faculty: {f.name}
+                </option>
+              ))}
+            </StudioSelect>
+          )}
         </div>
       </div>
 
@@ -459,13 +641,13 @@ export function SubjectsManager({
             <div>
               <h2 className="text-base font-semibold">
                 {multiMode
-                  ? "Add Subjects Across Sections, Years, Batches & Departments"
+                  ? "Add Subjects Across Sections, Years, Batches, Departments & Regulations"
                   : "Add Subject to Section"}
               </h2>
               <p className="text-xs text-slate-500">
                 {multiMode
-                  ? "Filter by Department, Batch, or Year, check one or more sections across any cohort, and enter one subject per line or comma-separated."
-                  : "Select Department, Batch, Year, and Section to add a subject for that exact class."}
+                  ? "Filter by Regulation, Department, Batch, or Year, check one or more sections across any cohort, and assign shared or per-section faculty."
+                  : "Select Regulation, Department, Batch, Year, and Section to add a subject and assign its faculty."}
               </p>
             </div>
             <div className="inline-flex rounded-xl border border-line bg-bg-subtle p-1 text-xs">
@@ -503,6 +685,7 @@ export function SubjectsManager({
             <div className="space-y-4">
               <AcademicScopeSelectors
                 mode="form"
+                includeRegulation
                 includeDepartment
                 required
                 sections={sections}
@@ -567,7 +750,7 @@ export function SubjectsManager({
               <div className="space-y-2 rounded-xl border border-line bg-bg-subtle/40 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-medium text-ink">
-                    Filter Target Sections by Department / Batch / Year (
+                    Filter Target Sections by Regulation / Department / Batch / Year (
                     {selectedSectionIds.length} selected)
                   </span>
                   <div className="flex flex-wrap gap-1.5 text-[11px]">
@@ -620,6 +803,7 @@ export function SubjectsManager({
                 <div className="flex flex-wrap items-center gap-2">
                   <AcademicScopeSelectors
                     mode="filter"
+                    includeRegulation
                     includeDepartment
                     sections={sections}
                     value={multiFilterScope}
@@ -721,36 +905,136 @@ export function SubjectsManager({
             </div>
           </div>
 
-          {scopedFacultyOptions.length > 0 && (
-            <div>
-              <label className="block text-xs font-medium">
-                Assign Faculty (defaults to you)
-              </label>
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                {scopedFacultyOptions.map((f) => {
-                  const selected = visibleSelectedFaculty.includes(f.id);
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedFaculty((prev) =>
-                          selected
-                            ? prev.filter((id) => id !== f.id)
-                            : [...prev, f.id]
-                        )
-                      }
-                      className={`rounded-lg border px-2.5 py-1 text-xs ${
-                        selected
-                          ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                          : "border-slate-200 dark:border-slate-700"
-                      }`}
-                    >
-                      {f.name}
-                    </button>
-                  );
-                })}
+          {(scopedFacultyOptions.length > 0 ||
+            (multiMode && selectedSectionIds.length > 0)) && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-medium">
+                  Assign Faculty (defaults to you)
+                </label>
+                {multiMode && selectedSectionIds.length > 1 && (
+                  <label className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                    <input
+                      type="checkbox"
+                      checked={perSectionFacultyMode}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setPerSectionFacultyMode(checked);
+                        if (checked) {
+                          setPerSectionFaculty((prev) => {
+                            const next = { ...prev };
+                            for (const secId of selectedSectionIds) {
+                              if (!next[secId]) {
+                                const eligible = new Set(
+                                  getEligibleFacultyForTargetSections(
+                                    facultyOptions,
+                                    sections,
+                                    [secId]
+                                  ).map((f) => f.id)
+                                );
+                                next[secId] = visibleSelectedFaculty.filter((id) =>
+                                  eligible.has(id)
+                                );
+                              }
+                            }
+                            return next;
+                          });
+                        }
+                      }}
+                    />
+                    Assign different faculty per section
+                  </label>
+                )}
               </div>
+
+              {multiMode &&
+              perSectionFacultyMode &&
+              selectedSectionIds.length > 1 ? (
+                <div className="space-y-2 rounded-xl border border-line bg-bg-subtle/40 p-3">
+                  {selectedSectionIds.map((secId) => {
+                    const sec = sections.find((s) => s.id === secId);
+                    if (!sec) return null;
+                    const secEligible = getEligibleFacultyForTargetSections(
+                      facultyOptions,
+                      sections,
+                      [secId],
+                      sec.departmentId ? [sec.departmentId] : []
+                    );
+                    const assigned = perSectionFaculty[secId] ?? [];
+                    return (
+                      <div
+                        key={secId}
+                        className="rounded-lg border border-line bg-bg-elev/80 p-2.5"
+                      >
+                        <p className="text-[11px] font-semibold text-ink">
+                          {sec.label}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {secEligible.length === 0 ? (
+                            <span className="text-[11px] text-ink-muted">
+                              Defaults to you
+                            </span>
+                          ) : (
+                            secEligible.map((f) => {
+                              const isChecked = assigned.includes(f.id);
+                              return (
+                                <button
+                                  key={f.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setPerSectionFaculty((prev) => {
+                                      const current = prev[secId] ?? [];
+                                      return {
+                                        ...prev,
+                                        [secId]: isChecked
+                                          ? current.filter((id) => id !== f.id)
+                                          : [...current, f.id],
+                                      };
+                                    })
+                                  }
+                                  className={`rounded-lg border px-2 py-0.5 text-[11px] ${
+                                    isChecked
+                                      ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                                      : "border-slate-200 dark:border-slate-700"
+                                  }`}
+                                >
+                                  {f.name}
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {scopedFacultyOptions.map((f) => {
+                    const selected = visibleSelectedFaculty.includes(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedFaculty((prev) =>
+                            selected
+                              ? prev.filter((id) => id !== f.id)
+                              : [...prev, f.id]
+                          )
+                        }
+                        className={`rounded-lg border px-2.5 py-1 text-xs ${
+                          selected
+                            ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                            : "border-slate-200 dark:border-slate-700"
+                        }`}
+                      >
+                        {f.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -803,32 +1087,48 @@ export function SubjectsManager({
                   </p>
                 </div>
 
-                {canCreateSubject && (
+                {(sub.canEdit ?? canCreateSubject) && (
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => {
-                        const srcSec = sections.find(
-                          (sec) => sec.id === sub.sectionId
-                        );
-                        setCopySourceId(sub.id);
-                        setCopyFilterScope({
-                          departmentId: srcSec?.departmentId ?? "",
-                          batchId: "",
-                          yearId: "",
-                          sectionId: "",
-                        });
-                        setCopyTargets([]);
-                      }}
-                      title="Copy to other sections"
+                      onClick={() => openEditModal(sub)}
+                      title="Edit subject & assign faculty"
+                      aria-label={`Edit ${sub.name}`}
                       className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
                     >
-                      <Copy className="h-3.5 w-3.5" />
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
+                    {canCreateSubject && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const srcSec = sections.find(
+                            (sec) => sec.id === sub.sectionId
+                          );
+                          setCopySourceId(sub.id);
+                          setCopyFilterScope({
+                            regulationId: srcSec?.regulationId ?? "",
+                            departmentId: srcSec?.departmentId ?? "",
+                            batchId: "",
+                            yearId: "",
+                            sectionId: "",
+                          });
+                          setCopyTargets([]);
+                          setCopyFacultyIds(sub.faculty.map((f) => f.id));
+                          setOverrideCopyFaculty(false);
+                        }}
+                        title="Copy to other sections"
+                        aria-label={`Copy ${sub.name}`}
+                        className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => void handleArchive(sub.id)}
                       title="Archive subject"
+                      aria-label={`Archive ${sub.name}`}
                       className="rounded-lg border border-slate-200 p-1.5 text-amber-600 hover:bg-amber-50 dark:border-slate-700"
                     >
                       <Archive className="h-3.5 w-3.5" />
@@ -861,6 +1161,140 @@ export function SubjectsManager({
         </div>
       )}
 
+      {editingSubject && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <form
+            onSubmit={handleSaveEdit}
+            className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div>
+              <h3 className="text-base font-semibold">
+                Edit Subject &amp; Faculty Assignment
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {editingSubject.sectionLabel}
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium">
+                  Subject Name *
+                </label>
+                <input
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium">
+                  Subject Code
+                </label>
+                <input
+                  value={editCode}
+                  onChange={(e) => setEditCode(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium">Semester *</label>
+                <StudioSelect
+                  required
+                  value={editSemester}
+                  onChange={(e) => setEditSemester(e.target.value)}
+                  className="mt-1 w-full"
+                >
+                  {SEMESTER_OPTIONS.map((sem) => (
+                    <option key={sem.value} value={sem.value}>
+                      {sem.label}
+                    </option>
+                  ))}
+                </StudioSelect>
+              </div>
+              <div>
+                <label className="block text-xs font-medium">
+                  Project Team Max Size
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={editMaxTeamSize}
+                  onChange={(e) => setEditMaxTeamSize(e.target.value)}
+                  placeholder="Default 4"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium">Description</label>
+              <input
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium">
+                Assigned Faculty for this Section
+              </label>
+              <div className="mt-1.5 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
+                {editEligibleFaculty.length === 0 ? (
+                  <span className="text-xs text-slate-500">
+                    No eligible faculty available in this section/department.
+                  </span>
+                ) : (
+                  editEligibleFaculty.map((f) => {
+                    const checked = editFacultyIds.includes(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() =>
+                          setEditFacultyIds((prev) =>
+                            checked
+                              ? prev.filter((id) => id !== f.id)
+                              : [...prev, f.id]
+                          )
+                        }
+                        className={`rounded-lg border px-2.5 py-1 text-xs ${
+                          checked
+                            ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                            : "border-slate-200 dark:border-slate-700"
+                        }`}
+                      >
+                        {f.name}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingSubject(null)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs dark:border-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+              >
+                {savingEdit ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {copySourceId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -868,19 +1302,20 @@ export function SubjectsManager({
               Copy Subject to Sections
             </h3>
             <p className="mt-1 text-xs text-slate-500">
-              Filter by Department, Batch, and Year, then select sections to create
-              independent copies.
+              Filter by Regulation, Department, Batch, and Year, then select sections
+              to create independent copies.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <AcademicScopeSelectors
                 mode="filter"
+                includeRegulation
                 includeDepartment
                 sections={sections}
                 value={copyFilterScope}
                 onChange={setCopyFilterScope}
               />
             </div>
-            <div className="mt-3 max-h-60 space-y-1.5 overflow-y-auto">
+            <div className="mt-3 max-h-52 space-y-1.5 overflow-y-auto">
               {copyVisibleSections.length === 0 ? (
                 <p className="py-4 text-center text-xs text-slate-500">
                   No other sections match this filter.
@@ -907,6 +1342,47 @@ export function SubjectsManager({
                 ))
               )}
             </div>
+
+            {copyEligibleFaculty.length > 0 && (
+              <div className="mt-3 space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+                <label className="inline-flex items-center gap-2 text-xs font-medium">
+                  <input
+                    type="checkbox"
+                    checked={overrideCopyFaculty}
+                    onChange={(e) => setOverrideCopyFaculty(e.target.checked)}
+                  />
+                  Assign different faculty for copied sections
+                </label>
+                {overrideCopyFaculty && (
+                  <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                    {copyEligibleFaculty.map((f) => {
+                      const checked = copyFacultyIds.includes(f.id);
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() =>
+                            setCopyFacultyIds((prev) =>
+                              checked
+                                ? prev.filter((id) => id !== f.id)
+                                : [...prev, f.id]
+                            )
+                          }
+                          className={`rounded-lg border px-2 py-0.5 text-[11px] ${
+                            checked
+                              ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                              : "border-slate-200 dark:border-slate-700"
+                          }`}
+                        >
+                          {f.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"

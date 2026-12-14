@@ -26,6 +26,14 @@ const createSubjectSchema = z.object({
   description: z.string().trim().max(500).optional().default(""),
   maxTeamSize: z.coerce.number().int().min(1).max(20).nullable().optional(),
   facultyUserIds: z.array(z.string().min(1)).optional().default([]),
+  assignments: z
+    .array(
+      z.object({
+        sectionId: z.string().min(1),
+        facultyUserIds: z.array(z.string().min(1)).default([]),
+      })
+    )
+    .optional(),
 });
 
 const batchCreateSubjectSchema = z.object({
@@ -43,6 +51,14 @@ const batchCreateSubjectSchema = z.object({
   description: z.string().trim().max(500).optional().default(""),
   maxTeamSize: z.coerce.number().int().min(1).max(20).nullable().optional(),
   facultyUserIds: z.array(z.string().min(1)).optional().default([]),
+  assignments: z
+    .array(
+      z.object({
+        sectionId: z.string().min(1),
+        facultyUserIds: z.array(z.string().min(1)).default([]),
+      })
+    )
+    .optional(),
 });
 
 export async function GET(
@@ -136,9 +152,11 @@ export async function POST(
       );
 
       const targetHierarchies: ScopeHierarchy[] = [];
+      const hierarchyBySectionId = new Map<string, ScopeHierarchy>();
       for (const secId of uniqueSectionIds) {
         const hierarchy = await resolveNodeHierarchy(orgId, "SECTION", secId);
         targetHierarchies.push(hierarchy);
+        hierarchyBySectionId.set(secId, hierarchy);
         const canManage =
           hasScopedPermission(memberCtx.authority, "MANAGE_STRUCTURE", hierarchy) ||
           (hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy) &&
@@ -187,14 +205,36 @@ export async function POST(
         );
       }
 
-      const facultyIds =
-        batch.facultyUserIds.length > 0
-          ? await validateAssignedSubjectFaculty(
-              orgId,
-              batch.facultyUserIds,
-              targetHierarchies
-            )
-          : [user.id];
+      const assignmentMap = new Map(
+        (batch.assignments ?? []).map((a) => [a.sectionId, a.facultyUserIds])
+      );
+      const facultyBySectionId = new Map<string, string[]>();
+
+      if (assignmentMap.size > 0) {
+        for (const secId of uniqueSectionIds) {
+          const perSectionIds = assignmentMap.get(secId) ?? batch.facultyUserIds;
+          const secHierarchy = hierarchyBySectionId.get(secId)!;
+          const validated =
+            perSectionIds.length > 0
+              ? await validateAssignedSubjectFaculty(orgId, perSectionIds, [
+                  secHierarchy,
+                ])
+              : [user.id];
+          facultyBySectionId.set(secId, validated);
+        }
+      } else {
+        const defaultFacultyIds =
+          batch.facultyUserIds.length > 0
+            ? await validateAssignedSubjectFaculty(
+                orgId,
+                batch.facultyUserIds,
+                targetHierarchies
+              )
+            : [user.id];
+        for (const secId of uniqueSectionIds) {
+          facultyBySectionId.set(secId, defaultFacultyIds);
+        }
+      }
 
       const semesterBySection = new Map<string, string | null>();
       for (const secId of uniqueSectionIds) {
@@ -207,6 +247,7 @@ export async function POST(
       const created = await prisma.$transaction(async (tx) => {
         const results = [];
         for (const pair of pairsToCreate) {
+          const secFacultyIds = facultyBySectionId.get(pair.sectionId) ?? [user.id];
           results.push(
             await tx.subject.create({
               data: {
@@ -221,7 +262,7 @@ export async function POST(
                 createdById: user.id,
                 faculty: {
                   createMany: {
-                    data: facultyIds.map((userId) => ({ userId })),
+                    data: secFacultyIds.map((userId) => ({ userId })),
                     skipDuplicates: true,
                   },
                 },

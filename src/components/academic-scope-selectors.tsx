@@ -5,6 +5,7 @@ import { StudioSelect } from "@/components/ui/studio-select";
 import {
   getBatchOptions,
   getDepartmentOptions,
+  getRegulationOptions,
   getSectionOptions,
   getYearOptions,
   updateCascadingAcademicScope,
@@ -17,6 +18,7 @@ interface AcademicScopeSelectorsProps {
   value: AcademicScopeSelection;
   onChange: (next: AcademicScopeSelection) => void;
   mode: "form" | "filter";
+  includeRegulation?: boolean;
   includeDepartment?: boolean;
   required?: boolean;
   disabled?: boolean;
@@ -27,29 +29,46 @@ export function AcademicScopeSelectors({
   value,
   onChange,
   mode,
+  includeRegulation = false,
   includeDepartment = false,
   required = false,
   disabled = false,
 }: AcademicScopeSelectorsProps) {
+  const regulations = useMemo(
+    () => (includeRegulation ? getRegulationOptions(sections) : []),
+    [includeRegulation, sections]
+  );
+  const effectiveRegulationId = includeRegulation
+    ? (value.regulationId ?? "")
+    : undefined;
   const departments = useMemo(
-    () => (includeDepartment ? getDepartmentOptions(sections) : []),
-    [includeDepartment, sections]
+    () =>
+      includeDepartment
+        ? getDepartmentOptions(sections, effectiveRegulationId || undefined)
+        : [],
+    [includeDepartment, sections, effectiveRegulationId]
   );
   const effectiveDepartmentId = includeDepartment
     ? (value.departmentId ?? "")
     : undefined;
   const batches = useMemo(
-    () => getBatchOptions(sections, effectiveDepartmentId || undefined),
-    [sections, effectiveDepartmentId]
+    () =>
+      getBatchOptions(
+        sections,
+        effectiveDepartmentId || undefined,
+        effectiveRegulationId || undefined
+      ),
+    [sections, effectiveDepartmentId, effectiveRegulationId]
   );
   const years = useMemo(
     () =>
       getYearOptions(
         sections,
         value.batchId,
-        effectiveDepartmentId || undefined
+        effectiveDepartmentId || undefined,
+        effectiveRegulationId || undefined
       ),
-    [sections, value.batchId, effectiveDepartmentId]
+    [sections, value.batchId, effectiveDepartmentId, effectiveRegulationId]
   );
   const filteredSections = useMemo(
     () =>
@@ -57,13 +76,20 @@ export function AcademicScopeSelectors({
         sections,
         value.batchId,
         value.yearId,
-        effectiveDepartmentId || undefined
+        effectiveDepartmentId || undefined,
+        effectiveRegulationId || undefined
       ),
-    [sections, value.batchId, value.yearId, effectiveDepartmentId]
+    [
+      sections,
+      value.batchId,
+      value.yearId,
+      effectiveDepartmentId,
+      effectiveRegulationId,
+    ]
   );
 
   function handleFieldChange(
-    field: "departmentId" | "batchId" | "yearId" | "sectionId",
+    field: "regulationId" | "departmentId" | "batchId" | "yearId" | "sectionId",
     nextValue: string
   ) {
     onChange(
@@ -74,6 +100,23 @@ export function AcademicScopeSelectors({
   if (mode === "filter") {
     return (
       <>
+        {includeRegulation && regulations.length > 0 && (
+          <StudioSelect
+            aria-label="Filter by regulation"
+            value={effectiveRegulationId ?? ""}
+            disabled={disabled}
+            onChange={(e) => handleFieldChange("regulationId", e.target.value)}
+            className="text-xs"
+          >
+            <option value="">All regulations</option>
+            {regulations.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </StudioSelect>
+        )}
+
         {includeDepartment && departments.length > 0 && (
           <StudioSelect
             aria-label="Filter by department"
@@ -140,14 +183,48 @@ export function AcademicScopeSelectors({
   }
 
   const reqMark = required ? " *" : "";
+  const regulationSelected =
+    !includeRegulation ||
+    regulations.length === 0 ||
+    Boolean(effectiveRegulationId);
   const departmentSelected = !includeDepartment || Boolean(effectiveDepartmentId);
+  const showRegField = includeRegulation && regulations.length > 0;
+  const gridColsClass =
+    showRegField && includeDepartment
+      ? "sm:grid-cols-2 lg:grid-cols-5"
+      : includeDepartment || showRegField
+        ? "sm:grid-cols-2 lg:grid-cols-4"
+        : "sm:grid-cols-3";
 
   return (
-    <div
-      className={`grid gap-4 ${
-        includeDepartment ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"
-      }`}
-    >
+    <div className={`grid gap-4 ${gridColsClass}`}>
+      {showRegField && (
+        <div>
+          <label className="block text-xs font-medium text-ink-muted">
+            Regulation{reqMark}
+          </label>
+          <StudioSelect
+            aria-label="Select regulation"
+            required={required}
+            disabled={disabled || regulations.length === 0}
+            value={effectiveRegulationId ?? ""}
+            onChange={(e) => handleFieldChange("regulationId", e.target.value)}
+            className="mt-1.5 w-full text-xs"
+          >
+            <option value="">
+              {regulations.length === 0
+                ? "No regulations created yet"
+                : "Select regulation"}
+            </option>
+            {regulations.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </StudioSelect>
+        </div>
+      )}
+
       {includeDepartment && (
         <div>
           <label className="block text-xs font-medium text-ink-muted">
@@ -156,15 +233,17 @@ export function AcademicScopeSelectors({
           <StudioSelect
             aria-label="Select department"
             required={required}
-            disabled={disabled || departments.length === 0}
+            disabled={disabled || !regulationSelected || departments.length === 0}
             value={effectiveDepartmentId ?? ""}
             onChange={(e) => handleFieldChange("departmentId", e.target.value)}
             className="mt-1.5 w-full text-xs"
           >
             <option value="">
-              {departments.length === 0
-                ? "No departments created yet"
-                : "Select department"}
+              {!regulationSelected
+                ? "Select regulation first"
+                : departments.length === 0
+                  ? "No departments in regulation"
+                  : "Select department"}
             </option>
             {departments.map((d) => (
               <option key={d.id} value={d.id}>

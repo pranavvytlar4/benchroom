@@ -498,6 +498,7 @@ export async function getScopedFacultyOptions(
     select: {
       scopeType: true,
       scopeId: true,
+      sectionId: true,
       section: {
         select: {
           year: { select: { batch: { select: { departmentId: true } } } },
@@ -508,6 +509,7 @@ export async function getScopedFacultyOptions(
       },
       memberSections: {
         select: {
+          sectionId: true,
           section: {
             select: {
               year: { select: { batch: { select: { departmentId: true } } } },
@@ -521,6 +523,13 @@ export async function getScopedFacultyOptions(
 
   return rows.map((r) => {
     const deptIds = new Set<string>();
+    const sectionIds = new Set<string>();
+    if (r.scopeType === "SECTION" && r.scopeId) {
+      sectionIds.add(r.scopeId);
+    }
+    if (r.sectionId) {
+      sectionIds.add(r.sectionId);
+    }
     if (r.scopeType === "DEPARTMENT" && r.scopeId) {
       deptIds.add(r.scopeId);
     }
@@ -531,6 +540,9 @@ export async function getScopedFacultyOptions(
       deptIds.add(r.section.year.batch.departmentId);
     }
     for (const ms of r.memberSections) {
+      if (ms.sectionId) {
+        sectionIds.add(ms.sectionId);
+      }
       if (ms.section?.year.batch.departmentId) {
         deptIds.add(ms.section.year.batch.departmentId);
       }
@@ -542,6 +554,7 @@ export async function getScopedFacultyOptions(
       scopeType: r.scopeType,
       scopeId: r.scopeId,
       departmentIds: Array.from(deptIds),
+      sectionIds: Array.from(sectionIds),
     };
   });
 }
