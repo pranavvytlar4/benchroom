@@ -55,7 +55,12 @@ export async function PATCH(
       target.scopeType,
       target.scopeId
     );
-    await requireScopedPermission(user.id, orgId, "MANAGE_MEMBERS", hierarchy);
+    const actorCtx = await requireScopedPermission(
+      user.id,
+      orgId,
+      "MANAGE_MEMBERS",
+      hierarchy
+    );
 
     const body = updateMemberSchema.parse(await request.json());
 
@@ -72,6 +77,16 @@ export async function PATCH(
         throw new AppError(
           403,
           `The Owner role is reserved exclusively for ${OWNER_EMAIL}.`
+        );
+      }
+      if (
+        roleExists.scopeType === "ORG" &&
+        actorCtx.authority.scopeType !== "ORG" &&
+        body.roleId !== target.roleId
+      ) {
+        throw new AppError(
+          403,
+          "Only organization-scoped admins can assign organization-level roles."
         );
       }
       nextRoleName = roleExists.name;

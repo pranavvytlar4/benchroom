@@ -244,28 +244,54 @@ export function buildHierarchicalResourceWhere(profile: MemberScopeProfile) {
       return {
         organizationId: profile.organizationId,
         ...(profile.scopeId
-          ? { regulationId: profile.scopeId }
+          ? {
+              OR: [
+                { regulationId: profile.scopeId },
+                {
+                  section: {
+                    year: {
+                      batch: { department: { regulationId: profile.scopeId } },
+                    },
+                  },
+                },
+              ],
+            }
           : { id: { in: [] as string[] } }),
       };
     case "DEPARTMENT":
       return {
         organizationId: profile.organizationId,
         ...(profile.scopeId
-          ? { departmentId: profile.scopeId }
+          ? {
+              OR: [
+                { departmentId: profile.scopeId },
+                { section: { year: { batch: { departmentId: profile.scopeId } } } },
+              ],
+            }
           : { id: { in: [] as string[] } }),
       };
     case "BATCH":
       return {
         organizationId: profile.organizationId,
         ...(profile.scopeId
-          ? { batchId: profile.scopeId }
+          ? {
+              OR: [
+                { batchId: profile.scopeId },
+                { section: { year: { batchId: profile.scopeId } } },
+              ],
+            }
           : { id: { in: [] as string[] } }),
       };
     case "YEAR":
       return {
         organizationId: profile.organizationId,
         ...(profile.scopeId
-          ? { yearId: profile.scopeId }
+          ? {
+              OR: [
+                { yearId: profile.scopeId },
+                { section: { yearId: profile.scopeId } },
+              ],
+            }
           : { id: { in: [] as string[] } }),
       };
     case "SECTION":
@@ -475,4 +501,124 @@ export function pruneStructureTreeForScope<
       return { ...reg, departments };
     })
     .filter((reg): reg is TReg => reg !== null);
+}
+
+/**
+ * Filters invite links / email invites so non-ORG viewers (e.g. Department Faculty or HOD)
+ * only see invites targeting scopes inside their own assigned hierarchy.
+ */
+export function filterScopedInvites<
+  T extends { scopeType: ScopeLevel | string; scopeId: string | null },
+>(
+  records: ReadonlyArray<T>,
+  scope: MemberScopeProfile,
+  departments: ReadonlyArray<{ id: string; regulationId?: string }>,
+  sections: ReadonlyArray<{
+    id: string;
+    yearId: string;
+    batchId: string;
+    departmentId?: string;
+    regulationId?: string;
+  }>
+): T[] {
+  if (scope.scopeType === "ORG") {
+    return [...records];
+  }
+
+  const deptRegById = new Map<string, string | undefined>();
+  for (const d of departments) {
+    deptRegById.set(d.id, d.regulationId);
+  }
+  const batchById = new Map<
+    string,
+    { departmentId?: string; regulationId?: string }
+  >();
+  const yearById = new Map<
+    string,
+    { batchId: string; departmentId?: string; regulationId?: string }
+  >();
+  const secById = new Map<
+    string,
+    {
+      yearId: string;
+      batchId: string;
+      departmentId?: string;
+      regulationId?: string;
+    }
+  >();
+
+  for (const s of sections) {
+    if (s.departmentId && !deptRegById.has(s.departmentId)) {
+      deptRegById.set(s.departmentId, s.regulationId);
+    }
+    batchById.set(s.batchId, {
+      departmentId: s.departmentId,
+      regulationId: s.regulationId,
+    });
+    yearById.set(s.yearId, {
+      batchId: s.batchId,
+      departmentId: s.departmentId,
+      regulationId: s.regulationId,
+    });
+    secById.set(s.id, {
+      yearId: s.yearId,
+      batchId: s.batchId,
+      departmentId: s.departmentId,
+      regulationId: s.regulationId,
+    });
+  }
+
+  return records.filter((rec) => {
+    const id = rec.scopeId;
+    if (!id || rec.scopeType === "ORG") {
+      return false;
+    }
+    if (rec.scopeType === "REGULATION") {
+      return canAccessScopedResource(scope, {
+        organizationId: scope.organizationId,
+        regulationId: id,
+      });
+    }
+    if (rec.scopeType === "DEPARTMENT") {
+      return canAccessScopedResource(scope, {
+        organizationId: scope.organizationId,
+        regulationId: deptRegById.get(id) ?? null,
+        departmentId: id,
+      });
+    }
+    if (rec.scopeType === "BATCH") {
+      const meta = batchById.get(id);
+      if (!meta) return false;
+      return canAccessScopedResource(scope, {
+        organizationId: scope.organizationId,
+        regulationId: meta.regulationId ?? null,
+        departmentId: meta.departmentId ?? null,
+        batchId: id,
+      });
+    }
+    if (rec.scopeType === "YEAR") {
+      const meta = yearById.get(id);
+      if (!meta) return false;
+      return canAccessScopedResource(scope, {
+        organizationId: scope.organizationId,
+        regulationId: meta.regulationId ?? null,
+        departmentId: meta.departmentId ?? null,
+        batchId: meta.batchId,
+        yearId: id,
+      });
+    }
+    if (rec.scopeType === "SECTION") {
+      const meta = secById.get(id);
+      if (!meta) return false;
+      return canAccessScopedResource(scope, {
+        organizationId: scope.organizationId,
+        regulationId: meta.regulationId ?? null,
+        departmentId: meta.departmentId ?? null,
+        batchId: meta.batchId,
+        yearId: meta.yearId,
+        sectionId: id,
+      });
+    }
+    return false;
+  });
 }

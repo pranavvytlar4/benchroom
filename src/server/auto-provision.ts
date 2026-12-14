@@ -219,6 +219,10 @@ export async function ensureUserProvisioned(
               sectionId: validSectionId,
             },
           });
+        } else {
+          await tx.memberSection.deleteMany({
+            where: { membershipId: membership.id },
+          });
         }
 
         await tx.emailInvite.update({

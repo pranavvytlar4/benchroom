@@ -7,6 +7,7 @@ import {
   canAccessScopedResource,
   canMemberAccessContentItem,
   canMemberAccessProjectRecord,
+  filterScopedInvites,
   getAllowedSectionIds,
   pruneStructureTreeForScope,
   scopeProfileFromActiveMembership,
@@ -169,7 +170,10 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
 
     expect(buildHierarchicalResourceWhere(batchCoordinator)).toEqual({
       organizationId: "org-1",
-      batchId: "batch-2025-2029",
+      OR: [
+        { batchId: "batch-2025-2029" },
+        { section: { year: { batchId: "batch-2025-2029" } } },
+      ],
     });
 
     expect(buildSectionNodeWhere(csmHod)).toEqual({
@@ -505,5 +509,36 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
         ],
       },
     ]);
+
+    expect(buildHierarchicalResourceWhere(csmFaculty)).toEqual({
+      organizationId: "org-1",
+      OR: [
+        { departmentId: "dept-csm" },
+        { section: { year: { batch: { departmentId: "dept-csm" } } } },
+      ],
+    });
+
+    const filteredInvites = filterScopedInvites(
+      [
+        { id: "org", scopeType: "ORG", scopeId: "org-1" },
+        { id: "reg", scopeType: "REGULATION", scopeId: "reg-r25" },
+        { id: "csm", scopeType: "DEPARTMENT", scopeId: "dept-csm" },
+        { id: "cse", scopeType: "DEPARTMENT", scopeId: "dept-cse" },
+        { id: "csm-sec", scopeType: "SECTION", scopeId: "sec-csm-a" },
+        { id: "cse-sec", scopeType: "SECTION", scopeId: "sec-cse-a" },
+      ],
+      csmFaculty,
+      [{ id: "dept-csm", regulationId: "reg-r25" }],
+      [
+        {
+          id: "sec-csm-a",
+          yearId: "y-1",
+          batchId: "b-csm",
+          departmentId: "dept-csm",
+          regulationId: "reg-r25",
+        },
+      ]
+    );
+    expect(filteredInvites.map((inv) => inv.id)).toEqual(["csm", "csm-sec"]);
   });
 });

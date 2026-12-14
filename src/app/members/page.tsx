@@ -5,6 +5,7 @@ import { WorkspaceShell } from "@/components/workspace-shell";
 import { isPlatformOwnerEmail } from "@/lib/rbac";
 import {
   buildMembershipScopeWhere,
+  filterScopedInvites,
   scopeProfileFromActiveMembership,
 } from "@/lib/scope-filters";
 import { getPrisma } from "@/lib/prisma";
@@ -78,33 +79,27 @@ async function MembersView({
               : Promise.resolve([]),
           ]);
 
-        const sectionIds = new Set(sections.map((s) => s.id));
         const deptMap = new Map(departments.map((d) => [d.id, d]));
 
-        const visibleInviteLinks =
-          scope.scopeType === "ORG"
-            ? inviteLinks
-            : inviteLinks.filter(
-                (l) =>
-                  (l.scopeType === "DEPARTMENT" &&
-                    Boolean(l.scopeId && deptMap.has(l.scopeId))) ||
-                  (l.scopeType === "SECTION" &&
-                    Boolean(l.scopeId && sectionIds.has(l.scopeId)))
-              );
+        const visibleInviteLinks = filterScopedInvites(
+          inviteLinks,
+          scope,
+          departments,
+          sections
+        );
 
-        const visibleEmailInvites =
-          scope.scopeType === "ORG"
-            ? emailInvites
-            : emailInvites.filter(
-                (inv) =>
-                  (inv.scopeType === "DEPARTMENT" &&
-                    Boolean(inv.scopeId && deptMap.has(inv.scopeId))) ||
-                  (inv.scopeType === "SECTION" &&
-                    Boolean(inv.scopeId && sectionIds.has(inv.scopeId)))
-              );
+        const visibleEmailInvites = filterScopedInvites(
+          emailInvites,
+          scope,
+          departments,
+          sections
+        );
 
         const defaultTab =
-          tab === "students" || tab === "links" || tab === "emails"
+          tab === "faculty" ||
+          tab === "students" ||
+          tab === "links" ||
+          tab === "emails"
             ? tab
             : "members";
 

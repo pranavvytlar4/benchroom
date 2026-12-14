@@ -66,6 +66,7 @@ async function authorizeDepartmentAccess(
 ): Promise<{
   member: ResolvedMemberContext;
   hierarchy: ScopeHierarchy;
+  canManageRoles: boolean;
   departmentMeta: {
     id: string;
     code: string;
@@ -83,10 +84,12 @@ async function authorizeDepartmentAccess(
   );
   const member = await requireOrgMember(userId, orgId);
 
-  const canManage =
-    hasScopedPermission(member.authority, "INVITE_MEMBERS", hierarchy) ||
+  const canManageRoles =
     hasScopedPermission(member.authority, "MANAGE_MEMBERS", hierarchy) ||
     hasScopedPermission(member.authority, "MANAGE_STRUCTURE", hierarchy);
+  const canManage =
+    canManageRoles ||
+    hasScopedPermission(member.authority, "INVITE_MEMBERS", hierarchy);
 
   if (!canManage) {
     throw new AppError(
@@ -135,6 +138,7 @@ async function authorizeDepartmentAccess(
   return {
     member,
     hierarchy,
+    canManageRoles,
     departmentMeta: {
       id: department.id,
       code: department.code,
@@ -154,7 +158,7 @@ export async function GET(
   try {
     const { orgId, departmentId } = await context.params;
     const authUser = await requireAuthenticatedUser();
-    const { departmentMeta } = await authorizeDepartmentAccess(
+    const { canManageRoles, departmentMeta } = await authorizeDepartmentAccess(
       authUser.id,
       orgId,
       departmentId
@@ -226,6 +230,7 @@ export async function GET(
     );
 
     return NextResponse.json({
+      canManageRoles,
       department: {
         id: departmentMeta.id,
         code: departmentMeta.code,
@@ -265,13 +270,16 @@ export async function POST(
   try {
     const { orgId, departmentId } = await context.params;
     const authUser = await requireAuthenticatedUser();
-    const { member, departmentMeta } = await authorizeDepartmentAccess(
-      authUser.id,
-      orgId,
-      departmentId
-    );
+    const { member, canManageRoles, departmentMeta } =
+      await authorizeDepartmentAccess(authUser.id, orgId, departmentId);
 
     const body = addDepartmentFacultySchema.parse(await request.json());
+    if (body.roleName !== "Faculty" && !canManageRoles) {
+      throw new AppError(
+        403,
+        "Only HOD or Admin can assign HOD or Coordinator roles in a department."
+      );
+    }
     const parsed = parseBulkEmails(body.rawEmails);
     if (parsed.validEmails.length === 0) {
       throw new AppError(
@@ -494,6 +502,7 @@ export async function POST(
     });
 
     return NextResponse.json({
+      canManageRoles,
       department: {
         id: departmentMeta.id,
         code: departmentMeta.code,
@@ -522,11 +531,8 @@ export async function DELETE(
   try {
     const { orgId, departmentId } = await context.params;
     const authUser = await requireAuthenticatedUser();
-    const { member, departmentMeta } = await authorizeDepartmentAccess(
-      authUser.id,
-      orgId,
-      departmentId
-    );
+    const { member, canManageRoles, departmentMeta } =
+      await authorizeDepartmentAccess(authUser.id, orgId, departmentId);
 
     const body = removeDepartmentFacultySchema.parse(await request.json());
     const prisma = getPrisma();
@@ -563,6 +569,13 @@ export async function DELETE(
     }
 
     if (body.membershipId) {
+      if (!canManageRoles) {
+        throw new AppError(
+          403,
+          "Only HOD or Admin can remove active faculty members from a department."
+        );
+      }
+
       const target = await prisma.membership.findFirst({
         where: {
           id: body.membershipId,
@@ -571,12 +584,40 @@ export async function DELETE(
         select: {
           id: true,
           userId: true,
+          scopeType: true,
+          scopeId: true,
           role: { select: { name: true } },
+          section: {
+            select: {
+              year: {
+                select: {
+                  batch: { select: { departmentId: true } },
+                },
+              },
+            },
+          },
+          memberSections: {
+            where: {
+              section: { year: { batch: { departmentId } } },
+            },
+            select: { id: true },
+          },
         },
       });
       if (!target) {
         throw new AppError(404, "Faculty membership not found.");
       }
+
+      const belongsDirectlyToDept =
+        (target.scopeType === "DEPARTMENT" && target.scopeId === departmentId) ||
+        target.section?.year.batch.departmentId === departmentId;
+      if (!belongsDirectlyToDept && target.memberSections.length === 0) {
+        throw new AppError(
+          404,
+          "Faculty membership does not belong to this department."
+        );
+      }
+
       if (
         target.userId === departmentMeta.organizationOwnerId ||
         PROTECTED_ORG_ROLES.has(target.role.name)
@@ -595,29 +636,31 @@ export async function DELETE(
           },
         });
 
-        await tx.membership.update({
-          where: { id: target.id },
-          data: {
-            scopeType: "DEPARTMENT",
-            scopeId: null,
-            sectionId: null,
-            status: "SUSPENDED",
-          },
-        });
-
-        const otherActiveCount = await tx.membership.count({
-          where: {
-            userId: target.userId,
-            status: "ACTIVE",
-            NOT: { id: target.id },
-          },
-        });
-
-        if (otherActiveCount === 0) {
-          await tx.user.update({
-            where: { id: target.userId },
-            data: { onboardingCompleted: false },
+        if (belongsDirectlyToDept) {
+          await tx.membership.update({
+            where: { id: target.id },
+            data: {
+              scopeType: "DEPARTMENT",
+              scopeId: null,
+              sectionId: null,
+              status: "SUSPENDED",
+            },
           });
+
+          const otherActiveCount = await tx.membership.count({
+            where: {
+              userId: target.userId,
+              status: "ACTIVE",
+              NOT: { id: target.id },
+            },
+          });
+
+          if (otherActiveCount === 0) {
+            await tx.user.update({
+              where: { id: target.userId },
+              data: { onboardingCompleted: false },
+            });
+          }
         }
       });
 

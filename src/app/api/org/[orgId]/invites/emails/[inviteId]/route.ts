@@ -81,7 +81,12 @@ export async function POST(
 
     const token = generateRandomToken(20);
     const baseUrl = getAppBaseUrl();
-    const joinUrl = `${baseUrl}/join/${token}`;
+    const lowerRole = invite.role.name.toLowerCase();
+    const joinUrl = lowerRole.includes("faculty")
+      ? `${baseUrl}/join/faculty/${token}`
+      : lowerRole.includes("student")
+        ? `${baseUrl}/join/student/${token}`
+        : `${baseUrl}/join/${token}`;
 
     const delivery = await sendInviteEmail({
       to: invite.email,

@@ -16,6 +16,7 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
+import { AddFacultyPanel } from "@/components/add-faculty-panel";
 import { AcademicScopeSelectors } from "@/components/academic-scope-selectors";
 import { AddStudentsPanel } from "@/components/add-students-panel";
 import { StudioSelect } from "@/components/ui/studio-select";
@@ -99,7 +100,7 @@ interface MembersManagerProps {
   canInvite: boolean;
   canManageMembers: boolean;
   isPlatformOwner?: boolean;
-  defaultTab?: "members" | "students" | "links" | "emails";
+  defaultTab?: "members" | "faculty" | "students" | "links" | "emails";
   defaultSectionFilter?: string;
 }
 
@@ -119,9 +120,9 @@ export function MembersManager({
   defaultSectionFilter = "",
 }: MembersManagerProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<"members" | "students" | "links" | "emails">(
-    defaultTab
-  );
+  const [tab, setTab] = useState<
+    "members" | "faculty" | "students" | "links" | "emails"
+  >(defaultTab);
   const [members, setMembers] = useState(initialMembers);
   const [links, setLinks] = useState(initialInviteLinks);
   const [emailInvites, setEmailInvites] = useState(initialEmailInvites);
@@ -189,6 +190,14 @@ export function MembersManager({
   const [message, setMessage] = useState<string | null>(null);
 
   const canTargetOrgScope = viewerScopeType === "ORG";
+  const rolesForInvites = useMemo(
+    () =>
+      roles.filter(
+        (r) =>
+          r.name !== "Owner" && (canTargetOrgScope || r.scopeType !== "ORG")
+      ),
+    [roles, canTargetOrgScope]
+  );
   const emailPreview = useMemo(() => parseBulkEmails(rawEmails), [rawEmails]);
   const resolvedLinkScopeId =
     linkScopeType === "ORG"
@@ -301,6 +310,10 @@ export function MembersManager({
               ...m,
               scopeType: nextScopeType,
               scopeId: nextScopeId,
+              departmentId: isDept ? nextScopeId : null,
+              batchId: null,
+              yearId: null,
+              sectionId: null,
               sectionLabel: null,
               departmentLabel: matchedDept?.label ?? null,
             }
@@ -627,6 +640,17 @@ export function MembersManager({
             <>
               <button
                 type="button"
+                onClick={() => setTab("faculty")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  tab === "faculty"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                <MailPlus className="h-3.5 w-3.5" /> Add Faculty
+              </button>
+              <button
+                type="button"
                 onClick={() => setTab("students")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
                   tab === "students"
@@ -749,8 +773,6 @@ export function MembersManager({
                         ) : (
                           m.sectionLabel || "No section assigned"
                         )
-                      ) : m.sectionLabel ? (
-                        m.sectionLabel
                       ) : canManageMembers &&
                         m.roleName !== "Owner" &&
                         departments.length > 0 ? (
@@ -759,13 +781,25 @@ export function MembersManager({
                           value={
                             m.scopeType === "DEPARTMENT" && m.scopeId
                               ? `DEPT:${m.scopeId}`
-                              : "ORG"
+                              : m.scopeType === "ORG"
+                                ? "ORG"
+                                : ""
                           }
-                          onChange={(e) =>
-                            void handleMemberScopeChange(m.id, e.target.value)
-                          }
+                          onChange={(e) => {
+                            if (e.target.value) {
+                              void handleMemberScopeChange(m.id, e.target.value);
+                            }
+                          }}
                           className="text-xs"
                         >
+                          {m.scopeType !== "DEPARTMENT" &&
+                            m.scopeType !== "ORG" && (
+                              <option value="">
+                                {m.sectionLabel
+                                  ? `Section: ${m.sectionLabel}`
+                                  : `${m.scopeType} scope`}
+                              </option>
+                            )}
                           {canTargetOrgScope && (
                             <option value="ORG">Whole Organization</option>
                           )}
@@ -775,6 +809,8 @@ export function MembersManager({
                             </option>
                           ))}
                         </StudioSelect>
+                      ) : m.sectionLabel ? (
+                        m.sectionLabel
                       ) : m.scopeType === "DEPARTMENT" && m.departmentLabel ? (
                         `Dept: ${m.departmentLabel}`
                       ) : (
@@ -794,8 +830,11 @@ export function MembersManager({
                           {roles
                             .filter(
                               (r) =>
-                                r.name !== "Owner" ||
-                                isPlatformOwnerEmail(m.email)
+                                (r.name !== "Owner" ||
+                                  isPlatformOwnerEmail(m.email)) &&
+                                (canTargetOrgScope ||
+                                  r.scopeType !== "ORG" ||
+                                  r.id === m.roleId)
                             )
                             .map((r) => (
                               <option key={r.id} value={r.id}>
@@ -815,6 +854,14 @@ export function MembersManager({
             </table>
           </div>
         </div>
+      )}
+
+      {tab === "faculty" && canInvite && (
+        <AddFacultyPanel
+          organizationId={organizationId}
+          departments={departments}
+          onChanged={() => router.refresh()}
+        />
       )}
 
       {tab === "students" && canInvite && (
@@ -852,13 +899,11 @@ export function MembersManager({
                 }}
                 className="mt-1 w-full text-xs"
               >
-                {roles
-                  .filter((r) => r.name !== "Owner")
-                  .map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
+                {rolesForInvites.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
               </StudioSelect>
             </div>
             <div>
@@ -1084,13 +1129,11 @@ export function MembersManager({
                   }}
                   className="mt-1 w-full text-xs"
                 >
-                  {roles
-                    .filter((r) => r.name !== "Owner")
-                    .map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
+                  {rolesForInvites.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
                 </StudioSelect>
               </div>
               <div>

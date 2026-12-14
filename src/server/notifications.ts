@@ -56,7 +56,12 @@ export async function notifyScopeMembers(params: {
             }
           : params.departmentId
             ? {
-                section: { year: { batch: { departmentId: params.departmentId } } },
+                OR: [
+                  { scopeType: "DEPARTMENT" as const, scopeId: params.departmentId },
+                  {
+                    section: { year: { batch: { departmentId: params.departmentId } } },
+                  },
+                ],
               }
             : {}),
     },

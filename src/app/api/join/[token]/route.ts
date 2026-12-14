@@ -405,6 +405,10 @@ export async function POST(
             sectionId,
           },
         });
+      } else if (!sectionId) {
+        await tx.memberSection.deleteMany({
+          where: { membershipId: membership.id },
+        });
       }
     });
 

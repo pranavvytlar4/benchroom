@@ -45,6 +45,7 @@ async function DashboardView() {
           recentContent,
           recentSchedules,
           recentProjects,
+          scopedDepartment,
         ] = await Promise.all([
           prisma.subject.count({
             where: { AND: [sectionScopedWhere, { archivedAt: null }] },
@@ -100,11 +101,23 @@ async function DashboardView() {
               status: true,
             },
           }),
+          scope.scopeType === "DEPARTMENT" && scope.scopeId
+            ? prisma.department.findFirst({
+                where: { id: scope.scopeId, archivedAt: null },
+                select: {
+                  code: true,
+                  name: true,
+                  regulation: { select: { name: true } },
+                },
+              })
+            : Promise.resolve(null),
         ]);
 
         const sectionPath = activeMembership.section
           ? `${activeMembership.section.year.batch.department.regulation.name} → ${activeMembership.section.year.batch.department.code} → ${activeMembership.section.year.batch.name} → ${activeMembership.section.year.label} → ${activeMembership.section.name}`
-          : null;
+          : scopedDepartment
+            ? `Department scope: ${scopedDepartment.regulation.name} → ${scopedDepartment.code} — ${scopedDepartment.name}`
+            : null;
 
         const firstName = user.name.trim().split(/\s+/)[0] || "there";
         const canUpload = permissions.includes("UPLOAD_CONTENT");

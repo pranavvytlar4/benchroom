@@ -8,6 +8,7 @@ import {
   OWNER_EMAIL,
 } from "@/lib/rbac";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { filterScopedInvites, scopeProfileFromMemberCtx } from "@/lib/scope-filters";
 import { generateRandomToken } from "@/lib/tokens";
 import {
   getAppBaseUrl,
@@ -16,6 +17,10 @@ import {
   type EmailSendResult,
 } from "@/server/email";
 import { AppError, handleApiError } from "@/server/errors";
+import {
+  getOrganizationSections,
+  getScopedDepartments,
+} from "@/server/org-queries";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
@@ -40,20 +45,39 @@ export async function GET(
   try {
     const { orgId } = await context.params;
     const user = await requireAuthenticatedUser();
-    await requireOrgMember(user.id, orgId);
+    const memberCtx = await requireOrgMember(user.id, orgId);
+    if (!memberCtx.authority.permissions.includes("INVITE_MEMBERS")) {
+      throw new AppError(403, "You do not have permission to view email invites.");
+    }
+    const scope = scopeProfileFromMemberCtx(memberCtx);
 
     const prisma = getPrisma();
-    const invites = await prisma.emailInvite.findMany({
-      where: { organizationId: orgId },
-      orderBy: { createdAt: "desc" },
-      include: {
-        role: { select: { id: true, name: true } },
-        invitedBy: { select: { id: true, name: true, username: true } },
-      },
-    });
+    const [invites, departments, sections] = await Promise.all([
+      prisma.emailInvite.findMany({
+        where: { organizationId: orgId },
+        orderBy: { createdAt: "desc" },
+        include: {
+          role: { select: { id: true, name: true } },
+          invitedBy: { select: { id: true, name: true, username: true } },
+        },
+      }),
+      scope.scopeType === "ORG"
+        ? Promise.resolve([])
+        : getScopedDepartments(orgId, scope),
+      scope.scopeType === "ORG"
+        ? Promise.resolve([])
+        : getOrganizationSections(orgId, scope),
+    ]);
+
+    const visibleInvites = filterScopedInvites(
+      invites,
+      scope,
+      departments,
+      sections
+    );
 
     const now = Date.now();
-    const hydrated = invites.map((inv) => ({
+    const hydrated = visibleInvites.map((inv) => ({
       ...inv,
       effectiveStatus:
         inv.status === "PENDING" && inv.expiresAt.getTime() < now
@@ -191,6 +215,12 @@ export async function POST(
       throw new AppError(
         403,
         `The Owner role can only be assigned to ${OWNER_EMAIL}.`
+      );
+    }
+    if (role.scopeType === "ORG" && actorCtx.authority.scopeType !== "ORG") {
+      throw new AppError(
+        403,
+        "Only organization-scoped admins can invite organization-level roles."
       );
     }
 

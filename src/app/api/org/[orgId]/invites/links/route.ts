@@ -3,8 +3,13 @@ import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import { isSectionRestrictedStudentRole, OWNER_EMAIL } from "@/lib/rbac";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { filterScopedInvites, scopeProfileFromMemberCtx } from "@/lib/scope-filters";
 import { generateRandomToken } from "@/lib/tokens";
 import { AppError, handleApiError } from "@/server/errors";
+import {
+  getOrganizationSections,
+  getScopedDepartments,
+} from "@/server/org-queries";
 import {
   requireAuthenticatedUser,
   requireOrgMember,
@@ -29,19 +34,33 @@ export async function GET(
   try {
     const { orgId } = await context.params;
     const user = await requireAuthenticatedUser();
-    await requireOrgMember(user.id, orgId);
+    const memberCtx = await requireOrgMember(user.id, orgId);
+    if (!memberCtx.authority.permissions.includes("INVITE_MEMBERS")) {
+      throw new AppError(403, "You do not have permission to view invite links.");
+    }
+    const scope = scopeProfileFromMemberCtx(memberCtx);
 
     const prisma = getPrisma();
-    const links = await prisma.inviteLink.findMany({
-      where: { organizationId: orgId },
-      orderBy: { createdAt: "desc" },
-      include: {
-        role: { select: { id: true, name: true } },
-        createdBy: { select: { id: true, name: true, username: true } },
-      },
-    });
+    const [links, departments, sections] = await Promise.all([
+      prisma.inviteLink.findMany({
+        where: { organizationId: orgId },
+        orderBy: { createdAt: "desc" },
+        include: {
+          role: { select: { id: true, name: true } },
+          createdBy: { select: { id: true, name: true, username: true } },
+        },
+      }),
+      scope.scopeType === "ORG"
+        ? Promise.resolve([])
+        : getScopedDepartments(orgId, scope),
+      scope.scopeType === "ORG"
+        ? Promise.resolve([])
+        : getOrganizationSections(orgId, scope),
+    ]);
 
-    return NextResponse.json({ inviteLinks: links });
+    return NextResponse.json({
+      inviteLinks: filterScopedInvites(links, scope, departments, sections),
+    });
   } catch (err) {
     return handleApiError(err);
   }
@@ -81,7 +100,12 @@ export async function POST(
     if (body.scopeType === "SECTION" && !hierarchy.sectionId) {
       throw new AppError(404, "Target section not found.");
     }
-    await requireScopedPermission(user.id, orgId, "INVITE_MEMBERS", hierarchy);
+    const actorCtx = await requireScopedPermission(
+      user.id,
+      orgId,
+      "INVITE_MEMBERS",
+      hierarchy
+    );
 
     const prisma = getPrisma();
     const role = await prisma.role.findFirst({
@@ -92,6 +116,12 @@ export async function POST(
       throw new AppError(
         403,
         `The Owner role is reserved exclusively for ${OWNER_EMAIL} and cannot be granted via invite links.`
+      );
+    }
+    if (role.scopeType === "ORG" && actorCtx.authority.scopeType !== "ORG") {
+      throw new AppError(
+        403,
+        "Only organization-scoped admins can create organization-level role invites."
       );
     }
     if (
