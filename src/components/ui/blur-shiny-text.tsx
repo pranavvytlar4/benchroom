@@ -42,12 +42,14 @@ export function BlurText({
           key={`${word}-${idx}`}
           className="inline-block"
           variants={{
-            hidden: { opacity: 0, y: 10 },
+            hidden: { opacity: 0, y: 10, filter: "blur(8px)", scale: 0.97 },
             visible: {
               opacity: 1,
               y: 0,
+              filter: "blur(0px)",
+              scale: 1,
               transition: {
-                duration: 0.42,
+                duration: 0.46,
                 delay: baseDelay + idx * delayStep,
                 ease: [0.22, 1, 0.36, 1],
               },

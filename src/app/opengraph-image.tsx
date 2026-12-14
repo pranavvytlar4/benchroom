@@ -54,16 +54,16 @@ export default function OpenGraphImage() {
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div
             style={{
-              fontSize: 70,
+              fontSize: 66,
               fontWeight: 700,
-              lineHeight: 1.05,
+              lineHeight: 1.06,
               letterSpacing: "-0.035em",
             }}
           >
-            Class notes, schedules, and team projects.
+            One Unified Workspace for Notes, PPTs, Schedules &amp; Projects.
           </div>
           <div style={{ fontSize: 28, color: "#9499ad" }}>
-            Organize semester materials, timetables, and student work by department and section.
+            Streamline notes, class schedules, PPT reviews, and student projects across every department and section.
           </div>
         </div>
 

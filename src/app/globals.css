@@ -215,6 +215,42 @@
   animation: aurora-drift-b 20s ease-in-out infinite;
 }
 
+/* Flowing AI Gradient & Cursor Pulse */
+@keyframes ai-gradient-flow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-ai-gradient {
+  background-size: 240% 200%;
+  animation: ai-gradient-flow 6.5s ease-in-out infinite;
+}
+
+@keyframes ai-cursor-pulse {
+  0%,
+  45% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  70% {
+    opacity: 0.25;
+    transform: scaleY(0.82);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.animate-ai-cursor {
+  animation: ai-cursor-pulse 1.35s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -222,7 +258,9 @@
   .animate-shiny-text,
   .animate-beam-spin,
   .animate-aurora-a,
-  .animate-aurora-b {
+  .animate-aurora-b,
+  .animate-ai-gradient,
+  .animate-ai-cursor {
     animation: none !important;
   }
 }

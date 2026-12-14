@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { LandingAmbientMotion } from "@/components/landing-ambient-motion";
+import { LandingHeroText } from "@/components/landing-hero-text";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
-import { BlurText } from "@/components/ui/blur-shiny-text";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface LandingShowcaseProps {
@@ -58,26 +58,13 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
           id="main-content"
           className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6 sm:py-24"
         >
-          <div className="mx-auto max-w-2xl space-y-6">
-            <BlurText
-              as="h1"
-              text="Class notes, schedules, and team projects."
-              className="text-balance text-4xl font-semibold tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl lg:leading-[1.06]"
-            />
-
-            <motion.p
-              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="mx-auto max-w-lg text-pretty text-base text-ink-muted sm:text-lg"
-            >
-              Organize semester materials, timetables, and student work by department and section.
-            </motion.p>
+          <div className="mx-auto max-w-3xl space-y-6">
+            <LandingHeroText />
 
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.5, delay: 0.65, ease: [0.22, 1, 0.36, 1] }}
               className="pt-2"
             >
               {authSlot}
