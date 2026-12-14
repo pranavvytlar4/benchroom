@@ -254,7 +254,7 @@ export async function POST(
         : "";
     const emailOrgLabel = `${org.name}${scopeSuffix}`;
 
-    const baseUrl = getAppBaseUrl();
+    const baseUrl = getAppBaseUrl(request);
     const expiresAt = new Date(
       Date.now() + body.expiresInDays * 24 * 60 * 60 * 1000
     );

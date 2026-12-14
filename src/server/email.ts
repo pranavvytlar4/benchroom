@@ -21,18 +21,82 @@ const globalForMail = globalThis as unknown as {
   smtpKey?: string;
 };
 
-export function getAppBaseUrl(): string {
+function isLocalhostUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return (
+      parsed.hostname === "localhost" ||
+      parsed.hostname === "127.0.0.1" ||
+      parsed.hostname === "0.0.0.0" ||
+      parsed.hostname.endsWith(".local")
+    );
+  } catch {
+    return rawUrl.includes("localhost") || rawUrl.includes("127.0.0.1");
+  }
+}
+
+function resolveRequestOrigin(request?: Request): string | null {
+  if (!request) return null;
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const host = forwardedHost || request.headers.get("host")?.trim();
+  if (!host) return null;
+
+  const isLocalHost =
+    host.startsWith("localhost") ||
+    host.startsWith("127.0.0.1") ||
+    host.startsWith("0.0.0.0");
+  const proto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+    (isLocalHost ? "http" : "https");
+
+  return `${proto}://${host}`.replace(/\/+$/, "");
+}
+
+/**
+ * Resolves the public origin used inside transactional email links.
+ * Prefers explicit HTTPS public URLs over localhost so invitation links don't trigger phishing/spam filters.
+ */
+export function getAppBaseUrl(request?: Request): string {
+  const explicitEmailUrl = process.env.EMAIL_APP_URL?.trim();
+  if (explicitEmailUrl) {
+    return explicitEmailUrl.replace(/\/+$/, "");
+  }
+
   const configured =
     process.env.AUTH_URL?.trim() ||
     process.env.NEXTAUTH_URL?.trim() ||
     process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (configured) {
+
+  if (configured && !isLocalhostUrl(configured)) {
     return configured.replace(/\/+$/, "");
   }
-  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+
+  const requestOrigin = resolveRequestOrigin(request);
+  if (requestOrigin && !isLocalhostUrl(requestOrigin)) {
+    return requestOrigin;
+  }
+
+  const vercelProdHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProdHost) {
+    return `https://${vercelProdHost.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  }
+
+  const vercelHost = process.env.VERCEL_URL?.trim();
   if (vercelHost) {
     return `https://${vercelHost.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
   }
+
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+
+  if (requestOrigin) {
+    return requestOrigin;
+  }
+
   return "http://localhost:3000";
 }
 
@@ -55,54 +119,113 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function getSmtpTransporter(): { transporter: Transporter; fromAddress: string } {
+function extractEmailAddress(raw: string): string {
+  const match = raw.match(/<([^>]+)>/);
+  return (match ? match[1] : raw).trim().toLowerCase();
+}
+
+function getSmtpTransporter(): {
+  transporter: Transporter;
+  fromAddress: string;
+  envelopeFrom: string;
+  replyToAddress: string;
+} {
   const user = process.env.SMTP_USER!.trim();
   const host = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
+  const isGmailHost = host.toLowerCase().includes("gmail.com");
   const rawPass = process.env.SMTP_PASS!.trim();
-  const pass = host.includes("gmail.com") ? rawPass.replace(/\s+/g, "") : rawPass;
+  const pass = isGmailHost ? rawPass.replace(/\s+/g, "") : rawPass;
   const port = Number(process.env.SMTP_PORT?.trim() || "465");
   const secure = process.env.SMTP_SECURE
     ? process.env.SMTP_SECURE.trim().toLowerCase() === "true"
     : port === 465;
 
-  const key = `${host}:${port}:${secure ? "1" : "0"}:${user}:${pass}:pool`;
+  const key = `${host}:${port}:${secure ? "1" : "0"}:${user}:${pass}:pool-v2`;
   if (!globalForMail.smtpTransporter || globalForMail.smtpKey !== key) {
     globalForMail.smtpTransporter = nodemailer.createTransport({
       host,
       port,
       secure,
       pool: true,
-      maxConnections: 3,
+      maxConnections: isGmailHost ? 1 : 3,
       maxMessages: 100,
+      ...(isGmailHost ? { rateDelta: 1000, rateLimit: 3 } : {}),
       auth: { user, pass },
     });
     globalForMail.smtpKey = key;
   }
 
-  const fromAddress = process.env.EMAIL_FROM?.trim() || `Benchroom <${user}>`;
-  return { transporter: globalForMail.smtpTransporter, fromAddress };
+  const configuredFrom = process.env.EMAIL_FROM?.trim();
+  let fromAddress = `Benchroom <${user}>`;
+  if (configuredFrom) {
+    // Gmail SMTP rejects or flags messages whose From address differs from the authenticated mailbox.
+    const sameAddress = extractEmailAddress(configuredFrom) === user.toLowerCase();
+    if (!isGmailHost || sameAddress) {
+      fromAddress = configuredFrom;
+    } else {
+      const displayMatch = configuredFrom.match(/^([^<]+)</);
+      const displayName = displayMatch?.[1]?.trim() || "Benchroom";
+      fromAddress = `${displayName} <${user}>`;
+    }
+  }
+
+  const replyToAddress =
+    process.env.EMAIL_REPLY_TO?.trim() || fromAddress;
+
+  return {
+    transporter: globalForMail.smtpTransporter,
+    fromAddress,
+    envelopeFrom: user,
+    replyToAddress,
+  };
 }
 
 function renderBrandedEmailHtml(params: {
+  title: string;
+  preheader: string;
   heading: string;
   bodyHtml: string;
   ctaLabel: string;
   ctaUrl: string;
   footerNote: string;
 }): string {
-  return `
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;padding:28px 24px;color:#0f172a;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px">
-      <div style="font-size:13px;font-weight:700;letter-spacing:0.04em;color:#4f46e5;text-transform:uppercase;margin-bottom:10px">Benchroom</div>
-      <h2 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#0f172a">${escapeHtml(params.heading)}</h2>
-      <div style="font-size:14px;line-height:1.6;color:#334155">${params.bodyHtml}</div>
-      <p style="margin:24px 0">
-        <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;background:#4f46e5;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600">
-          ${escapeHtml(params.ctaLabel)}
-        </a>
-      </p>
-      <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b">${escapeHtml(params.footerNote)}</p>
-    </div>
-  `;
+  const safeUrl = escapeHtml(params.ctaUrl);
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(params.title)}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(params.preheader)}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;">
+            <tr>
+              <td style="padding:28px 24px;">
+                <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:#4f46e5;text-transform:uppercase;margin-bottom:10px;">Benchroom</div>
+                <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#0f172a;">${escapeHtml(params.heading)}</h1>
+                <div style="font-size:14px;line-height:1.6;color:#334155;">${params.bodyHtml}</div>
+                <p style="margin:24px 0;">
+                  <a href="${safeUrl}" style="display:inline-block;background:#4f46e5;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;">
+                    ${escapeHtml(params.ctaLabel)}
+                  </a>
+                </p>
+                <p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#64748b;">${escapeHtml(params.footerNote)}</p>
+                <p style="margin:0;font-size:11px;line-height:1.5;color:#94a3b8;word-break:break-all;">
+                  If the button above does not open, paste this address in your browser:<br />
+                  <a href="${safeUrl}" style="color:#4f46e5;text-decoration:underline;">${safeUrl}</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
 }
 
 async function sendTransactionalEmail(params: {
@@ -116,7 +239,8 @@ async function sendTransactionalEmail(params: {
   if (provider === "resend") {
     const apiKey = process.env.RESEND_API_KEY!.trim();
     const from =
-      process.env.EMAIL_FROM?.trim() || "Benchroom <noreply@benchroom.local>";
+      process.env.EMAIL_FROM?.trim() || "Benchroom <onboarding@resend.dev>";
+    const replyTo = process.env.EMAIL_REPLY_TO?.trim();
     try {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -127,6 +251,7 @@ async function sendTransactionalEmail(params: {
         body: JSON.stringify({
           from,
           to: [params.to],
+          ...(replyTo ? { reply_to: replyTo } : {}),
           subject: params.subject,
           html: params.html,
           text: params.text,
@@ -150,9 +275,15 @@ async function sendTransactionalEmail(params: {
 
   if (provider === "smtp") {
     try {
-      const { transporter, fromAddress } = getSmtpTransporter();
+      const { transporter, fromAddress, envelopeFrom, replyToAddress } =
+        getSmtpTransporter();
       await transporter.sendMail({
         from: fromAddress,
+        replyTo: replyToAddress,
+        envelope: {
+          from: envelopeFrom,
+          to: params.to,
+        },
         to: params.to,
         subject: params.subject,
         html: params.html,
@@ -189,6 +320,11 @@ export function summarizeEmailDeliveries(
   };
 }
 
+function getConciseOrgName(organizationName: string): string {
+  const idx = organizationName.indexOf(" (");
+  return idx > 0 ? organizationName.slice(0, idx).trim() : organizationName.trim();
+}
+
 export interface SendInviteEmailInput {
   to: string;
   organizationName: string;
@@ -201,23 +337,35 @@ export interface SendInviteEmailInput {
 export async function sendInviteEmail(
   input: SendInviteEmailInput
 ): Promise<EmailSendResult> {
+  const shortOrgName = getConciseOrgName(input.organizationName);
   const note = input.customMessage?.trim();
   const noteHtml = note
     ? `<p style="margin:12px 0;padding:12px 14px;border-left:3px solid #4f46e5;background:#f8fafc;color:#1e293b;border-radius:6px">${escapeHtml(note)}</p>`
     : "";
-  const noteText = note ? `\n\nMessage: ${note}` : "";
+  const noteText = note ? `\n\nMessage from ${input.invitedByName}:\n${note}` : "";
+
+  const subject = `You're invited to join ${shortOrgName} on Benchroom`;
 
   return sendTransactionalEmail({
     to: input.to,
-    subject: `You're invited to join ${input.organizationName} on Benchroom`,
+    subject,
     html: renderBrandedEmailHtml({
+      title: subject,
+      preheader: `${input.invitedByName} invited you as ${input.roleName} in ${shortOrgName}.`,
       heading: `Join ${input.organizationName}`,
-      bodyHtml: `<p><strong>${escapeHtml(input.invitedByName)}</strong> invited you as <strong>${escapeHtml(input.roleName)}</strong> on Benchroom.</p>${noteHtml}`,
+      bodyHtml: `<p><strong>${escapeHtml(input.invitedByName)}</strong> invited you as <strong>${escapeHtml(input.roleName)}</strong> in <strong>${escapeHtml(input.organizationName)}</strong> on Benchroom.</p>${noteHtml}`,
       ctaLabel: "Accept Invitation",
       ctaUrl: input.joinUrl,
-      footerNote: `Sign in with Google using ${input.to} to join immediately. Link: ${input.joinUrl}`,
+      footerNote: `Open the invite with ${input.to} to continue with Google or create your login password.`,
     }),
-    text: `${input.invitedByName} invited you as ${input.roleName} to join ${input.organizationName} on Benchroom: ${input.joinUrl}${noteText}`,
+    text: [
+      `${input.invitedByName} invited you as ${input.roleName} to join ${input.organizationName} on Benchroom.`,
+      noteText ? noteText.trim() : null,
+      `Accept your invitation here: ${input.joinUrl}`,
+      `You can sign in with Google (${input.to}) or set an email & password directly from the invite link.`,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
   });
 }
 
@@ -234,17 +382,25 @@ export async function sendSectionAddedEmail(
   input: SendSectionAddedEmailInput
 ): Promise<EmailSendResult> {
   const greeting = input.studentName?.trim() ? `Hi ${input.studentName.trim()}, ` : "";
+  const shortOrgName = getConciseOrgName(input.organizationName);
+  const subject = `Added to ${input.sectionPath} · ${shortOrgName}`;
+
   return sendTransactionalEmail({
     to: input.to,
-    subject: `Added to ${input.sectionPath} · ${input.organizationName}`,
+    subject,
     html: renderBrandedEmailHtml({
+      title: subject,
+      preheader: `${input.addedByName} added you to ${input.sectionPath}.`,
       heading: `You were added to ${input.sectionPath}`,
       bodyHtml: `<p>${escapeHtml(greeting)}<strong>${escapeHtml(input.addedByName)}</strong> added your account (${escapeHtml(input.to)}) to <strong>${escapeHtml(input.sectionPath)}</strong> in <strong>${escapeHtml(input.organizationName)}</strong>.</p>`,
       ctaLabel: "Open Section Subjects",
       ctaUrl: input.openUrl,
-      footerNote: `Open Benchroom anytime with ${input.to}: ${input.openUrl}`,
+      footerNote: `Sign in to Benchroom anytime using ${input.to}.`,
     }),
-    text: `${greeting}${input.addedByName} added you to ${input.sectionPath} in ${input.organizationName} on Benchroom: ${input.openUrl}`,
+    text: [
+      `${greeting}${input.addedByName} added you to ${input.sectionPath} in ${input.organizationName} on Benchroom.`,
+      `Open section subjects: ${input.openUrl}`,
+    ].join("\n\n"),
   });
 }
 
@@ -264,16 +420,23 @@ export async function sendTeamInviteEmail(
   const greeting = input.recipientName?.trim()
     ? `Hi ${input.recipientName.trim()}, `
     : "";
+  const subject = `Team invite: ${input.projectTitle} on Benchroom`;
+
   return sendTransactionalEmail({
     to: input.to,
-    subject: `Team invite: ${input.projectTitle} on Benchroom`,
+    subject,
     html: renderBrandedEmailHtml({
+      title: subject,
+      preheader: `${input.inviterName} invited you to join ${input.projectTitle}.`,
       heading: `Project team invite: ${input.projectTitle}`,
       bodyHtml: `<p>${escapeHtml(greeting)}<strong>${escapeHtml(input.inviterName)}</strong> invited you to join the project team <strong>${escapeHtml(input.projectTitle)}</strong> (${escapeHtml(input.projectDomain)}) in ${escapeHtml(input.organizationName)}.</p>`,
       ctaLabel: "Review & Accept Invite",
       ctaUrl: input.acceptUrl,
-      footerNote: `Open the team invite on Benchroom: ${input.acceptUrl}`,
+      footerNote: "Sign in to Benchroom to review and accept this project team invitation.",
     }),
-    text: `${greeting}${input.inviterName} invited you to join the project "${input.projectTitle}" (${input.projectDomain}) in ${input.organizationName}: ${input.acceptUrl}`,
+    text: [
+      `${greeting}${input.inviterName} invited you to join the project "${input.projectTitle}" (${input.projectDomain}) in ${input.organizationName}.`,
+      `Review and accept invite: ${input.acceptUrl}`,
+    ].join("\n\n"),
   });
 }

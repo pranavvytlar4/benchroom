@@ -89,7 +89,7 @@ export async function POST(
     }
 
     const token = generateRandomToken(20);
-    const baseUrl = getAppBaseUrl();
+    const baseUrl = getAppBaseUrl(request);
     const lowerRole = invite.role.name.toLowerCase();
     const joinUrl = lowerRole.includes("faculty")
       ? `${baseUrl}/join/faculty/${token}`

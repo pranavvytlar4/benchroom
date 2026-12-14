@@ -311,7 +311,7 @@ export async function POST(
     const alreadyInSection: string[] = [];
     const deliveryResults: EmailSendResult[] = [];
 
-    const appBaseUrl = getAppBaseUrl();
+    const appBaseUrl = getAppBaseUrl(request);
     const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
 
     for (const email of parsed.validEmails) {

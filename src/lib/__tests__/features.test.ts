@@ -18,6 +18,7 @@ import {
 } from "@/lib/upload-rules";
 import {
   getActiveEmailProvider,
+  getAppBaseUrl,
   sendInviteEmail,
   sendSectionAddedEmail,
   sendTeamInviteEmail,
@@ -203,6 +204,38 @@ describe("Bulk email parser, file validation, GitHub URLs, and ICS export", () =
       if (origResend !== undefined) process.env.RESEND_API_KEY = origResend;
       if (origUser !== undefined) process.env.SMTP_USER = origUser;
       if (origPass !== undefined) process.env.SMTP_PASS = origPass;
+    }
+  });
+
+  it("prefers public HTTPS origins over localhost when resolving email links", () => {
+    const origAuthUrl = process.env.AUTH_URL;
+    const origNextAuthUrl = process.env.NEXTAUTH_URL;
+    const origPublicUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const origEmailUrl = process.env.EMAIL_APP_URL;
+
+    try {
+      process.env.AUTH_URL = "http://localhost:3000";
+      delete process.env.NEXTAUTH_URL;
+      delete process.env.NEXT_PUBLIC_APP_URL;
+      delete process.env.EMAIL_APP_URL;
+
+      const req = new Request("http://localhost:3000/api/org/1/invites/emails", {
+        headers: {
+          "x-forwarded-host": "campus.benchroom.app",
+          "x-forwarded-proto": "https",
+        },
+      });
+      expect(getAppBaseUrl(req)).toBe("https://campus.benchroom.app");
+
+      process.env.EMAIL_APP_URL = "https://portal.cmrtc.ac.in/";
+      expect(getAppBaseUrl(req)).toBe("https://portal.cmrtc.ac.in");
+    } finally {
+      if (origAuthUrl !== undefined) process.env.AUTH_URL = origAuthUrl;
+      else delete process.env.AUTH_URL;
+      if (origNextAuthUrl !== undefined) process.env.NEXTAUTH_URL = origNextAuthUrl;
+      if (origPublicUrl !== undefined) process.env.NEXT_PUBLIC_APP_URL = origPublicUrl;
+      if (origEmailUrl !== undefined) process.env.EMAIL_APP_URL = origEmailUrl;
+      else delete process.env.EMAIL_APP_URL;
     }
   });
 });

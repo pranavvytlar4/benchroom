@@ -165,7 +165,7 @@ export async function POST(
       projectTitle: project.title,
       projectDomain: project.domain,
       inviterName: user.name || user.username || user.email,
-      acceptUrl: `${getAppBaseUrl()}/projects/${project.id}/team`,
+      acceptUrl: `${getAppBaseUrl(request)}/projects/${project.id}/team`,
     });
 
     return NextResponse.json(
