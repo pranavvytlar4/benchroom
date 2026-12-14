@@ -141,6 +141,7 @@ export function AppShell({
     };
   }, [profileMenuOpen]);
 
+  const canManageStructure = permissions.includes("MANAGE_STRUCTURE");
   const canManageRoles = permissions.includes("MANAGE_ROLES");
   const canManageMembers =
     permissions.includes("MANAGE_MEMBERS") ||
@@ -159,7 +160,7 @@ export function AppShell({
       label: "Structure",
       group: "Workspace",
       iconName: "structure",
-      visible: true,
+      visible: canManageStructure,
     },
     {
       href: "/subjects",

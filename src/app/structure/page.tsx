@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { StructureBrowser } from "@/components/structure-browser";
 import { WorkspaceShell } from "@/components/workspace-shell";
@@ -15,6 +16,9 @@ async function StructureView({
   return (
     <WorkspaceShell preferredOrgId={preferredOrgId}>
       {async ({ activeMembership, permissions }) => {
+        if (!permissions.includes("MANAGE_STRUCTURE")) {
+          redirect("/dashboard");
+        }
         const orgId = activeMembership.organization.id;
         const scope = scopeProfileFromActiveMembership(activeMembership);
         const serialized = await getScopedStructureTree(orgId, scope);

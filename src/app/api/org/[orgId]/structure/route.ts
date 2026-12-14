@@ -83,6 +83,12 @@ export async function GET(
     const { orgId } = await context.params;
     const user = await requireAuthenticatedUser();
     const memberCtx = await requireOrgMember(user.id, orgId);
+    if (!memberCtx.authority.permissions.includes("MANAGE_STRUCTURE")) {
+      throw new AppError(
+        403,
+        "You do not have permission to view organization structure."
+      );
+    }
     const scope = scopeProfileFromMemberCtx(memberCtx);
 
     const url = new URL(request.url);

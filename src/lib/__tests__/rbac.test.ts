@@ -241,4 +241,24 @@ describe("RBAC default roles and scoped permission evaluation", () => {
       })
     ).toBe(true);
   });
+
+  it("hides Structure (MANAGE_STRUCTURE) from Faculty and Students", () => {
+    const allowedRoles = DEFAULT_ROLES.filter((role) =>
+      role.permissions.includes("MANAGE_STRUCTURE")
+    ).map((role) => role.name);
+
+    expect(allowedRoles).toEqual(["Owner", "Admin", "HOD"]);
+
+    for (const restrictedRoleName of [
+      "Principal / Dean",
+      "Faculty",
+      "Class Teacher / Coordinator",
+      "CR",
+      "Student",
+      "Guest",
+    ]) {
+      const role = DEFAULT_ROLES.find((r) => r.name === restrictedRoleName)!;
+      expect(role.permissions.includes("MANAGE_STRUCTURE")).toBe(false);
+    }
+  });
 });
