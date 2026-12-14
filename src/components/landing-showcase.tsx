@@ -2,11 +2,10 @@
 
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Sparkles } from "lucide-react";
-import { LandingAnimatedStage } from "@/components/landing-animated-stage";
+import { LandingAmbientMotion } from "@/components/landing-ambient-motion";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
-import { BlurText, ShinyText } from "@/components/ui/blur-shiny-text";
+import { BlurText } from "@/components/ui/blur-shiny-text";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface LandingShowcaseProps {
@@ -26,6 +25,8 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
       className="no-copy-page select-none"
     >
       <AuroraBackground className="flex min-h-screen flex-col justify-between">
+        <LandingAmbientMotion />
+
         {/* Outer Edge Header Navigation */}
         <motion.header
           initial={prefersReduced ? false : { opacity: 0, y: -10 }}
@@ -52,24 +53,12 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
           </div>
         </motion.header>
 
-        {/* Simple Centered Studio Stage with Live Animated Preview */}
+        {/* Simple Centered Minimalist Stage */}
         <main
           id="main-content"
-          className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-12 text-center sm:px-6 sm:py-16"
+          className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6 sm:py-24"
         >
-          <div className="mx-auto max-w-2xl space-y-5">
-            <motion.div
-              initial={prefersReduced ? false : { opacity: 0, y: 8, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-elev/80 px-3.5 py-1.5 text-xs shadow-sm backdrop-blur-sm"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-accent" />
-              <ShinyText className="font-medium">
-                Academic Workspace · Notes, PPTs, Schedules &amp; Projects
-              </ShinyText>
-            </motion.div>
-
+          <div className="mx-auto max-w-2xl space-y-6">
             <BlurText
               as="h1"
               text="Class notes, schedules, and team projects."
@@ -88,18 +77,21 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="pt-1"
+              transition={{ duration: 0.5, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              className="pt-2"
             >
               {authSlot}
             </motion.div>
           </div>
-
-          <LandingAnimatedStage />
         </main>
 
         {/* Studio Footer */}
-        <footer className="w-full border-t border-line/60 bg-bg-elev/30 backdrop-blur-sm">
+        <motion.footer
+          initial={prefersReduced ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, delay: 0.5 }}
+          className="w-full border-t border-line/60 bg-bg-elev/30 backdrop-blur-sm"
+        >
           <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-x-3 gap-y-2 px-5 py-5 text-xs text-ink-muted">
             <span className="inline-flex items-center gap-2 font-semibold text-ink">
               <BenchroomLogo className="h-4 w-4 shrink-0" />
@@ -117,7 +109,7 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
               <span className="font-medium text-ink">Pranav Vytla</span>
             </span>
           </div>
-        </footer>
+        </motion.footer>
       </AuroraBackground>
     </div>
   );
