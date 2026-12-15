@@ -530,6 +530,7 @@ export async function POST(
         alreadyInSection,
         invalidEntries: parsed.invalidEntries,
         skippedDomain,
+        allowedEmailDomains: sectionMeta.allowedEmailDomains,
         skippedStaff,
         emailDelivery: summarizeEmailDeliveries(deliveryResults),
       },

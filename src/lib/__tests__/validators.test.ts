@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isEmailAllowedForOrg,
   maskEmailAddress,
+  normalizeAllowedEmailDomains,
   normalizeDisplayName,
   normalizeEmailInput,
   normalizeRollNumber,
@@ -51,10 +52,29 @@ describe("Validators and onboarding schemas", () => {
 
   it("enforces institutional email domains when configured", () => {
     expect(isEmailAllowedForOrg("student@gmail.com", [])).toBe(true);
+    expect(isEmailAllowedForOrg("student@gmail.com", ["", "  "])).toBe(true);
     expect(isEmailAllowedForOrg("student@horizon.edu", ["horizon.edu"])).toBe(
       true
     );
     expect(isEmailAllowedForOrg("student@gmail.com", ["horizon.edu"])).toBe(
+      false
+    );
+    // Leading @, wildcards, schemes, and subdomains normalize accurately
+    expect(
+      normalizeAllowedEmailDomains(
+        " @CMRTC.AC.IN , https://mail.cmrtc.ac.in/portal ; admin@cmrtc.ac.in , *.edu.in "
+      )
+    ).toEqual(["cmrtc.ac.in", "mail.cmrtc.ac.in", "edu.in"]);
+    expect(
+      isEmailAllowedForOrg("24R01A6601@cmrtc.ac.in", ["@cmrtc.ac.in"])
+    ).toBe(true);
+    expect(
+      isEmailAllowedForOrg("student@cs.cmrtc.ac.in", ["cmrtc.ac.in"])
+    ).toBe(true);
+    expect(
+      isEmailAllowedForOrg("attacker@notcmrtc.ac.in", ["cmrtc.ac.in"])
+    ).toBe(false);
+    expect(isEmailAllowedForOrg("student@gmail.com", "@cmrtc.ac.in")).toBe(
       false
     );
   });

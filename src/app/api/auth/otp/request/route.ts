@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import { isPlatformOwnerEmail } from "@/lib/rbac";
-import { normalizeEmailInput } from "@/lib/validators";
+import {
+  isEmailAllowedForOrg,
+  normalizeAllowedEmailDomains,
+  normalizeEmailInput,
+} from "@/lib/validators";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   getUnmatchedResetResponse,
@@ -45,13 +49,26 @@ export async function POST(request: Request) {
         );
       }
 
-      const pendingInvite = await prisma.emailInvite.findFirst({
+      const pendingCandidates = await prisma.emailInvite.findMany({
         where: {
           email: { equals: email, mode: "insensitive" },
           status: { in: ["PENDING", "FAILED"] },
           expiresAt: { gt: new Date() },
         },
-        select: { id: true, organization: { select: { name: true } } },
+        select: {
+          id: true,
+          organization: { select: { name: true, settings: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      const pendingInvite = pendingCandidates.find((inv) => {
+        const s = (inv.organization.settings ?? {}) as {
+          allowedEmailDomains?: string[] | string;
+        };
+        return isEmailAllowedForOrg(
+          email,
+          normalizeAllowedEmailDomains(s.allowedEmailDomains)
+        );
       });
       if (pendingInvite) {
         throw new AppError(

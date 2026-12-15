@@ -11,6 +11,8 @@ import {
 import { checkRateLimit } from "@/lib/rate-limit";
 import { filterScopedInvites, scopeProfileFromMemberCtx } from "@/lib/scope-filters";
 import { generateRandomToken } from "@/lib/tokens";
+import { isEmailAllowedForOrg, normalizeAllowedEmailDomains } from "@/lib/validators";
+import { parseOrgSettings } from "@/server/active-context";
 import {
   getAppBaseUrl,
   sendInviteEmail,
@@ -137,7 +139,7 @@ export async function POST(
     const [org, role, sectionInfo, departmentInfo] = await Promise.all([
       prisma.organization.findUniqueOrThrow({
         where: { id: orgId },
-        select: { name: true },
+        select: { name: true, settings: true },
       }),
       prisma.role.findFirst({
         where: { id: body.roleId, organizationId: orgId },
@@ -247,6 +249,30 @@ export async function POST(
       );
     }
 
+    const orgSettings = parseOrgSettings(org.settings);
+    const allowedDomains = normalizeAllowedEmailDomains(
+      orgSettings.allowedEmailDomains
+    );
+    const allowedEmails: string[] = [];
+    const skippedDomain: string[] = [];
+    for (const email of parsed.validEmails) {
+      if (
+        isPlatformOwnerEmail(email) ||
+        isEmailAllowedForOrg(email, allowedDomains)
+      ) {
+        allowedEmails.push(email);
+      } else {
+        skippedDomain.push(email);
+      }
+    }
+
+    if (allowedEmails.length === 0) {
+      throw new AppError(
+        400,
+        `Blocked by Allowed Email Domains (${allowedDomains.join(", ")}): ${skippedDomain.join(", ")}`
+      );
+    }
+
     const scopeSuffix = sectionInfo
       ? ` (${sectionInfo.year.batch.department.regulation.name} → ${sectionInfo.year.batch.department.code} → ${sectionInfo.year.batch.name} → ${sectionInfo.year.label} → ${sectionInfo.name})`
       : departmentInfo
@@ -262,7 +288,7 @@ export async function POST(
     await prisma.emailInvite.updateMany({
       where: {
         organizationId: orgId,
-        email: { in: parsed.validEmails },
+        email: { in: allowedEmails },
         status: { in: ["PENDING", "FAILED"] },
       },
       data: { status: "CANCELLED" },
@@ -270,7 +296,7 @@ export async function POST(
 
     const createdInvites = [];
     const deliveries: EmailSendResult[] = [];
-    for (const email of parsed.validEmails) {
+    for (const email of allowedEmails) {
       const token = generateRandomToken(20);
       const rolePath = role.name.toLowerCase().includes("faculty")
         ? "faculty"
@@ -332,6 +358,8 @@ export async function POST(
           failedCount: createdInvites.filter((i) => i.status === "FAILED").length,
           duplicateCount: parsed.duplicateCount,
           invalidEntries: parsed.invalidEntries,
+          skippedDomain,
+          allowedEmailDomains: allowedDomains,
           emailDelivery: summarizeEmailDeliveries(deliveries),
         },
       },

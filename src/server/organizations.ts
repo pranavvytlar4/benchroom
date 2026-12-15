@@ -5,7 +5,7 @@ import {
   OWNER_EMAIL,
   PERMISSION_KEYS,
 } from "@/lib/rbac";
-import { slugifyOrgName } from "@/lib/validators";
+import { normalizeAllowedEmailDomains, slugifyOrgName } from "@/lib/validators";
 import { AppError } from "@/server/errors";
 import { ensureSemestersForYear } from "@/server/semesters";
 
@@ -243,7 +243,9 @@ export async function createOrganizationWithInitialTree(
       bannerUrl: input.bannerUrl ?? null,
       ownerId: resolvedOrgOwnerId,
       settings: {
-        allowedEmailDomains: input.allowedEmailDomains ?? [],
+        allowedEmailDomains: normalizeAllowedEmailDomains(
+          input.allowedEmailDomains
+        ),
         inviteOnly: false,
         allowPublicShareLinks: false,
         defaultMaxTeamSize: 4,

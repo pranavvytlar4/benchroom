@@ -206,6 +206,7 @@ export async function JoinInviteView({
     );
   }
 
+  const unauthSettings = parseOrgSettings(invite.organization.settings);
   if (!session?.user?.id || !session.user.email || !dbUser) {
     if (isAcceptedEmailUnauthenticated) {
       return (
@@ -248,6 +249,7 @@ export async function JoinInviteView({
           invitedEmailHint={emailInv?.email ?? null}
           staleSession={staleSession}
           googleReady={env.isGoogleAuthReady}
+          allowedEmailDomains={unauthSettings.allowedEmailDomains}
         />
       </div>
     );
@@ -267,8 +269,11 @@ export async function JoinInviteView({
     );
   }
 
-  const settings = parseOrgSettings(invite.organization.settings);
-  if (!isEmailAllowedForOrg(dbUser.email, settings.allowedEmailDomains)) {
+  const settings = unauthSettings;
+  if (
+    !isPlatformOwnerEmail(dbUser.email) &&
+    !isEmailAllowedForOrg(dbUser.email, settings.allowedEmailDomains)
+  ) {
     return (
       <GooglePromptCard
         title="Allowed Email Domain Required"

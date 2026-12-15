@@ -4,7 +4,11 @@ import {
   isSectionRestrictedStudentRole,
   pickPrimaryDepartmentRole,
 } from "@/lib/rbac";
-import { normalizeDisplayName } from "@/lib/validators";
+import {
+  isEmailAllowedForOrg,
+  normalizeAllowedEmailDomains,
+  normalizeDisplayName,
+} from "@/lib/validators";
 import { syncPlatformOwnerInTransaction } from "@/server/organizations";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -157,9 +161,9 @@ export async function ensureUserProvisioned(
       };
     }
 
-    // 2. Pending email allowlist / invite matching this user's verified email.
+    // 2. Pending email allowlist / invite matching this user's verified email (enforcing org domain rules).
     const now = new Date();
-    const pendingInvite = await tx.emailInvite.findFirst({
+    const pendingCandidates = await tx.emailInvite.findMany({
       where: {
         email: { equals: user.email, mode: "insensitive" },
         status: "PENDING",
@@ -170,8 +174,20 @@ export async function ensureUserProvisioned(
       },
       include: {
         role: { select: { id: true, name: true, sortOrder: true } },
+        organization: { select: { settings: true } },
       },
       orderBy: { createdAt: "desc" },
+    });
+
+    const pendingInvite = pendingCandidates.find((inv) => {
+      if (isPlatformOwnerEmail(user.email)) return true;
+      const orgSettings = (inv.organization.settings ?? {}) as {
+        allowedEmailDomains?: string[] | string;
+      };
+      const allowedDomains = normalizeAllowedEmailDomains(
+        orgSettings.allowedEmailDomains
+      );
+      return isEmailAllowedForOrg(user.email, allowedDomains);
     });
 
     if (pendingInvite) {

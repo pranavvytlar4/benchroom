@@ -8,6 +8,7 @@ import {
 } from "@/lib/rbac";
 import {
   isEmailAllowedForOrg,
+  normalizeAllowedEmailDomains,
   normalizeDisplayName,
   normalizeRollNumber,
   normalizeUsername,
@@ -78,10 +79,9 @@ export async function POST(request: Request) {
     }
 
     if (data.mode === "create") {
-      const allowedDomains = data.allowedEmailDomains
-        .split(/[,\s]+/)
-        .map((d) => d.trim().toLowerCase())
-        .filter(Boolean);
+      const allowedDomains = normalizeAllowedEmailDomains(
+        data.allowedEmailDomains
+      );
 
       if (!isEmailAllowedForOrg(session.user.email, allowedDomains)) {
         return NextResponse.json(
@@ -147,9 +147,12 @@ export async function POST(request: Request) {
     }
 
     const orgSettings = (org.settings ?? {}) as {
-      allowedEmailDomains?: string[];
+      allowedEmailDomains?: string[] | string;
       inviteOnly?: boolean;
     };
+    const allowedDomains = normalizeAllowedEmailDomains(
+      orgSettings.allowedEmailDomains
+    );
 
     const isOwnerEmail = isPlatformOwnerEmail(session.user.email);
 
@@ -176,17 +179,10 @@ export async function POST(request: Request) {
       });
     }
 
-    if (
-      !isEmailAllowedForOrg(
-        session.user.email,
-        orgSettings.allowedEmailDomains ?? []
-      )
-    ) {
+    if (!isEmailAllowedForOrg(session.user.email, allowedDomains)) {
       return NextResponse.json(
         {
-          error: `Only institutional email addresses (${(
-            orgSettings.allowedEmailDomains ?? []
-          ).join(", ")}) can join ${org.name}.`,
+          error: `Only institutional email addresses (${allowedDomains.join(", ")}) can join ${org.name}.`,
         },
         { status: 403 }
       );

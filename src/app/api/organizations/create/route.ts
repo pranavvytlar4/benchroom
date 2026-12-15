@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
-import { optionalHttpUrlSchema } from "@/lib/validators";
+import { normalizeAllowedEmailDomains, optionalHttpUrlSchema } from "@/lib/validators";
 import { ACTIVE_ORG_COOKIE } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import { createOrganizationWithInitialTree } from "@/server/organizations";
@@ -38,10 +38,9 @@ export async function POST(request: Request) {
     const user = await requireAuthenticatedUser();
     const data = setupOrgSchema.parse(await request.json());
 
-    const allowedEmailDomains = data.allowedEmailDomains
-      .split(/[,\s]+/)
-      .map((d) => d.trim().toLowerCase())
-      .filter(Boolean);
+    const allowedEmailDomains = normalizeAllowedEmailDomains(
+      data.allowedEmailDomains
+    );
 
     const prisma = getPrisma();
     const dbUser = await prisma.user.findUnique({

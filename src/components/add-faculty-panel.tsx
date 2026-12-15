@@ -84,6 +84,7 @@ interface AddFacultySummary {
   alreadyInDepartment: string[];
   invalidEntries: string[];
   skippedDomain: string[];
+  allowedEmailDomains?: string[];
   skippedProtected: string[];
   emailDelivery?: {
     sentCount: number;
@@ -229,9 +230,16 @@ export function AddFacultyPanel({
         return;
       }
 
-      setSummary(json.summary as AddFacultySummary);
-      setRawEmails("");
-      setExtraDepartmentIds([]);
+      const nextSummary = json.summary as AddFacultySummary;
+      setSummary(nextSummary);
+      const anyProcessed =
+        nextSummary.addedImmediately.length > 0 ||
+        nextSummary.pendingEmails.length > 0 ||
+        nextSummary.alreadyInDepartment.length > 0;
+      if (anyProcessed) {
+        setRawEmails("");
+        setExtraDepartmentIds([]);
+      }
       await refreshDepartmentFaculty(activeDepartmentId);
       onChanged?.();
       router.refresh();
@@ -355,7 +363,16 @@ export function AddFacultyPanel({
       )}
 
       {summary && (
-        <div className="space-y-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-200">
+        <div
+          className={`space-y-1.5 rounded-xl border px-4 py-3 text-xs ${
+            summary.addedImmediately.length === 0 &&
+            summary.pendingEmails.length === 0 &&
+            summary.alreadyInDepartment.length === 0 &&
+            summary.skippedDomain.length > 0
+              ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+          }`}
+        >
               {summary.addedImmediately.length > 0 && (
                 <p>
                   <strong>
@@ -395,8 +412,12 @@ export function AddFacultyPanel({
             </p>
           )}
           {summary.skippedDomain.length > 0 && (
-            <p className="text-amber-700 dark:text-amber-300">
-              Disallowed email domain: {summary.skippedDomain.join(", ")}
+            <p className="font-medium text-amber-700 dark:text-amber-300">
+              Disallowed email domain
+              {summary.allowedEmailDomains && summary.allowedEmailDomains.length > 0
+                ? ` (allowed: ${summary.allowedEmailDomains.join(", ")})`
+                : ""}
+              : {summary.skippedDomain.join(", ")}
             </p>
           )}
           {summary.skippedProtected.length > 0 && (

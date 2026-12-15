@@ -669,6 +669,7 @@ export async function POST(
         alreadyInDepartment,
         invalidEntries: parsed.invalidEntries,
         skippedDomain,
+        allowedEmailDomains: departmentMeta.allowedEmailDomains,
         skippedProtected,
         emailDelivery: summarizeEmailDeliveries(deliveryResults),
       },

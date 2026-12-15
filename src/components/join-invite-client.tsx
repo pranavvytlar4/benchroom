@@ -35,6 +35,7 @@ interface JoinInviteClientProps {
   invitedEmailHint?: string | null;
   staleSession?: boolean;
   googleReady?: boolean;
+  allowedEmailDomains?: string[];
 }
 
 function isNextRedirectError(err: unknown): boolean {
@@ -62,6 +63,7 @@ export function JoinInviteClient({
   invitedEmailHint = null,
   staleSession = false,
   googleReady = true,
+  allowedEmailDomains = [],
 }: JoinInviteClientProps) {
   const router = useRouter();
   const [accountMode, setAccountMode] = useState<"new" | "existing">("new");
@@ -300,6 +302,11 @@ export function JoinInviteClient({
               {scopeType} scope)
               {authenticated ? ` · Signed in as ${userEmail}` : ""}
             </p>
+            {allowedEmailDomains.length > 0 && (
+              <p className="mt-1 font-mono text-[11px] text-accent">
+                Allowed domains: {allowedEmailDomains.map((d) => `@${d}`).join(", ")}
+              </p>
+            )}
           </div>
         </div>
 

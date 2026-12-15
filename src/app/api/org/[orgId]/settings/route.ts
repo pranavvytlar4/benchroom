@@ -7,6 +7,7 @@ import {
   resolveOrgBrandingDisplayUrl,
 } from "@/lib/org-branding";
 import { canDeleteOrganizationRecord } from "@/lib/rbac";
+import { normalizeAllowedEmailDomains } from "@/lib/validators";
 import { ACTIVE_ORG_COOKIE, parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import {
@@ -20,7 +21,9 @@ const updateSettingsSchema = z.object({
   name: z.string().trim().min(3).max(100).optional(),
   logoUrl: z.string().trim().max(500).nullable().optional(),
   bannerUrl: z.string().trim().max(500).nullable().optional(),
-  allowedEmailDomains: z.array(z.string().trim().toLowerCase()).optional(),
+  allowedEmailDomains: z
+    .union([z.array(z.string()), z.string()])
+    .optional(),
   inviteOnly: z.boolean().optional(),
   allowPublicShareLinks: z.boolean().optional(),
   defaultMaxTeamSize: z.coerce.number().int().min(1).max(20).optional(),
@@ -103,7 +106,9 @@ export async function PATCH(
     const current = parseOrgSettings(org.settings);
     const nextSettings = {
       allowedEmailDomains:
-        body.allowedEmailDomains?.filter(Boolean) ?? current.allowedEmailDomains,
+        body.allowedEmailDomains !== undefined
+          ? normalizeAllowedEmailDomains(body.allowedEmailDomains)
+          : current.allowedEmailDomains,
       inviteOnly: body.inviteOnly ?? current.inviteOnly,
       allowPublicShareLinks:
         body.allowPublicShareLinks ?? current.allowPublicShareLinks,

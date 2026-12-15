@@ -9,6 +9,7 @@ import {
   mergeDepartmentPermissions,
   PERMISSION_KEYS,
 } from "@/lib/rbac";
+import { isEmailAllowedForOrg, normalizeAllowedEmailDomains } from "@/lib/validators";
 import { ensureUserProvisioned } from "@/server/auto-provision";
 import {
   fetchDashboardContext,
@@ -26,11 +27,15 @@ export interface OrgSettingsShape {
 }
 
 export function parseOrgSettings(raw: unknown): OrgSettingsShape {
-  const s = (raw ?? {}) as Partial<OrgSettingsShape>;
+  const s = (raw ?? {}) as {
+    allowedEmailDomains?: string | string[] | null;
+    inviteOnly?: unknown;
+    allowPublicShareLinks?: unknown;
+    defaultMaxTeamSize?: unknown;
+    maxUploadMb?: unknown;
+  };
   return {
-    allowedEmailDomains: Array.isArray(s.allowedEmailDomains)
-      ? s.allowedEmailDomains
-      : [],
+    allowedEmailDomains: normalizeAllowedEmailDomains(s.allowedEmailDomains),
     inviteOnly: Boolean(s.inviteOnly),
     allowPublicShareLinks: Boolean(s.allowPublicShareLinks),
     defaultMaxTeamSize:
@@ -43,6 +48,8 @@ export function parseOrgSettings(raw: unknown): OrgSettingsShape {
         : 25,
   };
 }
+
+export { isEmailAllowedForOrg };
 
 export const getActivePageContext = cache(
   async (preferredOrgId?: string) => {

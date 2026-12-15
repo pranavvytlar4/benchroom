@@ -34,6 +34,7 @@ async function OrganizationSettingsView() {
 
         return (
           <OrgSettingsManager
+            key={`${activeMembership.organization.id}:${organizationSettings.allowedEmailDomains.join(",")}`}
             organizationId={activeMembership.organization.id}
             organizationName={activeMembership.organization.name}
             initialLogoUrl={activeMembership.organization.logoUrl ?? ""}

@@ -51,6 +51,7 @@ interface AddResultSummary {
   alreadyInSection: string[];
   invalidEntries: string[];
   skippedDomain: string[];
+  allowedEmailDomains?: string[];
   skippedStaff: string[];
   emailDelivery?: {
     sentCount: number;
@@ -191,16 +192,24 @@ export function AddStudentsPanel({
         return;
       }
 
-      setSummary({
+      const nextSummary: AddResultSummary = {
         enrolledImmediately: json.enrolledImmediately ?? [],
         pendingEmails: json.pendingEmails ?? [],
         alreadyInSection: json.alreadyInSection ?? [],
         invalidEntries: json.invalidEntries ?? [],
         skippedDomain: json.skippedDomain ?? [],
+        allowedEmailDomains: json.allowedEmailDomains ?? [],
         skippedStaff: json.skippedStaff ?? [],
         emailDelivery: json.emailDelivery,
-      });
-      setRawEmails("");
+      };
+      setSummary(nextSummary);
+      const anyProcessed =
+        nextSummary.enrolledImmediately.length > 0 ||
+        nextSummary.pendingEmails.length > 0 ||
+        nextSummary.alreadyInSection.length > 0;
+      if (anyProcessed) {
+        setRawEmails("");
+      }
       await refreshRoster(targetScope.sectionId);
       onChanged?.();
       router.refresh();
@@ -299,7 +308,16 @@ export function AddStudentsPanel({
           )}
 
           {summary && (
-            <div className="space-y-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-200">
+            <div
+              className={`space-y-1 rounded-xl border px-4 py-3 text-xs ${
+                summary.enrolledImmediately.length === 0 &&
+                summary.pendingEmails.length === 0 &&
+                summary.alreadyInSection.length === 0 &&
+                summary.skippedDomain.length > 0
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200"
+              }`}
+            >
               {summary.enrolledImmediately.length > 0 && (
                 <p>
                   <strong>Enrolled immediately ({summary.enrolledImmediately.length}):</strong>{" "}
@@ -318,8 +336,12 @@ export function AddStudentsPanel({
                 </p>
               )}
               {summary.skippedDomain.length > 0 && (
-                <p className="text-amber-500">
-                  Disallowed domain: {summary.skippedDomain.join(", ")}
+                <p className="font-medium text-amber-600 dark:text-amber-300">
+                  Disallowed domain
+                  {summary.allowedEmailDomains && summary.allowedEmailDomains.length > 0
+                    ? ` (allowed: ${summary.allowedEmailDomains.join(", ")})`
+                    : ""}
+                  : {summary.skippedDomain.join(", ")}
                 </p>
               )}
               {summary.skippedStaff.length > 0 && (

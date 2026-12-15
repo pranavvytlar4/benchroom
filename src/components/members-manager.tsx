@@ -808,12 +808,35 @@ export function MembersManager({
           ? (delivery?.previewCount ?? added.length)
           : (delivery?.sentCount ?? json.summary?.sentCount ?? 0);
 
-      if (failedCount > 0) {
-        setError(
-          `Failed to deliver ${failedCount} invite email(s)${
-            delivery?.firstError ? `: ${delivery.firstError}` : "."
-          }`
-        );
+      const skippedDomain: string[] = Array.isArray(json.summary?.skippedDomain)
+        ? json.summary.skippedDomain
+        : [];
+      const allowedDomains: string[] = Array.isArray(
+        json.summary?.allowedEmailDomains
+      )
+        ? json.summary.allowedEmailDomains
+        : [];
+
+      const domainWarning =
+        skippedDomain.length > 0
+          ? `Blocked by Allowed Email Domains${
+              allowedDomains.length > 0
+                ? ` (${allowedDomains.join(", ")})`
+                : ""
+            }: ${skippedDomain.join(", ")}.`
+          : null;
+
+      if (failedCount > 0 || domainWarning) {
+        const parts = [];
+        if (domainWarning) parts.push(domainWarning);
+        if (failedCount > 0) {
+          parts.push(
+            `Failed to deliver ${failedCount} invite email(s)${
+              delivery?.firstError ? `: ${delivery.firstError}` : "."
+            }`
+          );
+        }
+        setError(parts.join(" "));
       }
 
       if (sentCount > 0) {
