@@ -3,58 +3,204 @@
 import { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
-const HORIZONTAL_BEAMS = [
-  { top: "22%", delay: 0, duration: 7.5, color: "var(--accent)" },
-  { top: "48%", delay: 2.8, duration: 9.2, color: "var(--accent-2)" },
-  { top: "74%", delay: 1.4, duration: 8.4, color: "var(--accent)" },
-] as const;
-
-const VERTICAL_BEAMS = [
-  { left: "18%", delay: 0.6, duration: 8.2, color: "var(--accent-2)" },
-  { left: "52%", delay: 3.1, duration: 9.8, color: "var(--accent)" },
-  { left: "82%", delay: 1.9, duration: 7.6, color: "var(--accent-2)" },
-] as const;
-
-const SPARK_DIAMONDS = [
-  { left: "12%", top: "28%", size: 5, delay: 0.2, duration: 6.4 },
-  { left: "24%", top: "72%", size: 4, delay: 1.4, duration: 7.8 },
-  { left: "41%", top: "16%", size: 5, delay: 0.8, duration: 7.2 },
-  { left: "66%", top: "19%", size: 4, delay: 2.1, duration: 6.9 },
-  { left: "78%", top: "68%", size: 5, delay: 1.1, duration: 8.3 },
-  { left: "89%", top: "36%", size: 4, delay: 2.6, duration: 7.4 },
-] as const;
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  phase: number;
+  hueIndex: 0 | 1;
+}
 
 /**
- * Ambient studio animation for the Home page (zero circular orbits):
- * flowing dual aurora ribbons, orthogonal grid light beams, diamond sparks,
- * and an interactive pointer glow.
+ * Interactive Home page backdrop animation:
+ * 1. Real-time 60fps HTML5 Canvas Neural Constellation mesh whose nodes drift,
+ *    connect dynamically, and respond to cursor proximity & clicks.
+ * 2. Scrolling 3D perspective studio floor grid fading into the horizon.
  */
 export function LandingAmbientMotion() {
   const prefersReduced = useReducedMotion();
-  const spotlightRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     if (prefersReduced) return;
-    let rafId: number | null = null;
-    let targetX = window.innerWidth * 0.5;
-    let targetY = window.innerHeight * 0.45;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-    function handleMove(e: PointerEvent) {
-      targetX = e.clientX;
-      targetY = e.clientY;
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        if (spotlightRef.current) {
-          spotlightRef.current.style.background = `radial-gradient(480px circle at ${targetX}px ${targetY}px, color-mix(in oklab, var(--accent) 13%, transparent), transparent 72%)`;
-        }
-      });
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let rafId = 0;
+
+    const pointer = { x: width * 0.5, y: height * 0.42, active: false };
+    let pulseWave = 0;
+
+    let isDark = document.documentElement.classList.contains("dark");
+    const themeObserver = new MutationObserver(() => {
+      isDark = document.documentElement.classList.contains("dark");
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    function createParticles(w: number, h: number): Particle[] {
+      const count = w < 640 ? 26 : 52;
+      const list: Particle[] = [];
+      for (let i = 0; i < count; i += 1) {
+        list.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.55,
+          vy: (Math.random() - 0.5) * 0.55,
+          size: 1.6 + Math.random() * 1.8,
+          phase: Math.random() * Math.PI * 2,
+          hueIndex: i % 2 === 0 ? 0 : 1,
+        });
+      }
+      return list;
     }
 
-    window.addEventListener("pointermove", handleMove, { passive: true });
+    let particles = createParticles(width, height);
+
+    function resizeCanvas() {
+      if (!canvas || !ctx) return;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      particles = createParticles(width, height);
+    }
+
+    resizeCanvas();
+
+    function handlePointerMove(e: PointerEvent) {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+    }
+
+    function handlePointerLeave() {
+      pointer.active = false;
+    }
+
+    function handlePointerDown(e: PointerEvent) {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+      pulseWave = 1;
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    document.addEventListener("pointerleave", handlePointerLeave);
+
+    let tickCount = 0;
+
+    function renderFrame() {
+      if (!ctx) return;
+      if (!document.hidden) {
+        tickCount += 0.025;
+        pulseWave *= 0.94;
+        ctx.clearRect(0, 0, width, height);
+
+        const primaryRgb = isDark ? "129, 140, 248" : "79, 70, 229";
+        const secondaryRgb = isDark ? "34, 211, 238" : "2, 132, 199";
+        const linkDist = width < 640 ? 125 : 165;
+        const pointerDist = 210;
+
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < -20) p.x = width + 20;
+          if (p.x > width + 20) p.x = -20;
+          if (p.y < -20) p.y = height + 20;
+          if (p.y > height + 20) p.y = -20;
+
+          if (pointer.active) {
+            const dx = pointer.x - p.x;
+            const dy = pointer.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 8 && dist < pointerDist) {
+              const force = (1 - dist / pointerDist) * (0.018 + pulseWave * 0.09);
+              p.x += dx * force * (pulseWave > 0.2 ? -1 : 0.45);
+              p.y += dy * force * (pulseWave > 0.2 ? -1 : 0.45);
+            }
+          }
+        }
+
+        // Draw dynamic geometric constellation edges
+        ctx.lineWidth = 1;
+        for (let i = 0; i < particles.length; i += 1) {
+          const a = particles[i];
+          for (let j = i + 1; j < particles.length; j += 1) {
+            const b = particles[j];
+            const dist = Math.hypot(a.x - b.x, a.y - b.y);
+            if (dist < linkDist) {
+              const alpha = (1 - dist / linkDist) * (isDark ? 0.28 : 0.2);
+              const edgeColor = a.hueIndex === 0 ? primaryRgb : secondaryRgb;
+              ctx.strokeStyle = `rgba(${edgeColor}, ${alpha.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+          }
+
+          if (pointer.active) {
+            const pDist = Math.hypot(a.x - pointer.x, a.y - pointer.y);
+            if (pDist < pointerDist) {
+              const alpha = (1 - pDist / pointerDist) * (isDark ? 0.5 : 0.35);
+              ctx.strokeStyle = `rgba(${secondaryRgb}, ${alpha.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(pointer.x, pointer.y);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Draw glowing nodes
+        for (const p of particles) {
+          const twinkle = 0.55 + 0.45 * Math.sin(tickCount * 1.4 + p.phase);
+          const rgb = p.hueIndex === 0 ? primaryRgb : secondaryRgb;
+          const alpha = (isDark ? 0.8 : 0.65) * twinkle;
+
+          ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (p.size > 2.6) {
+            ctx.fillStyle = `rgba(${rgb}, ${(alpha * 0.16).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * 3.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      rafId = window.requestAnimationFrame(renderFrame);
+    }
+
+    rafId = window.requestAnimationFrame(renderFrame);
+
     return () => {
-      window.removeEventListener("pointermove", handleMove);
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(rafId);
+      themeObserver.disconnect();
+      window.removeEventListener("resize", resizeCanvas);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("pointerleave", handlePointerLeave);
     };
   }, [prefersReduced]);
 
@@ -67,122 +213,32 @@ export function LandingAmbientMotion() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden select-none"
     >
-      {/* Interactive pointer-following ambient glow */}
+      {/* Interactive Neural Constellation Mesh */}
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+
+      {/* Scrolling 3D Perspective Horizon Grid along the lower edge */}
       <div
-        ref={spotlightRef}
-        className="absolute inset-0 transition-opacity duration-500"
-      />
-
-      {/* Undulating Dual Silk Aurora Waveforms */}
-      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 opacity-65">
-        <motion.svg
-          viewBox="0 0 1440 360"
-          preserveAspectRatio="none"
-          className="h-56 w-[130%] -ml-[15%] sm:h-72"
-          animate={{ x: ["-3%", "3%", "-3%"], y: [-8, 10, -8] }}
-          transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <defs>
-            <linearGradient id="silk-wave-a" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0" />
-              <stop offset="30%" stopColor="var(--accent)" stopOpacity="0.34" />
-              <stop offset="65%" stopColor="var(--accent-2)" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="var(--accent-2)" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="silk-wave-b" x1="100%" y1="0%" x2="0%" y2="0%">
-              <stop offset="0%" stopColor="var(--accent-2)" stopOpacity="0" />
-              <stop offset="35%" stopColor="var(--accent-2)" stopOpacity="0.24" />
-              <stop offset="70%" stopColor="var(--accent)" stopOpacity="0.26" />
-              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
-          <path
-            d="M0,200 C240,110 480,275 740,180 C1000,85 1220,250 1440,165"
-            fill="none"
-            stroke="url(#silk-wave-a)"
-            strokeWidth="2"
-          />
-          <path
-            d="M0,225 C280,145 520,295 790,195 C1060,95 1250,260 1440,190"
-            fill="none"
-            stroke="url(#silk-wave-b)"
-            strokeWidth="1.5"
-          />
-        </motion.svg>
+        className="absolute inset-x-0 bottom-0 h-[44vh] overflow-hidden"
+        style={{
+          maskImage:
+            "linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.3) 45%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.3) 45%, transparent 100%)",
+          perspective: "520px",
+        }}
+      >
+        <motion.div
+          animate={{ backgroundPositionY: ["0px", "52px"] }}
+          transition={{ duration: 2.6, repeat: Infinity, ease: "linear" }}
+          className="h-[160%] w-full origin-bottom"
+          style={{
+            transform: "rotateX(64deg) scale(1.25)",
+            backgroundImage:
+              "linear-gradient(to right, color-mix(in oklab, var(--accent) 22%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklab, var(--accent-2) 18%, transparent) 1px, transparent 1px)",
+            backgroundSize: "52px 52px",
+          }}
+        />
       </div>
-
-      {/* Horizontal Grid Light Streaks */}
-      {HORIZONTAL_BEAMS.map((beam, idx) => (
-        <motion.div
-          key={`h-${idx}`}
-          style={{
-            top: beam.top,
-            background: `linear-gradient(90deg, transparent, ${beam.color}, transparent)`,
-          }}
-          animate={{
-            x: ["-25vw", "115vw"],
-            opacity: [0, 0.55, 0],
-          }}
-          transition={{
-            duration: beam.duration,
-            delay: beam.delay,
-            repeat: Infinity,
-            repeatDelay: 2.5,
-            ease: "easeInOut",
-          }}
-          className="absolute left-0 h-[1.5px] w-48 sm:w-72"
-        />
-      ))}
-
-      {/* Vertical Grid Light Streaks */}
-      {VERTICAL_BEAMS.map((beam, idx) => (
-        <motion.div
-          key={`v-${idx}`}
-          style={{
-            left: beam.left,
-            background: `linear-gradient(180deg, transparent, ${beam.color}, transparent)`,
-          }}
-          animate={{
-            y: ["-25vh", "115vh"],
-            opacity: [0, 0.45, 0],
-          }}
-          transition={{
-            duration: beam.duration,
-            delay: beam.delay,
-            repeat: Infinity,
-            repeatDelay: 3,
-            ease: "easeInOut",
-          }}
-          className="absolute top-0 h-40 w-[1.5px] sm:h-60"
-        />
-      ))}
-
-      {/* Geometric Diamond Sparks */}
-      {SPARK_DIAMONDS.map((spark, idx) => (
-        <motion.span
-          key={`d-${idx}`}
-          style={{
-            left: spark.left,
-            top: spark.top,
-            width: spark.size,
-            height: spark.size,
-          }}
-          animate={{
-            y: [0, -24, 0],
-            opacity: [0.1, 0.75, 0.1],
-            rotate: [45, 135, 45],
-            scale: [0.8, 1.25, 0.8],
-          }}
-          transition={{
-            duration: spark.duration,
-            delay: spark.delay,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className="absolute rotate-45 bg-gradient-to-br from-accent to-accent-2 shadow-[0_0_10px_1px_var(--glow)]"
-        />
-      ))}
     </div>
   );
 }
