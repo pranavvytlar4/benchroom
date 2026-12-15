@@ -179,7 +179,7 @@ export function ProfileSettingsClient({
     setPasswordMessage(null);
 
     if (!otpStatus) {
-      if (!forgotMode && newPassword !== confirmPassword) {
+      if (newPassword !== confirmPassword) {
         setPasswordError("Password confirmation does not match.");
         return;
       }
@@ -631,44 +631,6 @@ export function ProfileSettingsClient({
         )}
 
         <form onSubmit={handleSavePassword} className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-bg-subtle/50 px-3.5 py-2.5">
-            <div>
-              <p className="text-xs font-semibold text-ink">
-                {forgotMode
-                  ? "Forgot Current Password · Reset via Email OTP"
-                  : "Email OTP Verification Required"}
-              </p>
-              <p className="text-[11px] text-ink-muted">
-                Send a 6-digit verification code to{" "}
-                <span className="font-mono text-ink">{initialProfile.email}</span>{" "}
-                before saving your password.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={otpSending || otpCooldown > 0}
-              onClick={() => void handleRequestPasswordOtp()}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-accent/15 px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {otpSending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Send className="h-3.5 w-3.5 text-accent" />
-              )}
-              {otpCooldown > 0
-                ? `Resend (${otpCooldown}s)`
-                : otpStatus
-                  ? "Resend OTP"
-                  : "Send Verification OTP"}
-            </button>
-          </div>
-
-          {otpStatus && (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-300">
-              {otpStatus}
-            </div>
-          )}
-
           {hasPassword && !forgotMode && (
             <div>
               <div className="mb-1 flex items-center justify-between gap-2 sm:max-w-md">
@@ -725,6 +687,88 @@ export function ProfileSettingsClient({
             </div>
           )}
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="new-login-password"
+                className="mb-1 block text-xs font-medium text-ink"
+              >
+                {hasPassword ? "New Password" : "Create Login Password"}
+              </label>
+              <input
+                id="new-login-password"
+                type={showPasswords ? "text" : "password"}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirm-login-password"
+                className="mb-1 block text-xs font-medium text-ink"
+              >
+                Confirm Password
+              </label>
+              <input
+                id="confirm-login-password"
+                type={showPasswords ? "text" : "password"}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter password"
+                className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-bg-subtle/50 px-3.5 py-2.5">
+            <div>
+              <p className="text-xs font-semibold text-ink">
+                {forgotMode
+                  ? "Forgot Current Password · Reset via Email OTP"
+                  : "Email OTP Verification Required"}
+              </p>
+              <p className="text-[11px] text-ink-muted">
+                Send a 6-digit verification code to{" "}
+                <span className="font-mono text-ink">{initialProfile.email}</span>{" "}
+                before saving your password.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={otpSending || otpCooldown > 0}
+              onClick={() => void handleRequestPasswordOtp()}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-accent/15 px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {otpSending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5 text-accent" />
+              )}
+              {otpCooldown > 0
+                ? `Resend (${otpCooldown}s)`
+                : otpStatus
+                  ? "Resend OTP"
+                  : "Send Verification OTP"}
+            </button>
+          </div>
+
+          {otpStatus && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-300">
+              {otpStatus}
+            </div>
+          )}
+
           {otpStatus && (
             <div>
               <label
@@ -750,69 +794,19 @@ export function ProfileSettingsClient({
             </div>
           )}
 
-          {(!forgotMode || Boolean(otpStatus)) && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="new-login-password"
-                  className="mb-1 block text-xs font-medium text-ink"
-                >
-                  {hasPassword ? "New Password" : "Create Login Password"}
-                </label>
-                <input
-                  id="new-login-password"
-                  type={showPasswords ? "text" : "password"}
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="At least 8 characters"
-                  className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="confirm-login-password"
-                  className="mb-1 block text-xs font-medium text-ink"
-                >
-                  Confirm Password
-                </label>
-                <input
-                  id="confirm-login-password"
-                  type={showPasswords ? "text" : "password"}
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter password"
-                  className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
-                />
-              </div>
-            </div>
-          )}
-
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            {!forgotMode || Boolean(otpStatus) ? (
-              <button
-                type="button"
-                onClick={() => setShowPasswords((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition hover:text-ink"
-              >
-                {showPasswords ? (
-                  <EyeOff className="h-3.5 w-3.5" />
-                ) : (
-                  <Eye className="h-3.5 w-3.5" />
-                )}
-                {showPasswords ? "Hide passwords" : "Show passwords"}
-              </button>
-            ) : (
-              <span />
-            )}
+            <button
+              type="button"
+              onClick={() => setShowPasswords((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition hover:text-ink"
+            >
+              {showPasswords ? (
+                <EyeOff className="h-3.5 w-3.5" />
+              ) : (
+                <Eye className="h-3.5 w-3.5" />
+              )}
+              {showPasswords ? "Hide passwords" : "Show passwords"}
+            </button>
 
             <button
               type="submit"

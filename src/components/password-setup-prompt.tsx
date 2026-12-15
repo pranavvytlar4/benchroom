@@ -232,60 +232,7 @@ export function PasswordSetupPrompt({ email }: PasswordSetupPromptProps) {
               </div>
             )}
 
-            <div className="mb-3 space-y-2 rounded-xl border border-line bg-bg-subtle/60 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-ink">
-                  1. Verify email with OTP
-                </span>
-                <button
-                  type="button"
-                  disabled={otpSending || otpCooldown > 0}
-                  onClick={() => void handleSendOtp()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-ink transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {otpSending ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Send className="h-3.5 w-3.5 text-accent" />
-                  )}
-                  {otpCooldown > 0
-                    ? `Resend (${otpCooldown}s)`
-                    : otpStatus
-                      ? "Resend OTP"
-                      : "Send OTP"}
-                </button>
-              </div>
-              {otpStatus && (
-                <p className="text-[11px] text-emerald-300">{otpStatus}</p>
-              )}
-            </div>
-
             <form onSubmit={handleSubmit} className="space-y-3">
-              {otpStatus && (
-                <div>
-                  <label
-                    htmlFor="quick-otp-code"
-                    className="mb-1 block text-xs font-medium text-ink"
-                  >
-                    2. 6-Digit Email OTP
-                  </label>
-                  <input
-                    ref={otpInputRef}
-                    id="quick-otp-code"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required
-                    pattern="\d{6}"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
-                    placeholder="123456"
-                    className="h-10 w-full rounded-xl border border-line bg-bg px-3 font-mono text-sm tracking-[0.28em] text-ink outline-none transition focus:border-accent"
-                  />
-                </div>
-              )}
-
               <div>
                 <label
                   htmlFor="quick-new-password"
@@ -341,6 +288,59 @@ export function PasswordSetupPrompt({ email }: PasswordSetupPromptProps) {
                   className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none transition focus:border-accent"
                 />
               </div>
+
+              <div className="space-y-2 rounded-xl border border-line bg-bg-subtle/60 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-ink">
+                    Verify email with OTP
+                  </span>
+                  <button
+                    type="button"
+                    disabled={otpSending || otpCooldown > 0}
+                    onClick={() => void handleSendOtp()}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-ink transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {otpSending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5 text-accent" />
+                    )}
+                    {otpCooldown > 0
+                      ? `Resend (${otpCooldown}s)`
+                      : otpStatus
+                        ? "Resend OTP"
+                        : "Send OTP"}
+                  </button>
+                </div>
+                {otpStatus && (
+                  <p className="text-[11px] text-emerald-300">{otpStatus}</p>
+                )}
+              </div>
+
+              {otpStatus && (
+                <div>
+                  <label
+                    htmlFor="quick-otp-code"
+                    className="mb-1 block text-xs font-medium text-ink"
+                  >
+                    6-Digit Email OTP
+                  </label>
+                  <input
+                    ref={otpInputRef}
+                    id="quick-otp-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                    pattern="\d{6}"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
+                    placeholder="123456"
+                    className="h-10 w-full rounded-xl border border-line bg-bg px-3 font-mono text-sm tracking-[0.28em] text-ink outline-none transition focus:border-accent"
+                  />
+                </div>
+              )}
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
