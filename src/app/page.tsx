@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Building2, LayoutDashboard } from "lucide-react";
 import { signInWithGoogleAction } from "@/app/actions/auth";
 import { getSafeSession } from "@/auth";
-import { AuthLoginPanel } from "@/components/auth-login-panel";
+import { AuthModalLauncher } from "@/components/auth-modal-launcher";
 import { LandingShowcase } from "@/components/landing-showcase";
 import { MagneticHover } from "@/components/ui/tactile-button";
 import { getEnvStatus } from "@/lib/env";
@@ -63,10 +63,17 @@ function GoogleSignInButton({
 async function AuthGateAndActions({
   searchParamsPromise,
 }: {
-  searchParamsPromise?: Promise<{ next?: string }>;
+  searchParamsPromise?: Promise<{ next?: string; auth?: string }>;
 }) {
   const resolvedSearch = searchParamsPromise ? await searchParamsPromise : undefined;
   const rawNext = resolvedSearch?.next;
+  const rawAuth = resolvedSearch?.auth?.toLowerCase();
+  const defaultOpenMode =
+    rawAuth === "signup" || rawAuth === "register"
+      ? "register"
+      : rawAuth === "signin" || rawNext
+        ? "signin"
+        : null;
   const googleRedirectTo = rawNext
     ? sanitizeRedirectPath(rawNext, "/dashboard")
     : "/";
@@ -79,11 +86,12 @@ async function AuthGateAndActions({
     const result = await ensureUserProvisioned(session.user.id);
     if (!result.userExists) {
       return (
-        <AuthLoginPanel
+        <AuthModalLauncher
           googleReady={env.isGoogleAuthReady}
           passwordReady={env.isPasswordAuthReady}
           googleRedirectTo={googleRedirectTo}
           passwordRedirectTo={passwordRedirectTo}
+          defaultOpenMode={defaultOpenMode}
         />
       );
     }
@@ -140,11 +148,12 @@ async function AuthGateAndActions({
   }
 
   return (
-    <AuthLoginPanel
+    <AuthModalLauncher
       googleReady={env.isGoogleAuthReady}
       passwordReady={env.isPasswordAuthReady}
       googleRedirectTo={googleRedirectTo}
       passwordRedirectTo={passwordRedirectTo}
+      defaultOpenMode={defaultOpenMode}
     />
   );
 }
@@ -152,7 +161,7 @@ async function AuthGateAndActions({
 export default function HomePage({
   searchParams,
 }: {
-  searchParams?: Promise<{ next?: string }>;
+  searchParams?: Promise<{ next?: string; auth?: string }>;
 }) {
   return (
     <LandingShowcase

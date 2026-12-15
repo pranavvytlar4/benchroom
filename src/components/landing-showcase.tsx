@@ -68,7 +68,7 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
         {/* Centered Showcase Stage */}
         <main
           id="main-content"
-          className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-10 text-center sm:px-6 sm:py-14"
+          className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6 sm:py-24"
         >
           <div className="mx-auto w-full max-w-[920px] space-y-8">
             <div className="mx-auto max-w-3xl">

@@ -10,6 +10,7 @@ import {
   Send,
   User,
   UserPlus,
+  X,
 } from "lucide-react";
 import {
   signInWithGoogleAction,
@@ -26,6 +27,7 @@ interface AuthLoginPanelProps {
   googleRedirectTo?: string;
   passwordRedirectTo?: string;
   initialMode?: "signin" | "register" | "forgot";
+  onClose?: () => void;
 }
 
 function GoogleColorIcon() {
@@ -66,6 +68,7 @@ export function AuthLoginPanel({
   googleRedirectTo = "/",
   passwordRedirectTo = "/dashboard",
   initialMode = "signin",
+  onClose,
 }: AuthLoginPanelProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const otpInputRef = useRef<HTMLInputElement>(null);
@@ -332,8 +335,18 @@ export function AuthLoginPanel({
   return (
     <div
       ref={cardRef}
-      className="mx-auto grid w-full max-w-[900px] select-text grid-cols-1 overflow-hidden rounded-[24px] border border-black/10 bg-[#ffffff] text-[#111827] shadow-[0_28px_90px_-24px_rgba(0,0,0,0.48)] md:grid-cols-2 dark:border-white/15"
+      className="relative mx-auto grid w-full max-w-[900px] select-text grid-cols-1 overflow-hidden rounded-[24px] border border-black/10 bg-[#ffffff] text-[#111827] shadow-[0_28px_90px_-24px_rgba(0,0,0,0.48)] md:grid-cols-2 dark:border-white/15"
     >
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close sign in dialog"
+          className="absolute right-3.5 top-3.5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/5 text-[#52525b] transition hover:bg-black/10 hover:text-[#0a0a0a]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      )}
       {/* Left Column: Dark Showcase with Interactive Pointer-Tracking Robot Mascot */}
       <AuthRobotMascot containerRef={cardRef} mood={mascotMood} />
 
