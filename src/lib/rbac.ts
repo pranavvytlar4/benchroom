@@ -250,6 +250,13 @@ export interface ScopeHierarchy {
   sectionId?: string | null;
 }
 
+export interface DepartmentRoleGrant {
+  departmentId: string;
+  roleId?: string | null;
+  roleName: string;
+  permissions: readonly string[];
+}
+
 export interface MembershipAuthority {
   organizationId: string;
   scopeType: ScopeLevel;
@@ -257,6 +264,39 @@ export interface MembershipAuthority {
   extraDepartmentIds?: string[];
   extraSectionIds?: string[];
   permissions: readonly string[];
+  departmentGrants?: readonly DepartmentRoleGrant[];
+}
+
+/**
+ * Merges base membership permissions with all department-specific role permissions
+ * so navigation and multi-department checks reflect every grant held by a faculty member.
+ */
+export function mergeDepartmentPermissions(
+  basePermissions: readonly string[],
+  departmentGrants?: readonly DepartmentRoleGrant[]
+): string[] {
+  if (!departmentGrants || departmentGrants.length === 0) {
+    return Array.from(new Set(basePermissions));
+  }
+  const set = new Set(basePermissions);
+  for (const grant of departmentGrants) {
+    for (const key of grant.permissions) {
+      set.add(key);
+    }
+  }
+  return Array.from(set);
+}
+
+/**
+ * Resolves the highest-authority role among assigned departments (lowest sortOrder)
+ * to serve as the primary summary role on a multi-department Membership.
+ */
+export function pickPrimaryDepartmentRole<
+  T extends { id: string; name: string; sortOrder?: number | null },
+>(deptRoles: ReadonlyArray<T>, fallback: T): T {
+  const valid = deptRoles.filter((r) => !isSectionRestrictedStudentRole(r.name) && r.name !== "Owner");
+  if (valid.length === 0) return fallback;
+  return sortRolesByPosition(valid)[0] ?? fallback;
 }
 
 /**
@@ -315,16 +355,31 @@ export function scopeCoversTarget(
 
 /**
  * Evaluates both permission key ownership and scope containment on the server.
+ * When a member holds department-specific role grants, checks the exact role assigned
+ * to `target.departmentId`.
  */
 export function hasScopedPermission(
   authority: MembershipAuthority,
   permission: PermissionKey,
   target: ScopeHierarchy
 ): boolean {
-  if (!authority.permissions.includes(permission)) {
+  if (!scopeCoversTarget(authority, target)) {
     return false;
   }
-  return scopeCoversTarget(authority, target);
+  if (
+    authority.scopeType !== "ORG" &&
+    authority.departmentGrants &&
+    authority.departmentGrants.length > 0 &&
+    target.departmentId
+  ) {
+    const deptGrant = authority.departmentGrants.find(
+      (g) => g.departmentId === target.departmentId
+    );
+    if (deptGrant) {
+      return deptGrant.permissions.includes(permission);
+    }
+  }
+  return authority.permissions.includes(permission);
 }
 
 export function isBroaderOrEqualScope(
@@ -476,6 +531,7 @@ export function resolveEffectiveMemberScope(params: {
   sectionId?: string | null;
   sectionDepartmentId?: string | null;
   extraDepartmentIds?: readonly string[];
+  hasDepartmentWideGrant?: boolean;
   organizationId?: string | null;
 }): { scopeType: ScopeLevel; scopeId: string | null } {
   if (isPlatformOwnerEmail(params.email)) {
@@ -502,7 +558,7 @@ export function resolveEffectiveMemberScope(params: {
         null)
       : (params.extraDepartmentIds?.[0] ?? params.sectionDepartmentId ?? null);
 
-  if (isDepartmentWideRole(params.roleName)) {
+  if (isDepartmentWideRole(params.roleName) || params.hasDepartmentWideGrant) {
     if (params.scopeType === "DEPARTMENT") {
       return { scopeType: "DEPARTMENT", scopeId: primaryDeptId };
     }
@@ -575,6 +631,31 @@ export function canSubmitPptRecord(
 /**
  * Checks whether a member can report a PPT or Project for faculty review/moderation.
  */
+function resolveTargetStaffCheck(
+  params: {
+    roleName: string;
+    authority: MembershipAuthority;
+    target: ScopeHierarchy;
+  }
+): { roleName: string; permissions: readonly string[] } {
+  if (
+    params.authority.scopeType !== "ORG" &&
+    params.target.departmentId &&
+    params.authority.departmentGrants?.length
+  ) {
+    const grant = params.authority.departmentGrants.find(
+      (g) => g.departmentId === params.target.departmentId
+    );
+    if (grant) {
+      return { roleName: grant.roleName, permissions: grant.permissions };
+    }
+  }
+  return {
+    roleName: params.roleName,
+    permissions: params.authority.permissions,
+  };
+}
+
 export function canReportSubmissionRecord(params: {
   roleName: string;
   authority: MembershipAuthority;
@@ -584,7 +665,8 @@ export function canReportSubmissionRecord(params: {
   if (params.isAssignedMentor && scopeCoversTarget(params.authority, params.target)) {
     return true;
   }
-  if (!isFacultyOrStaffRole(params.roleName, params.authority.permissions)) {
+  const effective = resolveTargetStaffCheck(params);
+  if (!isFacultyOrStaffRole(effective.roleName, effective.permissions)) {
     return false;
   }
   return scopeCoversTarget(params.authority, params.target);
@@ -605,8 +687,9 @@ export function canDownloadContentRecord(params: {
   if (params.uploaderId === params.userId || params.allowDownload) {
     return true;
   }
+  const effective = resolveTargetStaffCheck(params);
   return (
-    isFacultyOrStaffRole(params.roleName, params.authority.permissions) &&
+    isFacultyOrStaffRole(effective.roleName, effective.permissions) &&
     scopeCoversTarget(params.authority, params.target)
   );
 }

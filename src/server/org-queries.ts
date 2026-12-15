@@ -1,11 +1,14 @@
 import type { Prisma } from "@/generated/prisma/client";
 import {
+  isDepartmentWideRole,
   isFacultyOrStaffRole,
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
+  mergeDepartmentPermissions,
   OWNER_EMAIL,
   resolveEffectiveMemberScope,
   scopeCoversTarget,
+  type DepartmentRoleGrant,
   type ScopeHierarchy,
 } from "@/lib/rbac";
 import {
@@ -588,6 +591,7 @@ export async function validateAssignedSubjectFaculty(
       user: { select: { name: true, email: true } },
       role: {
         select: {
+          id: true,
           name: true,
           permissions: { select: { permissionKey: true } },
         },
@@ -602,7 +606,18 @@ export async function validateAssignedSubjectFaculty(
         },
       },
       memberSections: { select: { sectionId: true } },
-      memberDepartments: { select: { departmentId: true } },
+      memberDepartments: {
+        select: {
+          departmentId: true,
+          role: {
+            select: {
+              id: true,
+              name: true,
+              permissions: { select: { permissionKey: true } },
+            },
+          },
+        },
+      },
     },
   });
 
@@ -615,14 +630,32 @@ export async function validateAssignedSubjectFaculty(
         "One or more selected faculty members do not belong to this organization."
       );
     }
-    const permKeys = m.role.permissions.map((p) => p.permissionKey);
-    if (!isFacultyOrStaffRole(m.role.name, permKeys)) {
+    const basePerms = m.role.permissions.map((p) => p.permissionKey);
+    const departmentGrants: DepartmentRoleGrant[] = m.memberDepartments.map(
+      (md) => {
+        const deptRole = md.role ?? m.role;
+        return {
+          departmentId: md.departmentId,
+          roleId: deptRole.id,
+          roleName: deptRole.name,
+          permissions: deptRole.permissions.map((p) => p.permissionKey),
+        };
+      }
+    );
+    const permKeys = mergeDepartmentPermissions(basePerms, departmentGrants);
+    const hasStaffDeptRole = departmentGrants.some((g) =>
+      isFacultyOrStaffRole(g.roleName, g.permissions)
+    );
+    if (!isFacultyOrStaffRole(m.role.name, basePerms) && !hasStaffDeptRole) {
       throw new AppError(
         400,
         `${m.user.name} does not hold a faculty or staff role.`
       );
     }
     const extraDeptIds = m.memberDepartments.map((md) => md.departmentId);
+    const hasDepartmentWideGrant = departmentGrants.some((g) =>
+      isDepartmentWideRole(g.roleName)
+    );
     const effective = resolveEffectiveMemberScope({
       email: m.user.email,
       roleName: m.role.name,
@@ -632,6 +665,7 @@ export async function validateAssignedSubjectFaculty(
       sectionId: m.sectionId,
       sectionDepartmentId: m.section?.year.batch.departmentId ?? null,
       extraDepartmentIds: extraDeptIds,
+      hasDepartmentWideGrant,
       organizationId,
     });
     const authority = {
@@ -641,6 +675,8 @@ export async function validateAssignedSubjectFaculty(
       extraDepartmentIds: effective.scopeType === "DEPARTMENT" ? extraDeptIds : [],
       extraSectionIds: m.memberSections.map((ms) => ms.sectionId),
       permissions: permKeys,
+      departmentGrants:
+        effective.scopeType === "DEPARTMENT" ? departmentGrants : [],
     };
     for (const target of targetHierarchies) {
       if (!scopeCoversTarget(authority, target)) {

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   canDeleteOrganizationRecord,
   canDeleteProjectRecord,
+  canDownloadContentRecord,
+  canReportSubmissionRecord,
   DEFAULT_ROLES,
   getDefaultRoleSortOrder,
   hasScopedPermission,
@@ -10,7 +12,9 @@ import {
   isOrgGovernanceRole,
   isPlatformOwnerEmail,
   isPlatformOwnerOnlyRecord,
+  mergeDepartmentPermissions,
   OWNER_EMAIL,
+  pickPrimaryDepartmentRole,
   reorderRoleList,
   resolveEffectiveMemberScope,
   sortRolesByPosition,
@@ -438,5 +442,109 @@ describe("RBAC default roles and scoped permission evaluation", () => {
       "Student",
       "Director",
     ]);
+  });
+
+  it("enforces different faculty roles across assigned departments independently", () => {
+    const hod = DEFAULT_ROLES.find((r) => r.name === "HOD")!;
+    const faculty = DEFAULT_ROLES.find((r) => r.name === "Faculty")!;
+    const coordinator = DEFAULT_ROLES.find((r) => r.name === "Coordinator")!;
+
+    const primary = pickPrimaryDepartmentRole(
+      [
+        { id: "role-fac", name: faculty.name, sortOrder: getDefaultRoleSortOrder(faculty.name) },
+        { id: "role-hod", name: hod.name, sortOrder: getDefaultRoleSortOrder(hod.name) },
+        { id: "role-coord", name: coordinator.name, sortOrder: getDefaultRoleSortOrder(coordinator.name) },
+      ],
+      { id: "role-fac", name: faculty.name, sortOrder: getDefaultRoleSortOrder(faculty.name) }
+    );
+    expect(primary.name).toBe("HOD");
+
+    const departmentGrants = [
+      {
+        departmentId: "dept_csm",
+        roleId: "role-hod",
+        roleName: "HOD",
+        permissions: hod.permissions,
+      },
+      {
+        departmentId: "dept_cse",
+        roleId: "role-fac",
+        roleName: "Faculty",
+        permissions: faculty.permissions,
+      },
+      {
+        departmentId: "dept_aiml",
+        roleId: "role-observer",
+        roleName: "GuestObserver",
+        permissions: ["VIEW_CONTENT"],
+      },
+    ];
+
+    const multiRoleFacultyAuth = {
+      organizationId: "org_1",
+      scopeType: "DEPARTMENT" as const,
+      scopeId: "dept_csm",
+      extraDepartmentIds: ["dept_csm", "dept_cse", "dept_aiml"],
+      permissions: mergeDepartmentPermissions(faculty.permissions, departmentGrants),
+      departmentGrants,
+    };
+
+    // Navigation/union includes HOD permissions, while target checks stay bound to each department's own role
+    expect(multiRoleFacultyAuth.permissions).toContain("MANAGE_MEMBERS");
+
+    expect(
+      hasScopedPermission(multiRoleFacultyAuth, "MANAGE_MEMBERS", {
+        organizationId: "org_1",
+        departmentId: "dept_csm",
+        sectionId: "sec_csm_a",
+      })
+    ).toBe(true);
+    expect(
+      hasScopedPermission(multiRoleFacultyAuth, "MANAGE_MEMBERS", {
+        organizationId: "org_1",
+        departmentId: "dept_cse",
+        sectionId: "sec_cse_a",
+      })
+    ).toBe(false);
+    expect(
+      hasScopedPermission(multiRoleFacultyAuth, "UPLOAD_CONTENT", {
+        organizationId: "org_1",
+        departmentId: "dept_cse",
+        sectionId: "sec_cse_a",
+      })
+    ).toBe(true);
+    expect(
+      hasScopedPermission(multiRoleFacultyAuth, "UPLOAD_CONTENT", {
+        organizationId: "org_1",
+        departmentId: "dept_aiml",
+        sectionId: "sec_aiml_a",
+      })
+    ).toBe(false);
+
+    // Staff moderation & restricted download checks also resolve the role held in the target department
+    expect(
+      canReportSubmissionRecord({
+        roleName: "HOD",
+        authority: multiRoleFacultyAuth,
+        target: { organizationId: "org_1", departmentId: "dept_csm", sectionId: "sec_csm_a" },
+      })
+    ).toBe(true);
+    expect(
+      canReportSubmissionRecord({
+        roleName: "HOD",
+        authority: multiRoleFacultyAuth,
+        target: { organizationId: "org_1", departmentId: "dept_aiml", sectionId: "sec_aiml_a" },
+      })
+    ).toBe(false);
+    expect(
+      canDownloadContentRecord({
+        userId: "fac-1",
+        uploaderId: "student-1",
+        allowDownload: false,
+        roleName: "HOD",
+        authority: multiRoleFacultyAuth,
+        target: { organizationId: "org_1", departmentId: "dept_aiml", sectionId: "sec_aiml_a" },
+      })
+    ).toBe(false);
   });
 });

@@ -16,7 +16,7 @@ export async function findInviteByToken(token: string) {
           settings: true,
         },
       },
-      role: { select: { id: true, name: true, scopeType: true } },
+      role: { select: { id: true, name: true, scopeType: true, sortOrder: true } },
     },
   });
   if (link) {
@@ -36,7 +36,7 @@ export async function findInviteByToken(token: string) {
           settings: true,
         },
       },
-      role: { select: { id: true, name: true, scopeType: true } },
+      role: { select: { id: true, name: true, scopeType: true, sortOrder: true } },
     },
   });
   if (emailInvite) {

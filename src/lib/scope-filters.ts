@@ -1,7 +1,10 @@
 import {
+  isDepartmentWideRole,
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
+  mergeDepartmentPermissions,
   resolveEffectiveMemberScope,
+  type DepartmentRoleGrant,
   type MembershipAuthority,
   type ScopeLevel,
 } from "@/lib/rbac";
@@ -13,6 +16,7 @@ export interface MemberScopeProfile {
   primarySectionId?: string | null;
   extraDepartmentIds?: string[];
   extraSectionIds?: string[];
+  departmentGrants?: DepartmentRoleGrant[];
 }
 
 export interface ScopedTargetHierarchy {
@@ -86,7 +90,14 @@ export function scopeProfileFromActiveMembership(activeMembership: {
     };
   } | null;
   memberSections: { section: { id: string } }[];
-  memberDepartments?: { department: { id: string } }[];
+  memberDepartments?: {
+    department: { id: string };
+    role?: {
+      id?: string;
+      name: string;
+      permissions?: readonly { permissionKey: string }[];
+    } | null;
+  }[];
 }): MemberScopeProfile {
   const primarySectionId = activeMembership.section?.id ?? null;
   const sectionDepartmentId =
@@ -99,6 +110,9 @@ export function scopeProfileFromActiveMembership(activeMembership: {
   const permissions = (activeMembership.role?.permissions ?? []).map(
     (p) => p.permissionKey
   );
+  const hasDepartmentWideGrant = (activeMembership.memberDepartments ?? []).some(
+    (md) => isDepartmentWideRole(md.role?.name)
+  );
   const effective = resolveEffectiveMemberScope({
     roleName: activeMembership.role?.name,
     permissions,
@@ -107,11 +121,25 @@ export function scopeProfileFromActiveMembership(activeMembership: {
     sectionId: primarySectionId,
     sectionDepartmentId,
     extraDepartmentIds: rawExtraDeptIds,
+    hasDepartmentWideGrant,
     organizationId: activeMembership.organization.id,
   });
   const restrictExtraDepts =
     isSectionRestrictedStudentRole(activeMembership.role?.name) ||
     effective.scopeType === "ORG";
+  const departmentGrants: DepartmentRoleGrant[] = restrictExtraDepts
+    ? []
+    : (activeMembership.memberDepartments ?? []).map((md) => {
+        const effectiveRole = md.role ?? activeMembership.role;
+        return {
+          departmentId: md.department.id,
+          roleId: md.role?.id ?? null,
+          roleName: effectiveRole?.name ?? "",
+          permissions: (effectiveRole?.permissions ?? []).map(
+            (p) => p.permissionKey
+          ),
+        };
+      });
   return {
     organizationId: activeMembership.organization.id,
     scopeType: effective.scopeType,
@@ -119,6 +147,7 @@ export function scopeProfileFromActiveMembership(activeMembership: {
     primarySectionId,
     extraDepartmentIds: restrictExtraDepts ? [] : rawExtraDeptIds,
     extraSectionIds: activeMembership.memberSections.map((ms) => ms.section.id),
+    departmentGrants,
   };
 }
 
@@ -136,7 +165,14 @@ export function memberAuthorityFromActiveMembership(
     } | null;
     section: { id: string } | null;
     memberSections: { section: { id: string } }[];
-    memberDepartments?: { department: { id: string } }[];
+    memberDepartments?: {
+      department: { id: string };
+      role?: {
+        id?: string;
+        name: string;
+        permissions?: readonly { permissionKey: string }[];
+      } | null;
+    }[];
   },
   permissions: readonly string[],
   userEmail?: string | null
@@ -150,15 +186,21 @@ export function memberAuthorityFromActiveMembership(
       extraDepartmentIds: [],
       extraSectionIds: [],
       permissions,
+      departmentGrants: [],
     };
   }
+  const mergedPermissions = mergeDepartmentPermissions(
+    permissions,
+    scope.departmentGrants
+  );
   return {
     organizationId: activeMembership.organization.id,
     scopeType: scope.scopeType,
     scopeId: scope.scopeId,
     extraDepartmentIds: scope.extraDepartmentIds ?? [],
     extraSectionIds: scope.extraSectionIds ?? [],
-    permissions,
+    permissions: mergedPermissions,
+    departmentGrants: scope.departmentGrants ?? [],
   };
 }
 
@@ -176,9 +218,15 @@ export function scopeProfileFromMemberCtx(memberCtx: {
     extraDepartmentIds?: string[];
     extraSectionIds?: string[];
     permissions?: readonly string[];
+    departmentGrants?: readonly DepartmentRoleGrant[];
   };
 }): MemberScopeProfile {
   const rawExtraDeptIds = memberCtx.authority.extraDepartmentIds ?? [];
+  const hasDepartmentWideGrant = Boolean(
+    memberCtx.authority.departmentGrants?.some((g) =>
+      isDepartmentWideRole(g.roleName)
+    )
+  );
   const effective = resolveEffectiveMemberScope({
     roleName: memberCtx.roleName,
     permissions: memberCtx.authority.permissions,
@@ -187,6 +235,7 @@ export function scopeProfileFromMemberCtx(memberCtx: {
     sectionId: memberCtx.sectionId,
     sectionDepartmentId: memberCtx.sectionDepartmentId ?? null,
     extraDepartmentIds: rawExtraDeptIds,
+    hasDepartmentWideGrant,
     organizationId: memberCtx.organizationId,
   });
   const restrictExtraDepts =

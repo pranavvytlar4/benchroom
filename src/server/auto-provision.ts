@@ -2,6 +2,7 @@ import { getPrisma } from "@/lib/prisma";
 import {
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
+  pickPrimaryDepartmentRole,
 } from "@/lib/rbac";
 import { normalizeDisplayName } from "@/lib/validators";
 import { syncPlatformOwnerInTransaction } from "@/server/organizations";
@@ -168,7 +169,7 @@ export async function ensureUserProvisioned(
           : { role: { name: { not: "Owner" } } }),
       },
       include: {
-        role: { select: { name: true } },
+        role: { select: { id: true, name: true, sortOrder: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -212,6 +213,46 @@ export async function ensureUserProvisioned(
         const effectiveScopeId = isStudentRole
           ? validSectionId
           : pendingInvite.scopeId;
+        const siblingDeptInvites =
+          !isStudentRole && effectiveScopeType === "DEPARTMENT"
+            ? await tx.emailInvite.findMany({
+                where: {
+                  organizationId: pendingInvite.organizationId,
+                  email: { equals: user.email, mode: "insensitive" },
+                  scopeType: "DEPARTMENT",
+                  status: { in: ["PENDING", "FAILED"] },
+                  expiresAt: { gt: now },
+                },
+                select: {
+                  id: true,
+                  scopeId: true,
+                  roleId: true,
+                  role: { select: { id: true, name: true, sortOrder: true } },
+                },
+              })
+            : [];
+
+        const deptRoleMap = new Map<
+          string,
+          { id: string; name: string; sortOrder: number }
+        >();
+        for (const inv of siblingDeptInvites) {
+          if (inv.scopeId) {
+            deptRoleMap.set(inv.scopeId, inv.role);
+          }
+        }
+        if (!isStudentRole && effectiveScopeType === "DEPARTMENT" && effectiveScopeId) {
+          deptRoleMap.set(effectiveScopeId, pendingInvite.role);
+        }
+
+        const primaryRole =
+          deptRoleMap.size > 0
+            ? pickPrimaryDepartmentRole(
+                Array.from(deptRoleMap.values()),
+                pendingInvite.role
+              )
+            : pendingInvite.role;
+
         const membership = await tx.membership.upsert({
           where: {
             userId_organizationId: {
@@ -220,7 +261,7 @@ export async function ensureUserProvisioned(
             },
           },
           update: {
-            roleId: pendingInvite.roleId,
+            roleId: primaryRole.id,
             scopeType: effectiveScopeType,
             scopeId: effectiveScopeId,
             sectionId: validSectionId,
@@ -229,7 +270,7 @@ export async function ensureUserProvisioned(
           create: {
             userId: user.id,
             organizationId: pendingInvite.organizationId,
-            roleId: pendingInvite.roleId,
+            roleId: primaryRole.id,
             scopeType: effectiveScopeType,
             scopeId: effectiveScopeId,
             sectionId: validSectionId,
@@ -258,24 +299,7 @@ export async function ensureUserProvisioned(
         }
 
         if (!isStudentRole && effectiveScopeType === "DEPARTMENT") {
-          const siblingDeptInvites = await tx.emailInvite.findMany({
-            where: {
-              organizationId: pendingInvite.organizationId,
-              email: { equals: user.email, mode: "insensitive" },
-              scopeType: "DEPARTMENT",
-              status: "PENDING",
-              expiresAt: { gt: now },
-            },
-            select: { id: true, scopeId: true },
-          });
-          const candidateDeptIds = Array.from(
-            new Set(
-              [
-                effectiveScopeId,
-                ...siblingDeptInvites.map((inv) => inv.scopeId),
-              ].filter((v): v is string => Boolean(v))
-            )
-          );
+          const candidateDeptIds = Array.from(deptRoleMap.keys());
           if (candidateDeptIds.length > 0) {
             const validDepts = await tx.department.findMany({
               where: {
@@ -288,13 +312,22 @@ export async function ensureUserProvisioned(
               },
               select: { id: true },
             });
-            if (validDepts.length > 0) {
-              await tx.memberDepartment.createMany({
-                data: validDepts.map((d) => ({
+            for (const validDept of validDepts) {
+              const deptRole =
+                deptRoleMap.get(validDept.id) ?? pendingInvite.role;
+              await tx.memberDepartment.upsert({
+                where: {
+                  membershipId_departmentId: {
+                    membershipId: membership.id,
+                    departmentId: validDept.id,
+                  },
+                },
+                update: { roleId: deptRole.id },
+                create: {
                   membershipId: membership.id,
-                  departmentId: d.id,
-                })),
-                skipDuplicates: true,
+                  departmentId: validDept.id,
+                  roleId: deptRole.id,
+                },
               });
             }
           }

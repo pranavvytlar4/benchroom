@@ -93,6 +93,9 @@ export async function GET(
             department: {
               include: { regulation: true },
             },
+            role: {
+              select: { id: true, name: true, sortOrder: true },
+            },
           },
         },
         memberSections: {

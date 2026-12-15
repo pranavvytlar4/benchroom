@@ -3,7 +3,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSafeSession } from "@/auth";
 import { getPrisma } from "@/lib/prisma";
-import { isPlatformOwnerEmail, PERMISSION_KEYS } from "@/lib/rbac";
+import {
+  isPlatformOwnerEmail,
+  isSectionRestrictedStudentRole,
+  mergeDepartmentPermissions,
+  PERMISSION_KEYS,
+} from "@/lib/rbac";
 import { ensureUserProvisioned } from "@/server/auto-provision";
 import {
   fetchDashboardContext,
@@ -97,9 +102,25 @@ export const getActivePageContext = cache(
       user.memberships.find((m) => m.organization.id === targetOrgId) ??
       user.memberships[0];
 
-    const permissions = activeMembership.role.permissions.map(
+    const basePermissions = activeMembership.role.permissions.map(
       (p) => p.permissionKey
     );
+    const restrictDepts =
+      isPlatformOwnerEmail(user.email) ||
+      isSectionRestrictedStudentRole(activeMembership.role.name);
+    const permissions = restrictDepts
+      ? basePermissions
+      : mergeDepartmentPermissions(
+          basePermissions,
+          activeMembership.memberDepartments.map((md) => ({
+            departmentId: md.department.id,
+            roleId: md.role?.id ?? null,
+            roleName: md.role?.name ?? activeMembership.role.name,
+            permissions: (
+              md.role?.permissions ?? activeMembership.role.permissions
+            ).map((p) => p.permissionKey),
+          }))
+        );
 
     return {
       user,

@@ -15,6 +15,27 @@ import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { useStudioDialog } from "@/components/ui/studio-dialog";
 
+type DepartmentFacultyRoleOption =
+  | "Faculty"
+  | "HOD"
+  | "Class Teacher"
+  | "Coordinator";
+
+const DEPARTMENT_FACULTY_ROLES: DepartmentFacultyRoleOption[] = [
+  "Faculty",
+  "HOD",
+  "Class Teacher",
+  "Coordinator",
+];
+
+const PROTECTED_ORG_ROLES = new Set([
+  "Owner",
+  "Admin",
+  "Director",
+  "Dean",
+  "Principal / Dean",
+]);
+
 export interface DepartmentOptionItem {
   id: string;
   code: string;
@@ -39,6 +60,7 @@ interface EnrolledDepartmentFaculty {
   username: string | null;
   photoUrl: string | null;
   employeeId: string | null;
+  roleId?: string;
   roleName: string;
   scopeType: string;
   createdAt: string;
@@ -130,10 +152,10 @@ export function AddFacultyPanel({
   const [loading, setLoading] = useState(Boolean(initialDepartmentId));
   const [submitting, setSubmitting] = useState(false);
   const [removingKey, setRemovingKey] = useState<string | null>(null);
+  const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
   const [rawEmails, setRawEmails] = useState("");
-  const [roleName, setRoleName] = useState<
-    "Faculty" | "HOD" | "Class Teacher" | "Coordinator"
-  >("Faculty");
+  const [roleName, setRoleName] =
+    useState<DepartmentFacultyRoleOption>("Faculty");
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<AddFacultySummary | null>(null);
 
@@ -248,6 +270,40 @@ export function AddFacultyPanel({
     }
   }
 
+  async function handleChangeFacultyRole(
+    member: EnrolledDepartmentFaculty,
+    nextRoleName: string
+  ) {
+    if (!activeDepartmentId || nextRoleName === member.roleName) return;
+    setUpdatingRoleId(member.membershipId);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/org/${organizationId}/departments/${activeDepartmentId}/faculty`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            membershipId: member.membershipId,
+            roleName: nextRoleName,
+          }),
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error ?? "Failed to update faculty role.");
+        return;
+      }
+      await refreshDepartmentFaculty(activeDepartmentId);
+      onChanged?.();
+      router.refresh();
+    } catch {
+      setError("Network error while updating faculty role.");
+    } finally {
+      setUpdatingRoleId(null);
+    }
+  }
+
   async function handleRemoveFaculty(member: EnrolledDepartmentFaculty) {
     if (!activeDepartmentId) return;
     const deptLabel =
@@ -300,12 +356,15 @@ export function AddFacultyPanel({
 
       {summary && (
         <div className="space-y-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-200">
-          {summary.addedImmediately.length > 0 && (
-            <p>
-              <strong>Assigned immediately ({summary.addedImmediately.length}):</strong>{" "}
-              {summary.addedImmediately.join(", ")} (scoped strictly to this department)
-            </p>
-          )}
+              {summary.addedImmediately.length > 0 && (
+                <p>
+                  <strong>
+                    Assigned / updated immediately ({summary.addedImmediately.length}):
+                  </strong>{" "}
+                  {summary.addedImmediately.join(", ")} (scoped to selected
+                  department with chosen role)
+                </p>
+              )}
           {summary.pendingEmails.length > 0 && (
             <p>
               <strong>Invited ({summary.pendingEmails.length}):</strong>{" "}
@@ -598,38 +657,75 @@ export function AddFacultyPanel({
                 </p>
               ) : (
                 <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
-                  {data.faculty.map((fac) => (
-                    <li
-                      key={fac.membershipId}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-line/70 bg-bg-subtle/60 px-2.5 py-1.5 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />
-                          <span className="truncate font-medium text-ink">
-                            {fac.name}
-                          </span>
-                          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent">
-                            {fac.roleName}
-                          </span>
+                  {data.faculty.map((fac) => {
+                    const isProtectedOrgRole = PROTECTED_ORG_ROLES.has(
+                      fac.roleName
+                    );
+                    const isKnownDeptRole = DEPARTMENT_FACULTY_ROLES.includes(
+                      fac.roleName as DepartmentFacultyRoleOption
+                    );
+                    return (
+                      <li
+                        key={fac.membershipId}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-line/70 bg-bg-subtle/60 px-2.5 py-1.5 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />
+                            <span className="truncate font-medium text-ink">
+                              {fac.name}
+                            </span>
+                            {canManageRoles && !isProtectedOrgRole ? (
+                              <StudioSelect
+                                aria-label={`Role for ${fac.name} in this department`}
+                                value={fac.roleName}
+                                disabled={updatingRoleId === fac.membershipId}
+                                onChange={(e) =>
+                                  void handleChangeFacultyRole(
+                                    fac,
+                                    e.target.value
+                                  )
+                                }
+                                className="h-6 rounded-md px-1.5 py-0 text-[10px] font-medium"
+                              >
+                                {!isKnownDeptRole && (
+                                  <option value={fac.roleName}>
+                                    {fac.roleName}
+                                  </option>
+                                )}
+                                {DEPARTMENT_FACULTY_ROLES.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </StudioSelect>
+                            ) : (
+                              <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                                {fac.roleName}
+                              </span>
+                            )}
+                          </div>
+                          <p className="truncate font-mono text-[10px] text-ink-muted">
+                            {fac.email} · {fac.scopeType}
+                          </p>
                         </div>
-                        <p className="truncate font-mono text-[10px] text-ink-muted">
-                          {fac.email} · {fac.scopeType}
-                        </p>
-                      </div>
-                      {canManageRoles && (
-                        <button
-                          type="button"
-                          disabled={removingKey === fac.membershipId}
-                          onClick={() => void handleRemoveFaculty(fac)}
-                          title="Remove faculty from department"
-                          className="shrink-0 rounded p-1 text-ink-muted transition hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-40"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </li>
-                  ))}
+                        {canManageRoles && (
+                          <button
+                            type="button"
+                            disabled={
+                              removingKey === fac.membershipId ||
+                              updatingRoleId === fac.membershipId
+                            }
+                            onClick={() => void handleRemoveFaculty(fac)}
+                            title="Remove faculty from department"
+                            className="shrink-0 rounded p-1 text-ink-muted transition hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

@@ -92,6 +92,17 @@ export async function fetchDashboardContext(userId: string) {
           },
           memberDepartments: {
             select: {
+              roleId: true,
+              role: {
+                select: {
+                  id: true,
+                  name: true,
+                  sortOrder: true,
+                  permissions: {
+                    select: { permissionKey: true },
+                  },
+                },
+              },
               department: {
                 select: {
                   id: true,

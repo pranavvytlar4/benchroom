@@ -35,6 +35,14 @@ import {
   isSectionRestrictedStudentRole,
 } from "@/lib/rbac";
 
+export interface MemberDepartmentRoleItem {
+  departmentId: string;
+  departmentCode?: string;
+  regulationName?: string;
+  roleId: string;
+  roleName: string;
+}
+
 interface MemberItem {
   id: string;
   userId: string;
@@ -47,6 +55,7 @@ interface MemberItem {
   scopeId?: string | null;
   departmentId?: string | null;
   departmentIds?: string[];
+  departmentRoles?: MemberDepartmentRoleItem[];
   batchId?: string | null;
   yearId?: string | null;
   sectionId?: string | null;
@@ -293,6 +302,27 @@ export function MembersManager({
     setTimeout(() => setCopiedKey(null), 2000);
   }
 
+  function hydrateDepartmentRoles(
+    raw: unknown
+  ): MemberDepartmentRoleItem[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    return raw.map((entry) => {
+      const item = entry as {
+        departmentId: string;
+        roleId: string;
+        roleName: string;
+      };
+      const dept = departments.find((d) => d.id === item.departmentId);
+      return {
+        departmentId: item.departmentId,
+        departmentCode: dept?.code,
+        regulationName: dept?.regulationName,
+        roleId: item.roleId,
+        roleName: item.roleName,
+      };
+    });
+  }
+
   async function handleRoleChange(memberId: string, roleId: string) {
     setError(null);
     const res = await fetch(`/api/org/${organizationId}/members/${memberId}`, {
@@ -305,17 +335,20 @@ export function MembersManager({
       setError(json.error || "Unable to update member role.");
       return;
     }
-    const roleName = roles.find((r) => r.id === roleId)?.name ?? "";
     const updatedMember = json.member as
       | {
+          roleId?: string;
           scopeType?: string;
           scopeId?: string | null;
           sectionId?: string | null;
         }
       | undefined;
+    const effectiveRoleId = updatedMember?.roleId ?? roleId;
+    const roleName = roles.find((r) => r.id === effectiveRoleId)?.name ?? "";
     const updatedDeptIds = Array.isArray(json.departmentIds)
       ? (json.departmentIds as string[])
       : undefined;
+    const updatedDeptRoles = hydrateDepartmentRoles(json.departmentRoles);
     const deptLabels = updatedDeptIds
       ?.map((id) => departments.find((d) => d.id === id)?.label ?? id)
       .filter(Boolean);
@@ -325,8 +358,8 @@ export function MembersManager({
         m.id === memberId
           ? {
               ...m,
-              roleId,
-              roleName,
+              roleId: effectiveRoleId,
+              roleName: roleName || m.roleName,
               ...(updatedMember?.scopeType
                 ? { scopeType: updatedMember.scopeType }
                 : {}),
@@ -347,7 +380,13 @@ export function MembersManager({
                     departmentId: updatedDeptIds[0] ?? null,
                     departmentLabel: deptLabels?.join(", ") ?? m.departmentLabel,
                   }
-                : {}),
+                : updatedMember?.scopeType !== "DEPARTMENT"
+                  ? {
+                      departmentIds: [],
+                      departmentRoles: [],
+                    }
+                  : {}),
+              ...(updatedDeptRoles ? { departmentRoles: updatedDeptRoles } : {}),
             }
           : m
       )
@@ -385,6 +424,12 @@ export function MembersManager({
       return;
     }
 
+    const updatedMember = json.member as { roleId?: string } | undefined;
+    const effectiveRoleId = updatedMember?.roleId ?? currentMember?.roleId;
+    const effectiveRoleName =
+      roles.find((r) => r.id === effectiveRoleId)?.name ??
+      currentMember?.roleName;
+    const updatedDeptRoles = hydrateDepartmentRoles(json.departmentRoles);
     const labels = nextDeptIds
       .map((id) => departments.find((d) => d.id === id)?.label ?? id)
       .filter(Boolean);
@@ -393,10 +438,13 @@ export function MembersManager({
         m.id === memberId
           ? {
               ...m,
+              ...(effectiveRoleId ? { roleId: effectiveRoleId } : {}),
+              ...(effectiveRoleName ? { roleName: effectiveRoleName } : {}),
               scopeType: nextScopeType,
               scopeId: nextScopeId,
               departmentId: isDept ? nextScopeId : null,
               departmentIds: nextDeptIds,
+              departmentRoles: isDept ? (updatedDeptRoles ?? m.departmentRoles) : [],
               batchId: null,
               yearId: null,
               sectionId: null,
@@ -423,7 +471,11 @@ export function MembersManager({
 
     setError(null);
     setMessage(null);
-    const primaryDeptId = uniqueDeptIds[0];
+    const currentMember = members.find((m) => m.id === memberId);
+    const primaryDeptId =
+      currentMember?.scopeId && uniqueDeptIds.includes(currentMember.scopeId)
+        ? currentMember.scopeId
+        : uniqueDeptIds[0];
 
     const res = await fetch(`/api/org/${organizationId}/members/${memberId}`, {
       method: "PATCH",
@@ -440,6 +492,12 @@ export function MembersManager({
       return;
     }
 
+    const updatedMember = json.member as { roleId?: string } | undefined;
+    const effectiveRoleId = updatedMember?.roleId ?? currentMember?.roleId;
+    const effectiveRoleName =
+      roles.find((r) => r.id === effectiveRoleId)?.name ??
+      currentMember?.roleName;
+    const updatedDeptRoles = hydrateDepartmentRoles(json.departmentRoles);
     const labels = uniqueDeptIds
       .map((id) => departments.find((d) => d.id === id)?.label ?? id)
       .filter(Boolean);
@@ -448,10 +506,13 @@ export function MembersManager({
         m.id === memberId
           ? {
               ...m,
+              ...(effectiveRoleId ? { roleId: effectiveRoleId } : {}),
+              ...(effectiveRoleName ? { roleName: effectiveRoleName } : {}),
               scopeType: "DEPARTMENT",
               scopeId: primaryDeptId,
               departmentId: primaryDeptId,
               departmentIds: uniqueDeptIds,
+              ...(updatedDeptRoles ? { departmentRoles: updatedDeptRoles } : {}),
               batchId: null,
               yearId: null,
               sectionId: null,
@@ -462,6 +523,77 @@ export function MembersManager({
       )
     );
     setMessage(`Updated assigned departments: ${labels.join(", ")}.`);
+    router.refresh();
+  }
+
+  async function handleUpdateMemberDepartmentRole(
+    memberId: string,
+    departmentId: string,
+    roleId: string
+  ) {
+    const currentMember = members.find((m) => m.id === memberId);
+    if (!currentMember || !roleId) return;
+
+    const assignedDeptIds =
+      currentMember.departmentIds && currentMember.departmentIds.length > 0
+        ? currentMember.departmentIds
+        : currentMember.scopeType === "DEPARTMENT" && currentMember.scopeId
+          ? [currentMember.scopeId]
+          : [departmentId];
+    const uniqueDeptIds = Array.from(
+      new Set([...assignedDeptIds, departmentId])
+    );
+
+    const existingMap = new Map(
+      (currentMember.departmentRoles ?? []).map((dr) => [
+        dr.departmentId,
+        dr.roleId,
+      ])
+    );
+    const departmentRolesPayload = uniqueDeptIds.map((deptId) => ({
+      departmentId: deptId,
+      roleId:
+        deptId === departmentId
+          ? roleId
+          : (existingMap.get(deptId) ?? currentMember.roleId),
+    }));
+
+    setError(null);
+    setMessage(null);
+    const res = await fetch(`/api/org/${organizationId}/members/${memberId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ departmentRoles: departmentRolesPayload }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Unable to update department role.");
+      return;
+    }
+
+    const updatedMember = json.member as { roleId?: string } | undefined;
+    const effectiveRoleId = updatedMember?.roleId ?? currentMember.roleId;
+    const effectiveRoleName =
+      roles.find((r) => r.id === effectiveRoleId)?.name ??
+      currentMember.roleName;
+    const updatedDeptRoles = hydrateDepartmentRoles(json.departmentRoles);
+    const deptCode =
+      departments.find((d) => d.id === departmentId)?.code ?? departmentId;
+    const pickedRoleName = roles.find((r) => r.id === roleId)?.name ?? "role";
+
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === memberId
+          ? {
+              ...m,
+              roleId: effectiveRoleId,
+              roleName: effectiveRoleName,
+              ...(updatedDeptRoles ? { departmentRoles: updatedDeptRoles } : {}),
+            }
+          : m
+      )
+    );
+    setMessage(`Updated ${currentMember.name}'s role in ${deptCode} to ${pickedRoleName}.`);
     router.refresh();
   }
 
@@ -998,19 +1130,58 @@ export function MembersManager({
                             </div>
 
                             {assignedDeptIds.length > 1 && (
-                              <div className="flex flex-wrap gap-1">
+                              <div className="flex flex-wrap gap-1.5">
                                 {assignedDeptIds.map((deptId) => {
                                   const dept = departments.find(
                                     (d) => d.id === deptId
+                                  );
+                                  const deptRole = m.departmentRoles?.find(
+                                    (dr) => dr.departmentId === deptId
+                                  );
+                                  const activeDeptRoleId =
+                                    deptRole?.roleId ?? m.roleId;
+                                  const deptAssignableRoles = roles.filter(
+                                    (r) =>
+                                      r.name !== "Owner" &&
+                                      r.scopeType !== "ORG" &&
+                                      !isOrgGovernanceRole(r.name) &&
+                                      !isSectionRestrictedStudentRole(r.name)
                                   );
                                   return (
                                     <span
                                       key={deptId}
                                       className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
                                     >
-                                      {dept
-                                        ? `${dept.code} (${dept.regulationName})`
-                                        : deptId}
+                                      <span>
+                                        {dept
+                                          ? `${dept.code} (${dept.regulationName})`
+                                          : deptId}
+                                      </span>
+                                      {!isOrgGovernanceRole(m.roleName) &&
+                                      deptAssignableRoles.length > 0 ? (
+                                        <StudioSelect
+                                          aria-label={`Role for ${m.name} in ${dept?.code ?? deptId}`}
+                                          value={activeDeptRoleId}
+                                          onChange={(e) =>
+                                            void handleUpdateMemberDepartmentRole(
+                                              m.id,
+                                              deptId,
+                                              e.target.value
+                                            )
+                                          }
+                                          className="h-5 rounded border-indigo-300/70 bg-white/80 px-1 py-0 text-[10px] font-semibold text-indigo-800 dark:border-indigo-700 dark:bg-indigo-900/70 dark:text-indigo-100"
+                                        >
+                                          {deptAssignableRoles.map((r) => (
+                                            <option key={r.id} value={r.id}>
+                                              {r.name}
+                                            </option>
+                                          ))}
+                                        </StudioSelect>
+                                      ) : (
+                                        <span className="rounded bg-white/70 px-1 text-[10px] dark:bg-indigo-900/70">
+                                          {deptRole?.roleName ?? m.roleName}
+                                        </span>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={() =>
@@ -1035,6 +1206,23 @@ export function MembersManager({
                         );
                       })() : m.sectionLabel ? (
                         m.sectionLabel
+                      ) : m.scopeType === "DEPARTMENT" &&
+                        m.departmentRoles &&
+                        m.departmentRoles.length > 1 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {m.departmentRoles.map((dr) => (
+                            <span
+                              key={dr.departmentId}
+                              className="inline-flex items-center gap-1 rounded-md border border-line bg-bg-subtle px-2 py-0.5 text-[11px]"
+                            >
+                              {dr.departmentCode ?? dr.departmentId}
+                              {dr.regulationName
+                                ? ` (${dr.regulationName})`
+                                : ""}
+                              : <strong>{dr.roleName}</strong>
+                            </span>
+                          ))}
+                        </div>
                       ) : m.scopeType === "DEPARTMENT" && m.departmentLabel ? (
                         `Dept: ${m.departmentLabel}`
                       ) : (
@@ -1043,37 +1231,67 @@ export function MembersManager({
                     </td>
                     <td className="px-4 py-3">
                       {canManageMembers && !isLockedOwner ? (
-                        <StudioSelect
-                          value={m.roleId}
-                          onChange={(e) =>
-                            void handleRoleChange(m.id, e.target.value)
-                          }
-                          className="text-xs"
-                        >
-                          {roles
-                            .filter(
-                              (r) =>
-                                r.name !== "Owner" &&
-                                (canTargetOrgScope ||
-                                  r.scopeType !== "ORG" ||
-                                  r.id === m.roleId)
-                            )
-                            .map((r) => (
-                              <option key={r.id} value={r.id}>
-                                {r.name}
-                              </option>
-                            ))}
-                        </StudioSelect>
+                        <div className="space-y-1">
+                          <StudioSelect
+                            value={m.roleId}
+                            onChange={(e) =>
+                              void handleRoleChange(m.id, e.target.value)
+                            }
+                            className="text-xs"
+                          >
+                            {roles
+                              .filter(
+                                (r) =>
+                                  r.name !== "Owner" &&
+                                  (canTargetOrgScope ||
+                                    r.scopeType !== "ORG" ||
+                                    r.id === m.roleId)
+                              )
+                              .map((r) => (
+                                <option key={r.id} value={r.id}>
+                                  {r.name}
+                                </option>
+                              ))}
+                          </StudioSelect>
+                          {m.departmentRoles &&
+                            m.departmentRoles.length > 1 &&
+                            new Set(m.departmentRoles.map((dr) => dr.roleId))
+                              .size > 1 && (
+                              <p className="text-[10px] text-ink-muted">
+                                {m.departmentRoles
+                                  .map(
+                                    (dr) =>
+                                      `${dr.departmentCode ?? dr.departmentId}: ${dr.roleName}`
+                                  )
+                                  .join(" · ")}
+                              </p>
+                            )}
+                        </div>
                       ) : (
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            isLockedOwner
-                              ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
-                              : "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                          }`}
-                        >
-                          {isLockedOwner ? "Owner (Locked)" : m.roleName}
-                        </span>
+                        <div className="space-y-1">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                              isLockedOwner
+                                ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                                : "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                            }`}
+                          >
+                            {isLockedOwner ? "Owner (Locked)" : m.roleName}
+                          </span>
+                          {m.departmentRoles &&
+                            m.departmentRoles.length > 1 &&
+                            new Set(m.departmentRoles.map((dr) => dr.roleId))
+                              .size > 1 && (
+                              <p className="text-[10px] text-ink-muted">
+                                {m.departmentRoles
+                                  .map(
+                                    (dr) =>
+                                      `${dr.departmentCode ?? dr.departmentId}: ${dr.roleName}`
+                                  )
+                                  .join(" · ")}
+                              </p>
+                            )}
+                        </div>
                       )}
                     </td>
                   </tr>

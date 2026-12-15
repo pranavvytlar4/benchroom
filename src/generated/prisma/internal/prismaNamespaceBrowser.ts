@@ -261,7 +261,8 @@ export type MemberSectionScalarFieldEnum = (typeof MemberSectionScalarFieldEnum)
 export const MemberDepartmentScalarFieldEnum = {
   id: 'id',
   membershipId: 'membershipId',
-  departmentId: 'departmentId'
+  departmentId: 'departmentId',
+  roleId: 'roleId'
 } as const
 
 export type MemberDepartmentScalarFieldEnum = (typeof MemberDepartmentScalarFieldEnum)[keyof typeof MemberDepartmentScalarFieldEnum]

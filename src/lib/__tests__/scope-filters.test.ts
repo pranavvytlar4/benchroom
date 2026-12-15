@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hasScopedPermission } from "@/lib/rbac";
 import {
   buildHierarchicalResourceWhere,
   buildMembershipScopeWhere,
@@ -678,6 +679,61 @@ describe("Section scope filtering (5-tier batch hierarchy)", () => {
     ).toBe(true);
     expect(
       canAccessScopedResource(hodFromSection, {
+        organizationId: "org-1",
+        departmentId: "dept-cse",
+        sectionId: "sec-cse-a",
+      })
+    ).toBe(false);
+
+    // Per-department roles attached to memberDepartments are preserved on authority and enforced per target department
+    const crossDeptAuthority = memberAuthorityFromActiveMembership(
+      {
+        scopeType: "DEPARTMENT",
+        scopeId: "dept-csm",
+        organization: { id: "org-1" },
+        role: { name: "HOD" },
+        section: null,
+        memberSections: [],
+        memberDepartments: [
+          {
+            department: { id: "dept-csm" },
+            role: {
+              id: "r-hod",
+              name: "HOD",
+              permissions: [
+                { permissionKey: "MANAGE_MEMBERS" },
+                { permissionKey: "UPLOAD_CONTENT" },
+                { permissionKey: "VIEW_CONTENT" },
+              ],
+            },
+          },
+          {
+            department: { id: "dept-cse" },
+            role: {
+              id: "r-fac",
+              name: "Faculty",
+              permissions: [
+                { permissionKey: "UPLOAD_CONTENT" },
+                { permissionKey: "VIEW_CONTENT" },
+              ],
+            },
+          },
+        ],
+      },
+      ["MANAGE_MEMBERS", "UPLOAD_CONTENT", "VIEW_CONTENT"],
+      "faculty@college.edu"
+    );
+
+    expect(crossDeptAuthority.departmentGrants).toHaveLength(2);
+    expect(
+      hasScopedPermission(crossDeptAuthority, "MANAGE_MEMBERS", {
+        organizationId: "org-1",
+        departmentId: "dept-csm",
+        sectionId: "sec-csm-a",
+      })
+    ).toBe(true);
+    expect(
+      hasScopedPermission(crossDeptAuthority, "MANAGE_MEMBERS", {
         organizationId: "org-1",
         departmentId: "dept-cse",
         sectionId: "sec-cse-a",

@@ -243,6 +243,7 @@ export type RoleWhereInput = {
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   permissions?: Prisma.RolePermissionListRelationFilter
   memberships?: Prisma.MembershipListRelationFilter
+  memberDepartments?: Prisma.MemberDepartmentListRelationFilter
   inviteLinks?: Prisma.InviteLinkListRelationFilter
   emailInvites?: Prisma.EmailInviteListRelationFilter
 }
@@ -259,6 +260,7 @@ export type RoleOrderByWithRelationInput = {
   organization?: Prisma.OrganizationOrderByWithRelationInput
   permissions?: Prisma.RolePermissionOrderByRelationAggregateInput
   memberships?: Prisma.MembershipOrderByRelationAggregateInput
+  memberDepartments?: Prisma.MemberDepartmentOrderByRelationAggregateInput
   inviteLinks?: Prisma.InviteLinkOrderByRelationAggregateInput
   emailInvites?: Prisma.EmailInviteOrderByRelationAggregateInput
 }
@@ -279,6 +281,7 @@ export type RoleWhereUniqueInput = Prisma.AtLeast<{
   organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   permissions?: Prisma.RolePermissionListRelationFilter
   memberships?: Prisma.MembershipListRelationFilter
+  memberDepartments?: Prisma.MemberDepartmentListRelationFilter
   inviteLinks?: Prisma.InviteLinkListRelationFilter
   emailInvites?: Prisma.EmailInviteListRelationFilter
 }, "id" | "organizationId_name">
@@ -324,6 +327,7 @@ export type RoleCreateInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutRolesInput
   permissions?: Prisma.RolePermissionCreateNestedManyWithoutRoleInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteCreateNestedManyWithoutRoleInput
 }
@@ -339,6 +343,7 @@ export type RoleUncheckedCreateInput = {
   createdAt?: Date | string
   permissions?: Prisma.RolePermissionUncheckedCreateNestedManyWithoutRoleInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutRoleInput
 }
@@ -354,6 +359,7 @@ export type RoleUpdateInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutRolesNestedInput
   permissions?: Prisma.RolePermissionUpdateManyWithoutRoleNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUpdateManyWithoutRoleNestedInput
 }
@@ -369,6 +375,7 @@ export type RoleUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   permissions?: Prisma.RolePermissionUncheckedUpdateManyWithoutRoleNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutRoleNestedInput
 }
@@ -466,6 +473,11 @@ export type RoleScalarRelationFilter = {
   isNot?: Prisma.RoleWhereInput
 }
 
+export type RoleNullableScalarRelationFilter = {
+  is?: Prisma.RoleWhereInput | null
+  isNot?: Prisma.RoleWhereInput | null
+}
+
 export type RoleCreateNestedManyWithoutOrganizationInput = {
   create?: Prisma.XOR<Prisma.RoleCreateWithoutOrganizationInput, Prisma.RoleUncheckedCreateWithoutOrganizationInput> | Prisma.RoleCreateWithoutOrganizationInput[] | Prisma.RoleUncheckedCreateWithoutOrganizationInput[]
   connectOrCreate?: Prisma.RoleCreateOrConnectWithoutOrganizationInput | Prisma.RoleCreateOrConnectWithoutOrganizationInput[]
@@ -540,6 +552,22 @@ export type RoleUpdateOneRequiredWithoutMembershipsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RoleUpdateToOneWithWhereWithoutMembershipsInput, Prisma.RoleUpdateWithoutMembershipsInput>, Prisma.RoleUncheckedUpdateWithoutMembershipsInput>
 }
 
+export type RoleCreateNestedOneWithoutMemberDepartmentsInput = {
+  create?: Prisma.XOR<Prisma.RoleCreateWithoutMemberDepartmentsInput, Prisma.RoleUncheckedCreateWithoutMemberDepartmentsInput>
+  connectOrCreate?: Prisma.RoleCreateOrConnectWithoutMemberDepartmentsInput
+  connect?: Prisma.RoleWhereUniqueInput
+}
+
+export type RoleUpdateOneWithoutMemberDepartmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.RoleCreateWithoutMemberDepartmentsInput, Prisma.RoleUncheckedCreateWithoutMemberDepartmentsInput>
+  connectOrCreate?: Prisma.RoleCreateOrConnectWithoutMemberDepartmentsInput
+  upsert?: Prisma.RoleUpsertWithoutMemberDepartmentsInput
+  disconnect?: Prisma.RoleWhereInput | boolean
+  delete?: Prisma.RoleWhereInput | boolean
+  connect?: Prisma.RoleWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RoleUpdateToOneWithWhereWithoutMemberDepartmentsInput, Prisma.RoleUpdateWithoutMemberDepartmentsInput>, Prisma.RoleUncheckedUpdateWithoutMemberDepartmentsInput>
+}
+
 export type RoleCreateNestedOneWithoutInviteLinksInput = {
   create?: Prisma.XOR<Prisma.RoleCreateWithoutInviteLinksInput, Prisma.RoleUncheckedCreateWithoutInviteLinksInput>
   connectOrCreate?: Prisma.RoleCreateOrConnectWithoutInviteLinksInput
@@ -578,6 +606,7 @@ export type RoleCreateWithoutOrganizationInput = {
   createdAt?: Date | string
   permissions?: Prisma.RolePermissionCreateNestedManyWithoutRoleInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteCreateNestedManyWithoutRoleInput
 }
@@ -592,6 +621,7 @@ export type RoleUncheckedCreateWithoutOrganizationInput = {
   createdAt?: Date | string
   permissions?: Prisma.RolePermissionUncheckedCreateNestedManyWithoutRoleInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutRoleInput
 }
@@ -646,6 +676,7 @@ export type RoleCreateWithoutPermissionsInput = {
   createdAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutRolesInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteCreateNestedManyWithoutRoleInput
 }
@@ -660,6 +691,7 @@ export type RoleUncheckedCreateWithoutPermissionsInput = {
   sortOrder?: number
   createdAt?: Date | string
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutRoleInput
 }
@@ -690,6 +722,7 @@ export type RoleUpdateWithoutPermissionsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutRolesNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUpdateManyWithoutRoleNestedInput
 }
@@ -704,6 +737,7 @@ export type RoleUncheckedUpdateWithoutPermissionsInput = {
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutRoleNestedInput
 }
@@ -718,6 +752,7 @@ export type RoleCreateWithoutMembershipsInput = {
   createdAt?: Date | string
   organization: Prisma.OrganizationCreateNestedOneWithoutRolesInput
   permissions?: Prisma.RolePermissionCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteCreateNestedManyWithoutRoleInput
 }
@@ -732,6 +767,7 @@ export type RoleUncheckedCreateWithoutMembershipsInput = {
   sortOrder?: number
   createdAt?: Date | string
   permissions?: Prisma.RolePermissionUncheckedCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutRoleInput
 }
@@ -762,6 +798,7 @@ export type RoleUpdateWithoutMembershipsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutRolesNestedInput
   permissions?: Prisma.RolePermissionUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUpdateManyWithoutRoleNestedInput
 }
@@ -776,6 +813,83 @@ export type RoleUncheckedUpdateWithoutMembershipsInput = {
   sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   permissions?: Prisma.RolePermissionUncheckedUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedUpdateManyWithoutRoleNestedInput
+  inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutRoleNestedInput
+  emailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutRoleNestedInput
+}
+
+export type RoleCreateWithoutMemberDepartmentsInput = {
+  id?: string
+  name: string
+  description?: string | null
+  scopeType?: $Enums.ScopeType
+  isDefault?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRolesInput
+  permissions?: Prisma.RolePermissionCreateNestedManyWithoutRoleInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutRoleInput
+  inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutRoleInput
+  emailInvites?: Prisma.EmailInviteCreateNestedManyWithoutRoleInput
+}
+
+export type RoleUncheckedCreateWithoutMemberDepartmentsInput = {
+  id?: string
+  organizationId: string
+  name: string
+  description?: string | null
+  scopeType?: $Enums.ScopeType
+  isDefault?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  permissions?: Prisma.RolePermissionUncheckedCreateNestedManyWithoutRoleInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutRoleInput
+  inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutRoleInput
+  emailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutRoleInput
+}
+
+export type RoleCreateOrConnectWithoutMemberDepartmentsInput = {
+  where: Prisma.RoleWhereUniqueInput
+  create: Prisma.XOR<Prisma.RoleCreateWithoutMemberDepartmentsInput, Prisma.RoleUncheckedCreateWithoutMemberDepartmentsInput>
+}
+
+export type RoleUpsertWithoutMemberDepartmentsInput = {
+  update: Prisma.XOR<Prisma.RoleUpdateWithoutMemberDepartmentsInput, Prisma.RoleUncheckedUpdateWithoutMemberDepartmentsInput>
+  create: Prisma.XOR<Prisma.RoleCreateWithoutMemberDepartmentsInput, Prisma.RoleUncheckedCreateWithoutMemberDepartmentsInput>
+  where?: Prisma.RoleWhereInput
+}
+
+export type RoleUpdateToOneWithWhereWithoutMemberDepartmentsInput = {
+  where?: Prisma.RoleWhereInput
+  data: Prisma.XOR<Prisma.RoleUpdateWithoutMemberDepartmentsInput, Prisma.RoleUncheckedUpdateWithoutMemberDepartmentsInput>
+}
+
+export type RoleUpdateWithoutMemberDepartmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  scopeType?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRolesNestedInput
+  permissions?: Prisma.RolePermissionUpdateManyWithoutRoleNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutRoleNestedInput
+  inviteLinks?: Prisma.InviteLinkUpdateManyWithoutRoleNestedInput
+  emailInvites?: Prisma.EmailInviteUpdateManyWithoutRoleNestedInput
+}
+
+export type RoleUncheckedUpdateWithoutMemberDepartmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  scopeType?: Prisma.EnumScopeTypeFieldUpdateOperationsInput | $Enums.ScopeType
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  permissions?: Prisma.RolePermissionUncheckedUpdateManyWithoutRoleNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutRoleNestedInput
 }
@@ -791,6 +905,7 @@ export type RoleCreateWithoutInviteLinksInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutRolesInput
   permissions?: Prisma.RolePermissionCreateNestedManyWithoutRoleInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteCreateNestedManyWithoutRoleInput
 }
 
@@ -805,6 +920,7 @@ export type RoleUncheckedCreateWithoutInviteLinksInput = {
   createdAt?: Date | string
   permissions?: Prisma.RolePermissionUncheckedCreateNestedManyWithoutRoleInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedCreateNestedManyWithoutRoleInput
   emailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutRoleInput
 }
 
@@ -835,6 +951,7 @@ export type RoleUpdateWithoutInviteLinksInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutRolesNestedInput
   permissions?: Prisma.RolePermissionUpdateManyWithoutRoleNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUpdateManyWithoutRoleNestedInput
 }
 
@@ -849,6 +966,7 @@ export type RoleUncheckedUpdateWithoutInviteLinksInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   permissions?: Prisma.RolePermissionUncheckedUpdateManyWithoutRoleNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutRoleNestedInput
 }
 
@@ -863,6 +981,7 @@ export type RoleCreateWithoutEmailInvitesInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutRolesInput
   permissions?: Prisma.RolePermissionCreateNestedManyWithoutRoleInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutRoleInput
 }
 
@@ -877,6 +996,7 @@ export type RoleUncheckedCreateWithoutEmailInvitesInput = {
   createdAt?: Date | string
   permissions?: Prisma.RolePermissionUncheckedCreateNestedManyWithoutRoleInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutRoleInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedCreateNestedManyWithoutRoleInput
   inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutRoleInput
 }
 
@@ -907,6 +1027,7 @@ export type RoleUpdateWithoutEmailInvitesInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutRolesNestedInput
   permissions?: Prisma.RolePermissionUpdateManyWithoutRoleNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUpdateManyWithoutRoleNestedInput
 }
 
@@ -921,6 +1042,7 @@ export type RoleUncheckedUpdateWithoutEmailInvitesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   permissions?: Prisma.RolePermissionUncheckedUpdateManyWithoutRoleNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutRoleNestedInput
 }
 
@@ -944,6 +1066,7 @@ export type RoleUpdateWithoutOrganizationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   permissions?: Prisma.RolePermissionUpdateManyWithoutRoleNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUpdateManyWithoutRoleNestedInput
 }
@@ -958,6 +1081,7 @@ export type RoleUncheckedUpdateWithoutOrganizationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   permissions?: Prisma.RolePermissionUncheckedUpdateManyWithoutRoleNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutRoleNestedInput
+  memberDepartments?: Prisma.MemberDepartmentUncheckedUpdateManyWithoutRoleNestedInput
   inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutRoleNestedInput
   emailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutRoleNestedInput
 }
@@ -980,6 +1104,7 @@ export type RoleUncheckedUpdateManyWithoutOrganizationInput = {
 export type RoleCountOutputType = {
   permissions: number
   memberships: number
+  memberDepartments: number
   inviteLinks: number
   emailInvites: number
 }
@@ -987,6 +1112,7 @@ export type RoleCountOutputType = {
 export type RoleCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   permissions?: boolean | RoleCountOutputTypeCountPermissionsArgs
   memberships?: boolean | RoleCountOutputTypeCountMembershipsArgs
+  memberDepartments?: boolean | RoleCountOutputTypeCountMemberDepartmentsArgs
   inviteLinks?: boolean | RoleCountOutputTypeCountInviteLinksArgs
   emailInvites?: boolean | RoleCountOutputTypeCountEmailInvitesArgs
 }
@@ -1018,6 +1144,13 @@ export type RoleCountOutputTypeCountMembershipsArgs<ExtArgs extends runtime.Type
 /**
  * RoleCountOutputType without action
  */
+export type RoleCountOutputTypeCountMemberDepartmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MemberDepartmentWhereInput
+}
+
+/**
+ * RoleCountOutputType without action
+ */
 export type RoleCountOutputTypeCountInviteLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.InviteLinkWhereInput
 }
@@ -1042,6 +1175,7 @@ export type RoleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   permissions?: boolean | Prisma.Role$permissionsArgs<ExtArgs>
   memberships?: boolean | Prisma.Role$membershipsArgs<ExtArgs>
+  memberDepartments?: boolean | Prisma.Role$memberDepartmentsArgs<ExtArgs>
   inviteLinks?: boolean | Prisma.Role$inviteLinksArgs<ExtArgs>
   emailInvites?: boolean | Prisma.Role$emailInvitesArgs<ExtArgs>
   _count?: boolean | Prisma.RoleCountOutputTypeDefaultArgs<ExtArgs>
@@ -1087,6 +1221,7 @@ export type RoleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   permissions?: boolean | Prisma.Role$permissionsArgs<ExtArgs>
   memberships?: boolean | Prisma.Role$membershipsArgs<ExtArgs>
+  memberDepartments?: boolean | Prisma.Role$memberDepartmentsArgs<ExtArgs>
   inviteLinks?: boolean | Prisma.Role$inviteLinksArgs<ExtArgs>
   emailInvites?: boolean | Prisma.Role$emailInvitesArgs<ExtArgs>
   _count?: boolean | Prisma.RoleCountOutputTypeDefaultArgs<ExtArgs>
@@ -1104,6 +1239,7 @@ export type $RolePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     organization: Prisma.$OrganizationPayload<ExtArgs>
     permissions: Prisma.$RolePermissionPayload<ExtArgs>[]
     memberships: Prisma.$MembershipPayload<ExtArgs>[]
+    memberDepartments: Prisma.$MemberDepartmentPayload<ExtArgs>[]
     inviteLinks: Prisma.$InviteLinkPayload<ExtArgs>[]
     emailInvites: Prisma.$EmailInvitePayload<ExtArgs>[]
   }
@@ -1513,6 +1649,7 @@ export interface Prisma__RoleClient<T, Null = never, ExtArgs extends runtime.Typ
   organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   permissions<T extends Prisma.Role$permissionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Role$permissionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RolePermissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   memberships<T extends Prisma.Role$membershipsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Role$membershipsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MembershipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  memberDepartments<T extends Prisma.Role$memberDepartmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Role$memberDepartmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MemberDepartmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inviteLinks<T extends Prisma.Role$inviteLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Role$inviteLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InviteLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   emailInvites<T extends Prisma.Role$emailInvitesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Role$emailInvitesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmailInvitePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -1998,6 +2135,30 @@ export type Role$membershipsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.MembershipScalarFieldEnum | Prisma.MembershipScalarFieldEnum[]
+}
+
+/**
+ * Role.memberDepartments
+ */
+export type Role$memberDepartmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MemberDepartment
+   */
+  select?: Prisma.MemberDepartmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MemberDepartment
+   */
+  omit?: Prisma.MemberDepartmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MemberDepartmentInclude<ExtArgs> | null
+  where?: Prisma.MemberDepartmentWhereInput
+  orderBy?: Prisma.MemberDepartmentOrderByWithRelationInput | Prisma.MemberDepartmentOrderByWithRelationInput[]
+  cursor?: Prisma.MemberDepartmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MemberDepartmentScalarFieldEnum | Prisma.MemberDepartmentScalarFieldEnum[]
 }
 
 /**

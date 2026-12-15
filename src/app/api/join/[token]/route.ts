@@ -9,6 +9,7 @@ import {
   isPlatformOwnerEmail,
   isSectionRestrictedStudentRole,
   OWNER_EMAIL,
+  pickPrimaryDepartmentRole,
 } from "@/lib/rbac";
 import { hashPassword, verifyPassword } from "@/lib/tokens";
 import {
@@ -540,6 +541,53 @@ export async function POST(
       if (isOwnerEmail) {
         await syncPlatformOwnerInTransaction(tx, targetUserId);
       } else {
+        const siblingDeptInvites =
+          !isStudentRole &&
+          found.invite.scopeType === "DEPARTMENT" &&
+          found.invite.scopeId &&
+          found.kind === "email"
+            ? await tx.emailInvite.findMany({
+                where: {
+                  organizationId: org.id,
+                  email: { equals: effectiveEmail, mode: "insensitive" },
+                  scopeType: "DEPARTMENT",
+                  status: { in: ["PENDING", "FAILED"] },
+                  expiresAt: { gt: new Date() },
+                },
+                select: {
+                  id: true,
+                  scopeId: true,
+                  roleId: true,
+                  role: { select: { id: true, name: true, sortOrder: true } },
+                },
+              })
+            : [];
+
+        const deptRoleMap = new Map<
+          string,
+          { id: string; name: string; sortOrder: number }
+        >();
+        for (const inv of siblingDeptInvites) {
+          if (inv.scopeId) {
+            deptRoleMap.set(inv.scopeId, inv.role);
+          }
+        }
+        if (
+          !isStudentRole &&
+          found.invite.scopeType === "DEPARTMENT" &&
+          found.invite.scopeId
+        ) {
+          deptRoleMap.set(found.invite.scopeId, found.invite.role);
+        }
+
+        const primaryRole =
+          deptRoleMap.size > 0
+            ? pickPrimaryDepartmentRole(
+                Array.from(deptRoleMap.values()),
+                found.invite.role
+              )
+            : found.invite.role;
+
         const membership = await tx.membership.upsert({
           where: {
             userId_organizationId: {
@@ -548,7 +596,7 @@ export async function POST(
             },
           },
           update: {
-            roleId: found.invite.roleId,
+            roleId: primaryRole.id,
             scopeType: isStudentRole ? "SECTION" : found.invite.scopeType,
             scopeId: isStudentRole ? sectionId : (found.invite.scopeId ?? org.id),
             sectionId,
@@ -559,7 +607,7 @@ export async function POST(
           create: {
             userId: targetUserId,
             organizationId: org.id,
-            roleId: found.invite.roleId,
+            roleId: primaryRole.id,
             scopeType: isStudentRole ? "SECTION" : found.invite.scopeType,
             scopeId: isStudentRole ? sectionId : (found.invite.scopeId ?? org.id),
             sectionId,
@@ -598,34 +646,20 @@ export async function POST(
           found.invite.scopeType === "DEPARTMENT" &&
           found.invite.scopeId
         ) {
-          const siblingDeptInvites =
-            found.kind === "email"
-              ? await tx.emailInvite.findMany({
-                  where: {
-                    organizationId: org.id,
-                    email: { equals: effectiveEmail, mode: "insensitive" },
-                    scopeType: "DEPARTMENT",
-                    status: { in: ["PENDING", "FAILED"] },
-                    expiresAt: { gt: new Date() },
-                  },
-                  select: { id: true, scopeId: true },
-                })
-              : [];
-          const deptIds = Array.from(
-            new Set(
-              [
-                found.invite.scopeId,
-                ...siblingDeptInvites.map((inv) => inv.scopeId),
-              ].filter((v): v is string => Boolean(v))
-            )
-          );
-          if (deptIds.length > 0) {
-            await tx.memberDepartment.createMany({
-              data: deptIds.map((departmentId) => ({
+          for (const [departmentId, deptRole] of deptRoleMap.entries()) {
+            await tx.memberDepartment.upsert({
+              where: {
+                membershipId_departmentId: {
+                  membershipId: membership.id,
+                  departmentId,
+                },
+              },
+              update: { roleId: deptRole.id },
+              create: {
                 membershipId: membership.id,
                 departmentId,
-              })),
-              skipDuplicates: true,
+                roleId: deptRole.id,
+              },
             });
           }
           if (siblingDeptInvites.length > 0) {

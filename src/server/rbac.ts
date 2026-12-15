@@ -3,9 +3,13 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import {
   hasScopedPermission,
+  isDepartmentWideRole,
   isPlatformOwnerEmail,
+  isSectionRestrictedStudentRole,
+  mergeDepartmentPermissions,
   PERMISSION_KEYS,
   resolveEffectiveMemberScope,
+  type DepartmentRoleGrant,
   type MembershipAuthority,
   type PermissionKey,
   type ScopeHierarchy,
@@ -72,7 +76,18 @@ export async function requireOrgMember(
         },
       },
       memberSections: { select: { sectionId: true } },
-      memberDepartments: { select: { departmentId: true } },
+      memberDepartments: {
+        select: {
+          departmentId: true,
+          role: {
+            select: {
+              id: true,
+              name: true,
+              permissions: { select: { permissionKey: true } },
+            },
+          },
+        },
+      },
     },
   });
 
@@ -84,21 +99,44 @@ export async function requireOrgMember(
   const rolePermissions = ownerLocked
     ? [...PERMISSION_KEYS]
     : membership.role.permissions.map((p) => p.permissionKey);
-  const extraDepartmentIds = ownerLocked
-    ? []
-    : membership.memberDepartments.map((md) => md.departmentId);
+  const effectiveRoleName = ownerLocked ? "Owner" : membership.role.name;
+  const studentRestricted = isSectionRestrictedStudentRole(effectiveRoleName);
+  const extraDepartmentIds =
+    ownerLocked || studentRestricted
+      ? []
+      : membership.memberDepartments.map((md) => md.departmentId);
+  const departmentGrants: DepartmentRoleGrant[] =
+    ownerLocked || studentRestricted
+      ? []
+      : membership.memberDepartments.map((md) => {
+          const deptRole = md.role ?? membership.role;
+          return {
+            departmentId: md.departmentId,
+            roleId: deptRole.id,
+            roleName: deptRole.name,
+            permissions: deptRole.permissions.map((p) => p.permissionKey),
+          };
+        });
+  const hasDepartmentWideGrant = departmentGrants.some((g) =>
+    isDepartmentWideRole(g.roleName)
+  );
+  const unionPermissions =
+    ownerLocked || studentRestricted
+      ? rolePermissions
+      : mergeDepartmentPermissions(rolePermissions, departmentGrants);
   const sectionDepartmentId = ownerLocked
     ? null
     : (membership.section?.year.batch.departmentId ?? null);
   const effective = resolveEffectiveMemberScope({
     email: membership.user.email,
-    roleName: ownerLocked ? "Owner" : membership.role.name,
-    permissions: rolePermissions,
+    roleName: effectiveRoleName,
+    permissions: unionPermissions,
     scopeType: membership.scopeType,
     scopeId: membership.scopeId,
     sectionId: membership.sectionId,
     sectionDepartmentId,
     extraDepartmentIds,
+    hasDepartmentWideGrant,
     organizationId,
   });
 
@@ -110,7 +148,7 @@ export async function requireOrgMember(
     membershipId: membership.id,
     organizationId,
     roleId: membership.role.id,
-    roleName: ownerLocked ? "Owner" : membership.role.name,
+    roleName: effectiveRoleName,
     sectionId: ownerLocked ? null : membership.sectionId,
     sectionDepartmentId,
     authority: {
@@ -121,7 +159,9 @@ export async function requireOrgMember(
       extraSectionIds: ownerLocked
         ? []
         : membership.memberSections.map((ms) => ms.sectionId),
-      permissions: rolePermissions,
+      permissions: unionPermissions,
+      departmentGrants:
+        effective.scopeType === "DEPARTMENT" ? departmentGrants : [],
     },
   };
 }

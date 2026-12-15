@@ -6,6 +6,7 @@ import {
   hasScopedPermission,
   isFacultyOrStaffRole,
   isPlatformOwnerEmail,
+  pickPrimaryDepartmentRole,
   type ScopeHierarchy,
 } from "@/lib/rbac";
 import { generateRandomToken } from "@/lib/tokens";
@@ -37,6 +38,11 @@ const addDepartmentFacultySchema = z.object({
     .optional()
     .default("Faculty"),
   extraDepartmentIds: z.array(z.string().min(1)).optional().default([]),
+});
+
+const updateDepartmentFacultyRoleSchema = z.object({
+  membershipId: z.string().min(1),
+  roleName: z.enum(["Faculty", "HOD", "Class Teacher", "Coordinator"]),
 });
 
 const removeDepartmentFacultySchema = z
@@ -214,8 +220,23 @@ export async function GET(
           createdAt: true,
           role: {
             select: {
+              id: true,
               name: true,
               permissions: { select: { permissionKey: true } },
+            },
+          },
+          memberDepartments: {
+            where: { departmentId },
+            select: {
+              departmentId: true,
+              roleId: true,
+              role: {
+                select: {
+                  id: true,
+                  name: true,
+                  permissions: { select: { permissionKey: true } },
+                },
+              },
             },
           },
           user: {
@@ -231,12 +252,22 @@ export async function GET(
       }),
     ]);
 
-    const faculty = memberships.filter((m) =>
-      isFacultyOrStaffRole(
-        m.role.name,
-        m.role.permissions.map((p) => p.permissionKey)
-      )
-    );
+    const faculty = memberships.filter((m) => {
+      const deptEntry = m.memberDepartments.find(
+        (md) => md.departmentId === departmentId
+      );
+      const effectiveRole = deptEntry?.role ?? m.role;
+      return (
+        isFacultyOrStaffRole(
+          m.role.name,
+          m.role.permissions.map((p) => p.permissionKey)
+        ) ||
+        isFacultyOrStaffRole(
+          effectiveRole.name,
+          effectiveRole.permissions.map((p) => p.permissionKey)
+        )
+      );
+    });
 
     return NextResponse.json({
       canManageRoles,
@@ -254,18 +285,25 @@ export async function GET(
         createdAt: inv.createdAt.toISOString(),
         roleName: inv.role.name,
       })),
-      faculty: faculty.map((m) => ({
-        membershipId: m.id,
-        userId: m.user.id,
-        name: m.user.name,
-        email: m.user.email,
-        username: m.user.username,
-        photoUrl: m.user.photoUrl,
-        employeeId: m.employeeId,
-        roleName: m.role.name,
-        scopeType: m.scopeType,
-        createdAt: m.createdAt.toISOString(),
-      })),
+      faculty: faculty.map((m) => {
+        const deptEntry = m.memberDepartments.find(
+          (md) => md.departmentId === departmentId
+        );
+        const deptRole = deptEntry?.role ?? m.role;
+        return {
+          membershipId: m.id,
+          userId: m.user.id,
+          name: m.user.name,
+          email: m.user.email,
+          username: m.user.username,
+          photoUrl: m.user.photoUrl,
+          employeeId: m.employeeId,
+          roleId: deptRole.id,
+          roleName: deptRole.name,
+          scopeType: m.scopeType,
+          createdAt: m.createdAt.toISOString(),
+        };
+      }),
     });
   } catch (err) {
     return handleApiError(err);
@@ -324,7 +362,7 @@ export async function POST(
     const prisma = getPrisma();
     const targetRole = await prisma.role.findFirst({
       where: { organizationId: orgId, name: body.roleName },
-      select: { id: true, name: true },
+      select: { id: true, name: true, sortOrder: true },
     });
     if (!targetRole) {
       throw new AppError(
@@ -378,8 +416,14 @@ export async function POST(
             scopeType: true,
             scopeId: true,
             roleId: true,
-            role: { select: { name: true } },
-            memberDepartments: { select: { departmentId: true } },
+            role: { select: { id: true, name: true, sortOrder: true } },
+            memberDepartments: {
+              select: {
+                departmentId: true,
+                roleId: true,
+                role: { select: { id: true, name: true, sortOrder: true } },
+              },
+            },
           },
         });
 
@@ -392,28 +436,38 @@ export async function POST(
           continue;
         }
 
-        const existingAssignedDeptIds = new Set<string>(
+        const existingDeptRoleMap = new Map<
+          string,
+          { id: string; name: string; sortOrder: number }
+        >();
+        if (
           existingMembership?.status === "ACTIVE" &&
-            existingMembership.scopeType === "DEPARTMENT"
-            ? [
-                ...(existingMembership.scopeId
-                  ? [existingMembership.scopeId]
-                  : []),
-                ...existingMembership.memberDepartments.map(
-                  (md) => md.departmentId
-                ),
-              ]
-            : []
-        );
-        const missingDeptIds = targetDepartmentIds.filter(
-          (id) => !existingAssignedDeptIds.has(id)
-        );
+          existingMembership.scopeType === "DEPARTMENT"
+        ) {
+          if (existingMembership.scopeId) {
+            existingDeptRoleMap.set(
+              existingMembership.scopeId,
+              existingMembership.role
+            );
+          }
+          for (const md of existingMembership.memberDepartments) {
+            existingDeptRoleMap.set(
+              md.departmentId,
+              md.role ?? existingMembership.role
+            );
+          }
+        }
+
+        const needsAssignmentOrRoleUpdate = targetDepartmentIds.some((deptId) => {
+          const current = existingDeptRoleMap.get(deptId);
+          return !current || current.id !== targetRole.id;
+        });
 
         if (
           existingMembership &&
           existingMembership.status === "ACTIVE" &&
           existingMembership.scopeType === "DEPARTMENT" &&
-          missingDeptIds.length === 0
+          !needsAssignmentOrRoleUpdate
         ) {
           alreadyInDepartment.push(email);
           continue;
@@ -428,19 +482,14 @@ export async function POST(
         const primaryDeptId = keepExistingDeptPrimary
           ? existingMembership!.scopeId!
           : departmentId;
-        const resolvedRoleId =
-          existingMembership &&
-          existingMembership.status === "ACTIVE" &&
-          existingMembership.role.name === "HOD" &&
-          body.roleName !== "HOD"
-            ? existingMembership.roleId
-            : targetRole.id;
-        const syncDeptIds = Array.from(
-          new Set([
-            ...existingAssignedDeptIds,
-            primaryDeptId,
-            ...targetDepartmentIds,
-          ])
+
+        const mergedDeptRoles = new Map(existingDeptRoleMap);
+        for (const deptId of targetDepartmentIds) {
+          mergedDeptRoles.set(deptId, targetRole);
+        }
+        const resolvedPrimaryRole = pickPrimaryDepartmentRole(
+          Array.from(mergedDeptRoles.values()),
+          targetRole
         );
 
         await prisma.$transaction(async (tx) => {
@@ -452,7 +501,7 @@ export async function POST(
               },
             },
             update: {
-              roleId: resolvedRoleId,
+              roleId: resolvedPrimaryRole.id,
               scopeType: "DEPARTMENT",
               scopeId: primaryDeptId,
               sectionId: null,
@@ -461,7 +510,7 @@ export async function POST(
             create: {
               userId: existingUser.id,
               organizationId: orgId,
-              roleId: targetRole.id,
+              roleId: resolvedPrimaryRole.id,
               scopeType: "DEPARTMENT",
               scopeId: primaryDeptId,
               sectionId: null,
@@ -469,13 +518,22 @@ export async function POST(
             },
           });
 
-          await tx.memberDepartment.createMany({
-            data: syncDeptIds.map((deptId) => ({
-              membershipId: membership.id,
-              departmentId: deptId,
-            })),
-            skipDuplicates: true,
-          });
+          for (const [deptId, deptRole] of mergedDeptRoles.entries()) {
+            await tx.memberDepartment.upsert({
+              where: {
+                membershipId_departmentId: {
+                  membershipId: membership.id,
+                  departmentId: deptId,
+                },
+              },
+              update: { roleId: deptRole.id },
+              create: {
+                membershipId: membership.id,
+                departmentId: deptId,
+                roleId: deptRole.id,
+              },
+            });
+          }
 
           if (!keepExistingDeptPrimary) {
             await tx.memberSection.deleteMany({
@@ -620,6 +678,163 @@ export async function POST(
   }
 }
 
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ orgId: string; departmentId: string }> }
+) {
+  try {
+    const { orgId, departmentId } = await context.params;
+    const authUser = await requireAuthenticatedUser();
+    const { member, canManageRoles, departmentMeta } =
+      await authorizeDepartmentAccess(authUser.id, orgId, departmentId);
+
+    if (!canManageRoles) {
+      throw new AppError(
+        403,
+        "Only HOD or Admin can change faculty roles within a department."
+      );
+    }
+
+    const body = updateDepartmentFacultyRoleSchema.parse(await request.json());
+    const prisma = getPrisma();
+
+    const [targetRole, targetMembership] = await Promise.all([
+      prisma.role.findFirst({
+        where: { organizationId: orgId, name: body.roleName },
+        select: { id: true, name: true, sortOrder: true },
+      }),
+      prisma.membership.findFirst({
+        where: {
+          id: body.membershipId,
+          organizationId: orgId,
+          status: "ACTIVE",
+        },
+        select: {
+          id: true,
+          userId: true,
+          scopeType: true,
+          scopeId: true,
+          roleId: true,
+          user: { select: { email: true } },
+          role: { select: { id: true, name: true, sortOrder: true } },
+          memberDepartments: {
+            select: {
+              departmentId: true,
+              roleId: true,
+              role: { select: { id: true, name: true, sortOrder: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+    if (!targetRole) {
+      throw new AppError(404, `${body.roleName} role not found in organization.`);
+    }
+    if (!targetMembership) {
+      throw new AppError(404, "Faculty membership not found.");
+    }
+    if (
+      targetMembership.userId === departmentMeta.organizationOwnerId ||
+      isPlatformOwnerEmail(targetMembership.user.email) ||
+      PROTECTED_ORG_ROLES.has(targetMembership.role.name)
+    ) {
+      throw new AppError(
+        400,
+        "Organization Owner, Admin, Director, and Dean roles cannot be modified here."
+      );
+    }
+
+    const deptRoleList: Array<{ id: string; name: string; sortOrder: number }> = [];
+    for (const md of targetMembership.memberDepartments) {
+      if (md.departmentId === departmentId) {
+        deptRoleList.push(targetRole);
+      } else {
+        deptRoleList.push(md.role ?? targetMembership.role);
+      }
+    }
+    if (
+      !targetMembership.memberDepartments.some(
+        (md) => md.departmentId === departmentId
+      )
+    ) {
+      deptRoleList.push(targetRole);
+    }
+
+    const primaryRole = pickPrimaryDepartmentRole(deptRoleList, targetRole);
+
+    await prisma.$transaction(async (tx) => {
+      for (const md of targetMembership.memberDepartments) {
+        if (md.departmentId !== departmentId && !md.roleId) {
+          await tx.memberDepartment.update({
+            where: {
+              membershipId_departmentId: {
+                membershipId: targetMembership.id,
+                departmentId: md.departmentId,
+              },
+            },
+            data: { roleId: targetMembership.roleId },
+          });
+        }
+      }
+
+      await tx.memberDepartment.upsert({
+        where: {
+          membershipId_departmentId: {
+            membershipId: targetMembership.id,
+            departmentId,
+          },
+        },
+        update: { roleId: targetRole.id },
+        create: {
+          membershipId: targetMembership.id,
+          departmentId,
+          roleId: targetRole.id,
+        },
+      });
+
+      await tx.membership.update({
+        where: { id: targetMembership.id },
+        data: {
+          roleId: primaryRole.id,
+          ...(targetMembership.scopeType !== "DEPARTMENT"
+            ? {
+                scopeType: "DEPARTMENT",
+                scopeId: departmentId,
+                sectionId: null,
+              }
+            : !targetMembership.scopeId
+              ? { scopeId: departmentId }
+              : {}),
+        },
+      });
+    });
+
+    await writeAuditLog({
+      organizationId: orgId,
+      actorUserId: member.userId,
+      action: "DEPARTMENT_FACULTY_ROLE_UPDATED",
+      targetType: "Membership",
+      targetId: targetMembership.id,
+      metadata: {
+        departmentId,
+        roleId: targetRole.id,
+        roleName: targetRole.name,
+      },
+    });
+
+    return NextResponse.json({
+      ok: true,
+      membershipId: targetMembership.id,
+      departmentId,
+      roleId: targetRole.id,
+      roleName: targetRole.name,
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
 export async function DELETE(
   request: Request,
   context: { params: Promise<{ orgId: string; departmentId: string }> }
@@ -683,7 +898,8 @@ export async function DELETE(
           scopeType: true,
           scopeId: true,
           user: { select: { email: true } },
-          role: { select: { name: true } },
+          roleId: true,
+          role: { select: { id: true, name: true, sortOrder: true } },
           section: {
             select: {
               year: {
@@ -694,7 +910,10 @@ export async function DELETE(
             },
           },
           memberDepartments: {
-            select: { departmentId: true },
+            select: {
+              departmentId: true,
+              role: { select: { id: true, name: true, sortOrder: true } },
+            },
           },
           memberSections: {
             where: {
@@ -752,12 +971,24 @@ export async function DELETE(
         });
 
         if (remainingDepartmentIds.length > 0) {
-          if (target.scopeType === "DEPARTMENT" && target.scopeId === departmentId) {
-            await tx.membership.update({
-              where: { id: target.id },
-              data: { scopeId: remainingDepartmentIds[0] },
-            });
-          }
+          const remainingEntries = target.memberDepartments.filter(
+            (md) => md.departmentId !== departmentId
+          );
+          const nextPrimaryRole = pickPrimaryDepartmentRole(
+            remainingEntries.map((md) => md.role ?? target.role),
+            target.role
+          );
+          const nextPrimaryDeptId =
+            target.scopeType === "DEPARTMENT" && target.scopeId === departmentId
+              ? remainingDepartmentIds[0]
+              : target.scopeId;
+          await tx.membership.update({
+            where: { id: target.id },
+            data: {
+              roleId: nextPrimaryRole.id,
+              ...(nextPrimaryDeptId ? { scopeId: nextPrimaryDeptId } : {}),
+            },
+          });
         } else if (belongsDirectlyToDept) {
           await tx.membership.update({
             where: { id: target.id },

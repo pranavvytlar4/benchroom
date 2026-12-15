@@ -54,6 +54,9 @@ async function MembersView({
                     department: {
                       include: { regulation: true },
                     },
+                    role: {
+                      select: { id: true, name: true, sortOrder: true },
+                    },
                   },
                 },
                 section: {
@@ -169,6 +172,23 @@ async function MembersView({
                   assignedDeptIds[0] ??
                   (m.section?.year.batch.department.id ?? null),
                 departmentIds: assignedDeptIds,
+                departmentRoles: assignedDeptIds.map((deptId) => {
+                  const md = m.memberDepartments.find(
+                    (entry) => entry.department.id === deptId
+                  );
+                  const matched = deptMap.get(deptId);
+                  return {
+                    departmentId: deptId,
+                    departmentCode:
+                      matched?.code ?? md?.department.code ?? undefined,
+                    regulationName:
+                      matched?.regulationName ??
+                      md?.department.regulation.name ??
+                      undefined,
+                    roleId: md?.role?.id ?? m.role.id,
+                    roleName: md?.role?.name ?? m.role.name,
+                  };
+                }),
                 batchId: m.section?.year.batchId ?? null,
                 yearId: m.section?.yearId ?? null,
                 sectionId: m.sectionId,
