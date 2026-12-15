@@ -3,20 +3,31 @@
 import { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
-const FLOATING_PARTICLES = [
-  { left: "14%", top: "24%", size: 4, delay: 0, duration: 7.5 },
-  { left: "26%", top: "68%", size: 3, delay: 1.2, duration: 9.2 },
-  { left: "38%", top: "18%", size: 5, delay: 0.6, duration: 8.4 },
-  { left: "63%", top: "20%", size: 4, delay: 1.8, duration: 7.8 },
-  { left: "76%", top: "66%", size: 3, delay: 0.9, duration: 9.6 },
-  { left: "86%", top: "32%", size: 5, delay: 2.1, duration: 8.1 },
-  { left: "20%", top: "48%", size: 3, delay: 2.6, duration: 10.4 },
-  { left: "80%", top: "50%", size: 4, delay: 1.5, duration: 8.8 },
-];
+const HORIZONTAL_BEAMS = [
+  { top: "22%", delay: 0, duration: 7.5, color: "var(--accent)" },
+  { top: "48%", delay: 2.8, duration: 9.2, color: "var(--accent-2)" },
+  { top: "74%", delay: 1.4, duration: 8.4, color: "var(--accent)" },
+] as const;
+
+const VERTICAL_BEAMS = [
+  { left: "18%", delay: 0.6, duration: 8.2, color: "var(--accent-2)" },
+  { left: "52%", delay: 3.1, duration: 9.8, color: "var(--accent)" },
+  { left: "82%", delay: 1.9, duration: 7.6, color: "var(--accent-2)" },
+] as const;
+
+const SPARK_DIAMONDS = [
+  { left: "12%", top: "28%", size: 5, delay: 0.2, duration: 6.4 },
+  { left: "24%", top: "72%", size: 4, delay: 1.4, duration: 7.8 },
+  { left: "41%", top: "16%", size: 5, delay: 0.8, duration: 7.2 },
+  { left: "66%", top: "19%", size: 4, delay: 2.1, duration: 6.9 },
+  { left: "78%", top: "68%", size: 5, delay: 1.1, duration: 8.3 },
+  { left: "89%", top: "36%", size: 4, delay: 2.6, duration: 7.4 },
+] as const;
 
 /**
- * Pure visual backdrop animations for the Home page (zero text or cards):
- * orbital light rings, luminous orbiting nodes, floating particles, and pointer spotlight.
+ * Ambient studio animation for the Home page (zero circular orbits):
+ * flowing dual aurora ribbons, orthogonal grid light beams, diamond sparks,
+ * and an interactive pointer glow.
  */
 export function LandingAmbientMotion() {
   const prefersReduced = useReducedMotion();
@@ -35,7 +46,7 @@ export function LandingAmbientMotion() {
       rafId = window.requestAnimationFrame(() => {
         rafId = null;
         if (spotlightRef.current) {
-          spotlightRef.current.style.background = `radial-gradient(460px circle at ${targetX}px ${targetY}px, color-mix(in oklab, var(--accent) 14%, transparent), transparent 72%)`;
+          spotlightRef.current.style.background = `radial-gradient(480px circle at ${targetX}px ${targetY}px, color-mix(in oklab, var(--accent) 13%, transparent), transparent 72%)`;
         }
       });
     }
@@ -62,80 +73,114 @@ export function LandingAmbientMotion() {
         className="absolute inset-0 transition-opacity duration-500"
       />
 
-      {/* Centered rotating orbital rings & traveling light nodes */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        {/* Outer orbit */}
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
-          className="relative h-[34rem] w-[34rem] rounded-full border border-accent/12 sm:h-[44rem] sm:w-[44rem]"
+      {/* Undulating Dual Silk Aurora Waveforms */}
+      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 opacity-65">
+        <motion.svg
+          viewBox="0 0 1440 360"
+          preserveAspectRatio="none"
+          className="h-56 w-[130%] -ml-[15%] sm:h-72"
+          animate={{ x: ["-3%", "3%", "-3%"], y: [-8, 10, -8] }}
+          transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
         >
-          <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-accent/80 shadow-[0_0_18px_4px_var(--glow)]" />
-          <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-accent-2/75 shadow-[0_0_14px_3px_color-mix(in_oklab,var(--accent-2)_45%,transparent)]" />
-        </motion.div>
+          <defs>
+            <linearGradient id="silk-wave-a" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0" />
+              <stop offset="30%" stopColor="var(--accent)" stopOpacity="0.34" />
+              <stop offset="65%" stopColor="var(--accent-2)" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="var(--accent-2)" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="silk-wave-b" x1="100%" y1="0%" x2="0%" y2="0%">
+              <stop offset="0%" stopColor="var(--accent-2)" stopOpacity="0" />
+              <stop offset="35%" stopColor="var(--accent-2)" stopOpacity="0.24" />
+              <stop offset="70%" stopColor="var(--accent)" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
 
-        {/* Middle tilted dashed orbit */}
-        <motion.div
-          animate={{ rotate: -360 }}
-          transition={{ duration: 34, repeat: Infinity, ease: "linear" }}
-          className="absolute h-[23rem] w-[23rem] rounded-full border border-dashed border-accent-2/20 sm:h-[30rem] sm:w-[30rem]"
-        >
-          <span className="absolute top-1/2 -right-1.5 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-accent-2 shadow-[0_0_16px_4px_color-mix(in_oklab,var(--accent-2)_50%,transparent)]" />
-        </motion.div>
-
-        {/* Inner breathing halo */}
-        <motion.div
-          animate={{ scale: [0.96, 1.06, 0.96], opacity: [0.35, 0.7, 0.35] }}
-          transition={{ duration: 6.5, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute h-[14rem] w-[14rem] rounded-full border border-accent/20 sm:h-[19rem] sm:w-[19rem]"
-          style={{
-            background:
-              "radial-gradient(circle, color-mix(in oklab, var(--accent) 14%, transparent) 0%, transparent 70%)",
-          }}
-        />
+          <path
+            d="M0,200 C240,110 480,275 740,180 C1000,85 1220,250 1440,165"
+            fill="none"
+            stroke="url(#silk-wave-a)"
+            strokeWidth="2"
+          />
+          <path
+            d="M0,225 C280,145 520,295 790,195 C1060,95 1250,260 1440,190"
+            fill="none"
+            stroke="url(#silk-wave-b)"
+            strokeWidth="1.5"
+          />
+        </motion.svg>
       </div>
 
-      {/* Sweeping diagonal ambient light beam */}
-      <motion.div
-        animate={{
-          x: ["-35%", "135%"],
-          opacity: [0, 0.35, 0],
-        }}
-        transition={{
-          duration: 11,
-          repeat: Infinity,
-          ease: "easeInOut",
-          repeatDelay: 2,
-        }}
-        className="absolute inset-y-0 w-72 -skew-x-12"
-        style={{
-          background:
-            "linear-gradient(90deg, transparent, color-mix(in oklab, var(--accent) 12%, transparent), transparent)",
-        }}
-      />
-
-      {/* Twinkling floating dust particles */}
-      {FLOATING_PARTICLES.map((p, idx) => (
-        <motion.span
-          key={idx}
+      {/* Horizontal Grid Light Streaks */}
+      {HORIZONTAL_BEAMS.map((beam, idx) => (
+        <motion.div
+          key={`h-${idx}`}
           style={{
-            left: p.left,
-            top: p.top,
-            width: p.size,
-            height: p.size,
+            top: beam.top,
+            background: `linear-gradient(90deg, transparent, ${beam.color}, transparent)`,
           }}
           animate={{
-            y: [0, -26, 0],
-            opacity: [0.15, 0.75, 0.15],
-            scale: [0.85, 1.25, 0.85],
+            x: ["-25vw", "115vw"],
+            opacity: [0, 0.55, 0],
           }}
           transition={{
-            duration: p.duration,
-            delay: p.delay,
+            duration: beam.duration,
+            delay: beam.delay,
+            repeat: Infinity,
+            repeatDelay: 2.5,
+            ease: "easeInOut",
+          }}
+          className="absolute left-0 h-[1.5px] w-48 sm:w-72"
+        />
+      ))}
+
+      {/* Vertical Grid Light Streaks */}
+      {VERTICAL_BEAMS.map((beam, idx) => (
+        <motion.div
+          key={`v-${idx}`}
+          style={{
+            left: beam.left,
+            background: `linear-gradient(180deg, transparent, ${beam.color}, transparent)`,
+          }}
+          animate={{
+            y: ["-25vh", "115vh"],
+            opacity: [0, 0.45, 0],
+          }}
+          transition={{
+            duration: beam.duration,
+            delay: beam.delay,
+            repeat: Infinity,
+            repeatDelay: 3,
+            ease: "easeInOut",
+          }}
+          className="absolute top-0 h-40 w-[1.5px] sm:h-60"
+        />
+      ))}
+
+      {/* Geometric Diamond Sparks */}
+      {SPARK_DIAMONDS.map((spark, idx) => (
+        <motion.span
+          key={`d-${idx}`}
+          style={{
+            left: spark.left,
+            top: spark.top,
+            width: spark.size,
+            height: spark.size,
+          }}
+          animate={{
+            y: [0, -24, 0],
+            opacity: [0.1, 0.75, 0.1],
+            rotate: [45, 135, 45],
+            scale: [0.8, 1.25, 0.8],
+          }}
+          transition={{
+            duration: spark.duration,
+            delay: spark.delay,
             repeat: Infinity,
             ease: "easeInOut",
           }}
-          className="absolute rounded-full bg-gradient-to-br from-accent to-accent-2 shadow-[0_0_10px_2px_var(--glow)]"
+          className="absolute rotate-45 bg-gradient-to-br from-accent to-accent-2 shadow-[0_0_10px_1px_var(--glow)]"
         />
       ))}
     </div>
