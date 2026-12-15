@@ -65,19 +65,21 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
           </div>
         </motion.header>
 
-        {/* Simple Centered Minimalist Stage */}
+        {/* Centered Showcase Stage */}
         <main
           id="main-content"
-          className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6 sm:py-24"
+          className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-10 text-center sm:px-6 sm:py-14"
         >
-          <div className="mx-auto max-w-3xl space-y-6">
-            <LandingHeroText />
+          <div className="mx-auto w-full max-w-[920px] space-y-8">
+            <div className="mx-auto max-w-3xl">
+              <LandingHeroText />
+            </div>
 
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="pt-2"
+              className="w-full pt-1"
             >
               {authSlot}
             </motion.div>

@@ -2,23 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
   CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
-  LogIn,
-  Mail,
   Send,
-  ShieldCheck,
+  User,
   UserPlus,
 } from "lucide-react";
 import {
   signInWithGoogleAction,
   signInWithPasswordAction,
 } from "@/app/actions/auth";
-import { MagneticHover } from "@/components/ui/tactile-button";
+import {
+  AuthRobotMascot,
+  type RobotMascotMood,
+} from "@/components/ui/auth-robot-mascot";
 
 interface AuthLoginPanelProps {
   googleReady: boolean;
@@ -28,12 +28,24 @@ interface AuthLoginPanelProps {
   initialMode?: "signin" | "register" | "forgot";
 }
 
-function GoogleIcon() {
+function GoogleColorIcon() {
   return (
-    <svg className="relative h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path
-        fill="currentColor"
-        d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
       />
     </svg>
   );
@@ -55,6 +67,9 @@ export function AuthLoginPanel({
   passwordRedirectTo = "/dashboard",
   initialMode = "signin",
 }: AuthLoginPanelProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const otpInputRef = useRef<HTMLInputElement>(null);
+
   const [mode, setMode] = useState<"signin" | "register" | "forgot">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -63,6 +78,12 @@ export function AuthLoginPanel({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+
+  const [focusedField, setFocusedField] = useState<
+    "name" | "email" | "password" | "confirm" | "otp" | null
+  >(null);
+  const [hoverSubmit, setHoverSubmit] = useState(false);
 
   const [otpSending, setOtpSending] = useState(false);
   const [otpStatus, setOtpStatus] = useState<string | null>(null);
@@ -70,7 +91,6 @@ export function AuthLoginPanel({
   const [otpPurposeSent, setOtpPurposeSent] = useState<
     "REGISTER" | "RESET_PASSWORD" | null
   >(null);
-  const otpInputRef = useRef<HTMLInputElement>(null);
 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +113,7 @@ export function AuthLoginPanel({
     setOtpPurposeSent(null);
     setPassword("");
     setConfirmPassword("");
+    setFocusedField(null);
   }
 
   async function handleRequestOtp(purpose: "REGISTER" | "RESET_PASSWORD") {
@@ -268,7 +289,7 @@ export function AuthLoginPanel({
         redirectTo: passwordRedirectTo,
       });
       if (signInRes?.error) {
-        setNotice("Password updated. You can now sign in with your new password.");
+        setNotice("Password updated. You can now log in with your new password.");
         setPending(false);
       }
     } catch (err) {
@@ -283,162 +304,134 @@ export function AuthLoginPanel({
   const activeOtpPurpose =
     mode === "forgot" ? "RESET_PASSWORD" : mode === "register" ? "REGISTER" : null;
 
+  const isPasswordFieldActive =
+    focusedField === "password" || focusedField === "confirm";
+  const isRevealed =
+    (focusedField === "password" && showPassword) ||
+    (focusedField === "confirm" && showConfirmPassword);
+
+  const mascotMood: RobotMascotMood = error
+    ? "error"
+    : pending || otpSending
+      ? "loading"
+      : notice
+        ? "success"
+        : isPasswordFieldActive
+          ? isRevealed
+            ? "peeking"
+            : "typing-password"
+          : hoverSubmit
+            ? "hover-submit"
+            : focusedField
+              ? "typing-text"
+              : "idle";
+
+  const pillInputClass =
+    "h-11 w-full rounded-full border border-transparent bg-[#e9e9ec] px-4 text-sm text-[#111827] placeholder:text-[#8e8e93] outline-none transition focus:border-[#18181b]/25 focus:bg-[#f4f4f6]";
+
   return (
-    <div className="mx-auto w-full max-w-md space-y-4">
-      <div className="flex justify-center">
-        <MagneticHover sound="tap" strength={0.14}>
-          <form action={signInWithGoogleAction.bind(null, googleRedirectTo)}>
-            <button
-              type="submit"
-              disabled={!googleReady || pending}
-              className="group relative inline-flex min-h-[50px] items-center justify-center gap-3 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-              />
-              <GoogleIcon />
-              <span className="relative">Continue with Google</span>
-            </button>
-          </form>
-        </MagneticHover>
-      </div>
+    <div
+      ref={cardRef}
+      className="mx-auto grid w-full max-w-[900px] select-text grid-cols-1 overflow-hidden rounded-[24px] border border-black/10 bg-[#ffffff] text-[#111827] shadow-[0_28px_90px_-24px_rgba(0,0,0,0.48)] md:grid-cols-2 dark:border-white/15"
+    >
+      {/* Left Column: Dark Showcase with Interactive Pointer-Tracking Robot Mascot */}
+      <AuthRobotMascot containerRef={cardRef} mood={mascotMood} />
 
-      <div className="flex items-center gap-3 px-4 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-        <span className="h-px flex-1 bg-line" />
-        <span>or email &amp; password</span>
-        <span className="h-px flex-1 bg-line" />
-      </div>
-
-      <div className="select-text rounded-2xl border border-line bg-bg-elev/90 p-5 text-left shadow-[0_18px_50px_-20px_rgba(0,0,0,0.5)] backdrop-blur-md">
-        {mode !== "forgot" ? (
-          <div
-            role="tablist"
-            aria-label="Email and password mode"
-            className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-bg-subtle/80 p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "signin"}
-              onClick={() => switchMode("signin")}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                mode === "signin"
-                  ? "bg-bg-elev text-ink shadow-sm"
-                  : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              <LogIn className="h-3.5 w-3.5" />
-              Sign In
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "register"}
-              onClick={() => switchMode("register")}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                mode === "register"
-                  ? "bg-bg-elev text-ink shadow-sm"
-                  : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              Create Account
-            </button>
+      {/* Right Column: Clean Minimalist Sign In / Sign Up Card */}
+      <div className="flex flex-col justify-center bg-[#ffffff] px-7 py-8 text-left sm:px-10 sm:py-10">
+        <div className="mx-auto w-full max-w-[340px]">
+          <div className="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-full bg-[#f3f3f6] text-[#9ca3af]">
+            {mode === "signin" ? (
+              <User className="h-5 w-5" />
+            ) : mode === "register" ? (
+              <UserPlus className="h-5 w-5" />
+            ) : (
+              <KeyRound className="h-5 w-5" />
+            )}
           </div>
-        ) : (
-          <div className="mb-4 flex items-center justify-between gap-2 border-b border-line pb-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <ShieldCheck className="h-4 w-4 text-accent" />
-              Reset Password with OTP
-            </div>
-            <button
-              type="button"
-              onClick={() => switchMode("signin")}
-              className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition hover:text-ink"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Sign In
-            </button>
-          </div>
-        )}
 
-        <p className="mb-3.5 flex items-start gap-2 rounded-xl border border-line/80 bg-bg-subtle/60 px-3 py-2 text-[11px] leading-relaxed text-ink-muted">
-          <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-          <span>
+          <h2 className="text-center text-[26px] font-bold tracking-tight text-[#0a0a0a] sm:text-[28px]">
             {mode === "signin"
-              ? "No Gmail access on this computer or phone? Sign in directly with your email and the password you set."
+              ? "Welcome back!"
               : mode === "register"
-                ? "Verify your email with a 6-digit OTP to create your password. Have a class invite link? Open that link directly to join."
-                : "Enter your account email to receive a 6-digit OTP code, verify it, and set a new login password."}
-          </span>
-        </p>
-
-        {error && (
-          <div
-            role="alert"
-            className="mb-3.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-300"
-          >
-            {error}
-          </div>
-        )}
-
-        {notice && (
-          <div className="mb-3.5 flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-300">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>{notice}</span>
-          </div>
-        )}
-
-        <form
-          onSubmit={
-            mode === "signin"
-              ? handleSignIn
+                ? "Create account"
+                : "Reset password"}
+          </h2>
+          <p className="mt-1 text-center text-xs text-[#71717a]">
+            {mode === "signin"
+              ? "Enter your login details"
               : mode === "register"
-                ? handleRegister
-                : handleForgotReset
-          }
-          className="space-y-3"
-        >
-          {mode === "register" && (
-            <div>
-              <label
-                htmlFor="auth-full-name"
-                className="mb-1 block text-xs font-medium text-ink"
-              >
-                Full Name
-              </label>
-              <input
-                id="auth-full-name"
-                type="text"
-                required
-                minLength={2}
-                maxLength={80}
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your full name"
-                className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none transition focus:border-accent"
-              />
+                ? "Verify your email with OTP to set your password"
+                : "Enter your email to get a 6-digit verification OTP"}
+          </p>
+
+          {error && (
+            <div
+              role="alert"
+              className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+            >
+              {error}
             </div>
           )}
 
-          <div>
-            <label
-              htmlFor="auth-email"
-              className="mb-1 block text-xs font-medium text-ink"
-            >
-              Email Address
-            </label>
-            <div className="flex gap-2">
-              <div className="relative min-w-0 flex-1">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+          {notice && (
+            <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{notice}</span>
+            </div>
+          )}
+
+          <form
+            onSubmit={
+              mode === "signin"
+                ? handleSignIn
+                : mode === "register"
+                  ? handleRegister
+                  : handleForgotReset
+            }
+            className="mt-6 space-y-3.5"
+          >
+            {mode === "register" && (
+              <div>
+                <label
+                  htmlFor="auth-full-name"
+                  className="mb-1.5 block text-xs font-medium text-[#52525b]"
+                >
+                  Full Name
+                </label>
+                <input
+                  id="auth-full-name"
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  autoComplete="name"
+                  value={name}
+                  onFocus={() => setFocusedField("name")}
+                  onBlur={() => setFocusedField(null)}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your full name"
+                  className={pillInputClass}
+                />
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor="auth-email"
+                className="mb-1.5 block text-xs font-medium text-[#52525b]"
+              >
+                Email
+              </label>
+              <div className="relative flex items-center">
                 <input
                   id="auth-email"
                   type="email"
                   required
-                  autoComplete="email"
+                  autoComplete={rememberMe ? "email" : "off"}
                   value={email}
+                  onFocus={() => setFocusedField("email")}
+                  onBlur={() => setFocusedField(null)}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (otpPurposeSent) {
@@ -448,198 +441,259 @@ export function AuthLoginPanel({
                     }
                   }}
                   placeholder="student@college.edu"
-                  className="h-10 w-full rounded-xl border border-line bg-bg pl-9 pr-3 text-sm text-ink outline-none transition focus:border-accent"
+                  className={`${pillInputClass} ${activeOtpPurpose ? "pr-28" : ""}`}
                 />
-              </div>
-
-              {activeOtpPurpose && (
-                <button
-                  type="button"
-                  disabled={!passwordReady || otpSending || otpCooldown > 0}
-                  onClick={() => void handleRequestOtp(activeOtpPurpose)}
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/15 px-3 text-xs font-semibold text-ink transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {otpSending ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Send className="h-3.5 w-3.5 text-accent" />
-                  )}
-                  {otpCooldown > 0
-                    ? `Resend (${otpCooldown}s)`
-                    : otpPurposeSent === activeOtpPurpose
-                      ? "Resend OTP"
-                      : "Send OTP"}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {activeOtpPurpose && otpStatus && (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-300">
-              {otpStatus}
-            </div>
-          )}
-
-          {activeOtpPurpose && otpPurposeSent === activeOtpPurpose && (
-            <div>
-              <label
-                htmlFor="auth-otp-code"
-                className="mb-1 block text-xs font-medium text-ink"
-              >
-                6-Digit Verification Code (OTP)
-              </label>
-              <input
-                ref={otpInputRef}
-                id="auth-otp-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-                pattern="\d{6}"
-                maxLength={6}
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
-                placeholder="123456"
-                className="h-10 w-full rounded-xl border border-line bg-bg px-3 font-mono text-sm tracking-[0.28em] text-ink outline-none transition focus:border-accent"
-              />
-            </div>
-          )}
-
-          {(mode !== "forgot" || otpPurposeSent === "RESET_PASSWORD") && (
-            <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <label
-                  htmlFor="auth-password"
-                  className="block text-xs font-medium text-ink"
-                >
-                  {mode === "forgot" ? "New Password" : "Password"}
-                </label>
-                {mode === "signin" && (
+                {activeOtpPurpose && (
                   <button
                     type="button"
-                    onClick={() => switchMode("forgot")}
-                    className="text-[11px] font-medium text-accent transition hover:underline"
+                    disabled={!passwordReady || otpSending || otpCooldown > 0}
+                    onClick={() => void handleRequestOtp(activeOtpPurpose)}
+                    className="absolute right-1.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#0a0a0a] px-3 text-[11px] font-semibold text-white transition hover:bg-[#27272a] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    Forgot password?
+                    {otpSending ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Send className="h-3 w-3" />
+                    )}
+                    {otpCooldown > 0
+                      ? `${otpCooldown}s`
+                      : otpPurposeSent === activeOtpPurpose
+                        ? "Resend"
+                        : "Send OTP"}
                   </button>
                 )}
               </div>
-              <div className="relative">
-                <input
-                  id="auth-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete={
-                    mode === "signin" ? "current-password" : "new-password"
-                  }
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={
-                    mode === "signin"
-                      ? "Enter your password"
-                      : "At least 8 characters"
-                  }
-                  className="h-10 w-full rounded-xl border border-line bg-bg pl-3 pr-10 text-sm text-ink outline-none transition focus:border-accent"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-muted transition hover:text-ink"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
             </div>
-          )}
 
-          {(mode === "register" ||
-            (mode === "forgot" && otpPurposeSent === "RESET_PASSWORD")) && (
-            <div>
-              <label
-                htmlFor="auth-confirm-password"
-                className="mb-1 block text-xs font-medium text-ink"
-              >
-                Confirm Password
-              </label>
-              <div className="relative">
-                <input
-                  id="auth-confirm-password"
-                  type={showConfirmPassword ? "text" : "password"}
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter your password"
-                  className="h-10 w-full rounded-xl border border-line bg-bg pl-3 pr-10 text-sm text-ink outline-none transition focus:border-accent"
-                />
-                <button
-                  type="button"
-                  aria-label={
-                    showConfirmPassword
-                      ? "Hide confirm password"
-                      : "Show confirm password"
-                  }
-                  onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-muted transition hover:text-ink"
+            {(mode !== "forgot" || otpPurposeSent === "RESET_PASSWORD") && (
+              <div>
+                <label
+                  htmlFor="auth-password"
+                  className="mb-1.5 block text-xs font-medium text-[#52525b]"
                 >
-                  {showConfirmPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
+                  {mode === "forgot" ? "New Password" : "Password"}
+                </label>
+                <div className="relative">
+                  <input
+                    id="auth-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={8}
+                    maxLength={128}
+                    autoComplete={
+                      mode === "signin" ? "current-password" : "new-password"
+                    }
+                    value={password}
+                    onFocus={() => setFocusedField("password")}
+                    onBlur={() => setFocusedField(null)}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={
+                      mode === "signin"
+                        ? "Enter your password"
+                        : "At least 8 characters"
+                    }
+                    className={`${pillInputClass} pr-11`}
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#71717a] transition hover:text-[#111827]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={
-              !passwordReady ||
-              pending ||
-              (activeOtpPurpose !== null &&
-                otpPurposeSent !== activeOtpPurpose &&
-                (otpSending || otpCooldown > 0))
-            }
-            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-accent-ink shadow-[0_10px_28px_-10px_var(--glow)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {pending || (activeOtpPurpose !== null && otpPurposeSent !== activeOtpPurpose && otpSending) ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : activeOtpPurpose !== null && otpPurposeSent !== activeOtpPurpose ? (
-              <Send className="h-4 w-4" />
-            ) : mode === "signin" ? (
-              <LogIn className="h-4 w-4" />
-            ) : mode === "register" ? (
-              <UserPlus className="h-4 w-4" />
-            ) : (
-              <KeyRound className="h-4 w-4" />
             )}
-            {activeOtpPurpose !== null && otpPurposeSent !== activeOtpPurpose
-              ? otpSending
-                ? "Sending OTP..."
-                : "Send Verification OTP"
-              : pending
-                ? mode === "signin"
-                  ? "Signing in..."
-                  : mode === "register"
-                    ? "Verifying & creating account..."
-                    : "Verifying & resetting password..."
-                : mode === "signin"
-                  ? "Sign In with Email & Password"
-                  : mode === "register"
-                    ? "Verify OTP & Create Account"
-                    : "Verify OTP & Reset Password"}
-          </button>
-        </form>
+
+            {(mode === "register" ||
+              (mode === "forgot" && otpPurposeSent === "RESET_PASSWORD")) && (
+              <div>
+                <label
+                  htmlFor="auth-confirm-password"
+                  className="mb-1.5 block text-xs font-medium text-[#52525b]"
+                >
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="auth-confirm-password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    required
+                    minLength={8}
+                    maxLength={128}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onFocus={() => setFocusedField("confirm")}
+                    onBlur={() => setFocusedField(null)}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter your password"
+                    className={`${pillInputClass} pr-11`}
+                  />
+                  <button
+                    type="button"
+                    aria-label={
+                      showConfirmPassword
+                        ? "Hide confirm password"
+                        : "Show confirm password"
+                    }
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#71717a] transition hover:text-[#111827]"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {activeOtpPurpose && otpStatus && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-[11px] leading-relaxed text-emerald-700">
+                {otpStatus}
+              </div>
+            )}
+
+            {activeOtpPurpose && otpPurposeSent === activeOtpPurpose && (
+              <div>
+                <label
+                  htmlFor="auth-otp-code"
+                  className="mb-1.5 block text-xs font-medium text-[#52525b]"
+                >
+                  6-Digit Verification Code (OTP)
+                </label>
+                <input
+                  ref={otpInputRef}
+                  id="auth-otp-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  pattern="\d{6}"
+                  maxLength={6}
+                  value={otp}
+                  onFocus={() => setFocusedField("otp")}
+                  onBlur={() => setFocusedField(null)}
+                  onChange={(e) =>
+                    setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))
+                  }
+                  placeholder="123456"
+                  className={`${pillInputClass} font-mono tracking-[0.28em]`}
+                />
+              </div>
+            )}
+
+            {mode === "signin" && (
+              <div className="flex items-center justify-between pt-0.5 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-[#52525b] select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-[#d4d4d8] accent-[#0a0a0a]"
+                  />
+                  <span>Remember me</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => switchMode("forgot")}
+                  className="font-medium text-[#3f3f46] transition hover:text-[#0a0a0a] hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
+
+            <div className="pt-1">
+              <button
+                type="submit"
+                onMouseEnter={() => setHoverSubmit(true)}
+                onMouseLeave={() => setHoverSubmit(false)}
+                disabled={
+                  !passwordReady ||
+                  pending ||
+                  (activeOtpPurpose !== null &&
+                    otpPurposeSent !== activeOtpPurpose &&
+                    (otpSending || otpCooldown > 0))
+                }
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#27272a] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {(pending ||
+                  (activeOtpPurpose !== null &&
+                    otpPurposeSent !== activeOtpPurpose &&
+                    otpSending)) && <Loader2 className="h-4 w-4 animate-spin" />}
+                {activeOtpPurpose !== null && otpPurposeSent !== activeOtpPurpose
+                  ? otpSending
+                    ? "Sending OTP..."
+                    : "Send Verification OTP"
+                  : pending
+                    ? mode === "signin"
+                      ? "Logging in..."
+                      : mode === "register"
+                        ? "Creating account..."
+                        : "Updating password..."
+                    : mode === "signin"
+                      ? "Log in"
+                      : mode === "register"
+                        ? "Sign Up"
+                        : "Reset Password"}
+              </button>
+            </div>
+          </form>
+
+          <div className="my-4 flex items-center gap-3 text-[11px] font-medium text-[#a1a1aa]">
+            <span className="h-px flex-1 bg-[#e4e4e7]" />
+            <span>Or</span>
+            <span className="h-px flex-1 bg-[#e4e4e7]" />
+          </div>
+
+          <form action={signInWithGoogleAction.bind(null, googleRedirectTo)}>
+            <button
+              type="submit"
+              disabled={!googleReady || pending}
+              onMouseEnter={() => setHoverSubmit(true)}
+              onMouseLeave={() => setHoverSubmit(false)}
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#e4e4e7] bg-[#ffffff] px-4 text-xs font-semibold text-[#18181b] transition hover:bg-[#fafafa] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <GoogleColorIcon />
+              <span>Google</span>
+            </button>
+          </form>
+
+          <p className="mt-5 text-center text-xs text-[#71717a]">
+            {mode === "signin" ? (
+              <>
+                Don&apos;t have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("register")}
+                  className="font-semibold text-[#0a0a0a] transition hover:underline"
+                >
+                  Sign Up
+                </button>
+              </>
+            ) : (
+              <>
+                {mode === "register"
+                  ? "Already have an account? "
+                  : "Remembered your password? "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("signin")}
+                  className="font-semibold text-[#0a0a0a] transition hover:underline"
+                >
+                  Log in
+                </button>
+              </>
+            )}
+          </p>
+        </div>
       </div>
     </div>
   );

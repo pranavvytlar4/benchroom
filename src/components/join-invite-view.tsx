@@ -209,8 +209,8 @@ export async function JoinInviteView({
   if (!session?.user?.id || !session.user.email || !dbUser) {
     if (isAcceptedEmailUnauthenticated) {
       return (
-        <div className="mx-auto max-w-md space-y-4 text-center">
-          <div className="rounded-2xl border border-line bg-bg-elev/80 p-5">
+        <div className="mx-auto w-full max-w-4xl space-y-5 text-center">
+          <div className="mx-auto max-w-md rounded-2xl border border-line bg-bg-elev/80 p-5">
             <h1 className="text-lg font-semibold text-ink">
               Invitation Already Accepted
             </h1>
