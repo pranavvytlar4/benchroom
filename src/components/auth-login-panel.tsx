@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -70,6 +70,7 @@ export function AuthLoginPanel({
   const [otpPurposeSent, setOtpPurposeSent] = useState<
     "REGISTER" | "RESET_PASSWORD" | null
   >(null);
+  const otpInputRef = useRef<HTMLInputElement>(null);
 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,6 +127,7 @@ export function AuthLoginPanel({
       setOtpStatus(
         `6-digit verification code sent to ${data.maskedEmail || cleanEmail}. Expires in ${data.expiresInMinutes || 10} minutes.${previewHint}`
       );
+      window.requestAnimationFrame(() => otpInputRef.current?.focus());
     } catch {
       setError("Network error while sending verification code.");
     } finally {
@@ -165,8 +167,17 @@ export function AuthLoginPanel({
     setError(null);
     setNotice(null);
 
+    if (otpPurposeSent !== "REGISTER") {
+      if (password !== confirmPassword) {
+        setError("Password confirmation does not match.");
+        return;
+      }
+      await handleRequestOtp("REGISTER");
+      return;
+    }
+
     if (otp.trim().length !== 6) {
-      setError("Request and enter the 6-digit verification code sent to your email.");
+      setError("Enter the 6-digit verification code sent to your email.");
       return;
     }
     if (password !== confirmPassword) {
@@ -217,6 +228,11 @@ export function AuthLoginPanel({
     if (!passwordReady || pending) return;
     setError(null);
     setNotice(null);
+
+    if (otpPurposeSent !== "RESET_PASSWORD") {
+      await handleRequestOtp("RESET_PASSWORD");
+      return;
+    }
 
     if (otp.trim().length !== 6) {
       setError("Enter the 6-digit OTP code sent to your email.");
@@ -464,7 +480,7 @@ export function AuthLoginPanel({
             </div>
           )}
 
-          {activeOtpPurpose && (
+          {activeOtpPurpose && otpPurposeSent === activeOtpPurpose && (
             <div>
               <label
                 htmlFor="auth-otp-code"
@@ -473,6 +489,7 @@ export function AuthLoginPanel({
                 6-Digit Verification Code (OTP)
               </label>
               <input
+                ref={otpInputRef}
                 id="auth-otp-code"
                 type="text"
                 inputMode="numeric"
@@ -488,59 +505,62 @@ export function AuthLoginPanel({
             </div>
           )}
 
-          <div>
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <label
-                htmlFor="auth-password"
-                className="block text-xs font-medium text-ink"
-              >
-                {mode === "forgot" ? "New Password" : "Password"}
-              </label>
-              {mode === "signin" && (
+          {(mode !== "forgot" || otpPurposeSent === "RESET_PASSWORD") && (
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="auth-password"
+                  className="block text-xs font-medium text-ink"
+                >
+                  {mode === "forgot" ? "New Password" : "Password"}
+                </label>
+                {mode === "signin" && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode("forgot")}
+                    className="text-[11px] font-medium text-accent transition hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <input
+                  id="auth-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  autoComplete={
+                    mode === "signin" ? "current-password" : "new-password"
+                  }
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={
+                    mode === "signin"
+                      ? "Enter your password"
+                      : "At least 8 characters"
+                  }
+                  className="h-10 w-full rounded-xl border border-line bg-bg pl-3 pr-10 text-sm text-ink outline-none transition focus:border-accent"
+                />
                 <button
                   type="button"
-                  onClick={() => switchMode("forgot")}
-                  className="text-[11px] font-medium text-accent transition hover:underline"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-muted transition hover:text-ink"
                 >
-                  Forgot password?
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
                 </button>
-              )}
+              </div>
             </div>
-            <div className="relative">
-              <input
-                id="auth-password"
-                type={showPassword ? "text" : "password"}
-                required
-                minLength={8}
-                maxLength={128}
-                autoComplete={
-                  mode === "signin" ? "current-password" : "new-password"
-                }
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={
-                  mode === "signin"
-                    ? "Enter your password"
-                    : "At least 8 characters"
-                }
-                className="h-10 w-full rounded-xl border border-line bg-bg pl-3 pr-10 text-sm text-ink outline-none transition focus:border-accent"
-              />
-              <button
-                type="button"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-muted transition hover:text-ink"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-          </div>
+          )}
 
-          {mode !== "signin" && (
+          {(mode === "register" ||
+            (mode === "forgot" && otpPurposeSent === "RESET_PASSWORD")) && (
             <div>
               <label
                 htmlFor="auth-confirm-password"
@@ -583,11 +603,19 @@ export function AuthLoginPanel({
 
           <button
             type="submit"
-            disabled={!passwordReady || pending}
+            disabled={
+              !passwordReady ||
+              pending ||
+              (activeOtpPurpose !== null &&
+                otpPurposeSent !== activeOtpPurpose &&
+                (otpSending || otpCooldown > 0))
+            }
             className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-accent-ink shadow-[0_10px_28px_-10px_var(--glow)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {pending ? (
+            {pending || (activeOtpPurpose !== null && otpPurposeSent !== activeOtpPurpose && otpSending) ? (
               <Loader2 className="h-4 w-4 animate-spin" />
+            ) : activeOtpPurpose !== null && otpPurposeSent !== activeOtpPurpose ? (
+              <Send className="h-4 w-4" />
             ) : mode === "signin" ? (
               <LogIn className="h-4 w-4" />
             ) : mode === "register" ? (
@@ -595,17 +623,21 @@ export function AuthLoginPanel({
             ) : (
               <KeyRound className="h-4 w-4" />
             )}
-            {pending
-              ? mode === "signin"
-                ? "Signing in..."
-                : mode === "register"
-                  ? "Verifying & creating account..."
-                  : "Verifying & resetting password..."
-              : mode === "signin"
-                ? "Sign In with Email & Password"
-                : mode === "register"
-                  ? "Verify OTP & Create Account"
-                  : "Verify OTP & Reset Password"}
+            {activeOtpPurpose !== null && otpPurposeSent !== activeOtpPurpose
+              ? otpSending
+                ? "Sending OTP..."
+                : "Send Verification OTP"
+              : pending
+                ? mode === "signin"
+                  ? "Signing in..."
+                  : mode === "register"
+                    ? "Verifying & creating account..."
+                    : "Verifying & resetting password..."
+                : mode === "signin"
+                  ? "Sign In with Email & Password"
+                  : mode === "register"
+                    ? "Verify OTP & Create Account"
+                    : "Verify OTP & Reset Password"}
           </button>
         </form>
       </div>

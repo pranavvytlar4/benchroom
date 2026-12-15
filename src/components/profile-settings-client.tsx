@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -117,6 +117,7 @@ export function ProfileSettingsClient({
   const [otpSending, setOtpSending] = useState(false);
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [otpStatus, setOtpStatus] = useState<string | null>(null);
+  const otpInputRef = useRef<HTMLInputElement>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
@@ -163,6 +164,7 @@ export function ProfileSettingsClient({
       setOtpStatus(
         `6-digit OTP sent to ${json.maskedEmail || initialProfile.email}. Expires in ${json.expiresInMinutes || 10} minutes.${previewHint}`
       );
+      window.requestAnimationFrame(() => otpInputRef.current?.focus());
     } catch {
       setPasswordError("Network error while sending OTP.");
     } finally {
@@ -176,8 +178,17 @@ export function ProfileSettingsClient({
     setPasswordError(null);
     setPasswordMessage(null);
 
+    if (!otpStatus) {
+      if (!forgotMode && newPassword !== confirmPassword) {
+        setPasswordError("Password confirmation does not match.");
+        return;
+      }
+      await handleRequestPasswordOtp();
+      return;
+    }
+
     if (otp.trim().length !== 6) {
-      setPasswordError("Request and enter the 6-digit OTP code from your email.");
+      setPasswordError("Enter the 6-digit OTP code sent to your email.");
       return;
     }
 
@@ -714,103 +725,118 @@ export function ProfileSettingsClient({
             </div>
           )}
 
-          <div>
-            <label
-              htmlFor="profile-otp-code"
-              className="mb-1 block text-xs font-medium text-ink"
-            >
-              6-Digit Email OTP
-            </label>
-            <input
-              id="profile-otp-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              required
-              pattern="\d{6}"
-              maxLength={6}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
-              placeholder="123456"
-              className="h-10 w-full rounded-xl border border-line bg-bg px-3 font-mono text-sm tracking-[0.28em] text-ink outline-none focus:border-accent sm:max-w-md"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
+          {otpStatus && (
             <div>
               <label
-                htmlFor="new-login-password"
+                htmlFor="profile-otp-code"
                 className="mb-1 block text-xs font-medium text-ink"
               >
-                {hasPassword ? "New Password" : "Create Login Password"}
+                6-Digit Email OTP
               </label>
               <input
-                id="new-login-password"
-                type={showPasswords ? "text" : "password"}
+                ref={otpInputRef}
+                id="profile-otp-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 required
-                minLength={8}
-                maxLength={128}
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="At least 8 characters"
-                className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
+                pattern="\d{6}"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
+                placeholder="123456"
+                className="h-10 w-full rounded-xl border border-line bg-bg px-3 font-mono text-sm tracking-[0.28em] text-ink outline-none focus:border-accent sm:max-w-md"
               />
             </div>
+          )}
 
-            <div>
-              <label
-                htmlFor="confirm-login-password"
-                className="mb-1 block text-xs font-medium text-ink"
-              >
-                Confirm Password
-              </label>
-              <input
-                id="confirm-login-password"
-                type={showPasswords ? "text" : "password"}
-                required
-                minLength={8}
-                maxLength={128}
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter password"
-                className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
-              />
+          {(!forgotMode || Boolean(otpStatus)) && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="new-login-password"
+                  className="mb-1 block text-xs font-medium text-ink"
+                >
+                  {hasPassword ? "New Password" : "Create Login Password"}
+                </label>
+                <input
+                  id="new-login-password"
+                  type={showPasswords ? "text" : "password"}
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="At least 8 characters"
+                  className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="confirm-login-password"
+                  className="mb-1 block text-xs font-medium text-ink"
+                >
+                  Confirm Password
+                </label>
+                <input
+                  id="confirm-login-password"
+                  type={showPasswords ? "text" : "password"}
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  className="h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-accent"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => setShowPasswords((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition hover:text-ink"
-            >
-              {showPasswords ? (
-                <EyeOff className="h-3.5 w-3.5" />
-              ) : (
-                <Eye className="h-3.5 w-3.5" />
-              )}
-              {showPasswords ? "Hide passwords" : "Show passwords"}
-            </button>
+            {!forgotMode || Boolean(otpStatus) ? (
+              <button
+                type="button"
+                onClick={() => setShowPasswords((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition hover:text-ink"
+              >
+                {showPasswords ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+                {showPasswords ? "Hide passwords" : "Show passwords"}
+              </button>
+            ) : (
+              <span />
+            )}
 
             <button
               type="submit"
-              disabled={passwordSaving}
+              disabled={passwordSaving || (!otpStatus && (otpSending || otpCooldown > 0))}
               className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-ink shadow-[0_8px_24px_-8px_var(--glow)] transition hover:brightness-110 disabled:opacity-60"
             >
-              {passwordSaving ? (
+              {passwordSaving || (!otpStatus && otpSending) ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
+              ) : !otpStatus ? (
+                <Send className="h-4 w-4" />
               ) : (
                 <KeyRound className="h-4 w-4" />
               )}
-              {passwordSaving
-                ? "Verifying..."
-                : forgotMode
-                  ? "Verify OTP & Reset Password"
-                  : hasPassword
-                    ? "Verify OTP & Update Password"
-                    : "Verify OTP & Set Password"}
+              {!otpStatus
+                ? otpSending
+                  ? "Sending OTP..."
+                  : "Send Verification OTP"
+                : passwordSaving
+                  ? "Verifying..."
+                  : forgotMode
+                    ? "Verify OTP & Reset Password"
+                    : hasPassword
+                      ? "Verify OTP & Update Password"
+                      : "Verify OTP & Set Password"}
             </button>
           </div>
         </form>

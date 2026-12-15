@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -74,6 +74,7 @@ export function JoinInviteClient({
   const [otpSending, setOtpSending] = useState(false);
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [otpStatus, setOtpStatus] = useState<string | null>(null);
+  const otpInputRef = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -122,6 +123,7 @@ export function JoinInviteClient({
       setOtpStatus(
         `6-digit OTP sent to ${json.maskedEmail || targetEmail}. Valid for ${json.expiresInMinutes || 10} minutes.${previewHint}`
       );
+      window.requestAnimationFrame(() => otpInputRef.current?.focus());
     } catch {
       setError("Network error while sending verification OTP.");
     } finally {
@@ -140,8 +142,16 @@ export function JoinInviteClient({
         return;
       }
       if (accountMode === "new") {
+        if (!otpStatus) {
+          if (password !== confirmPassword) {
+            setError("Password confirmation does not match.");
+            return;
+          }
+          await handleRequestOtp();
+          return;
+        }
         if (otp.trim().length !== 6) {
-          setError("Send and enter the 6-digit verification code sent to your email.");
+          setError("Enter the 6-digit verification code sent to your email.");
           return;
         }
         if (password !== confirmPassword) {
@@ -150,6 +160,14 @@ export function JoinInviteClient({
         }
       }
     } else if (!hasPassword && password) {
+      if (!otpStatus) {
+        if (password !== confirmPassword) {
+          setError("Backup password confirmation does not match.");
+          return;
+        }
+        await handleRequestOtp();
+        return;
+      }
       if (otp.trim().length !== 6) {
         setError("Enter the 6-digit email OTP code to set your backup password.");
         return;
@@ -512,8 +530,9 @@ export function JoinInviteClient({
                 </button>
               </div>
 
-              {accountMode === "new" && (
+              {accountMode === "new" && otpStatus && (
                 <input
+                  ref={otpInputRef}
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -608,21 +627,26 @@ export function JoinInviteClient({
                   <p className="text-[11px] text-emerald-300">{otpStatus}</p>
                 )}
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required={Boolean(password)}
-                    pattern="\d{6}"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(e) =>
-                      setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))
-                    }
-                    placeholder="6-digit OTP"
-                    className="w-full rounded-lg border border-line bg-bg px-3 py-2 font-mono text-sm tracking-[0.2em] text-ink outline-none focus:border-accent"
-                  />
+                <div
+                  className={`grid gap-3 ${otpStatus ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+                >
+                  {otpStatus && (
+                    <input
+                      ref={otpInputRef}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      required={Boolean(password)}
+                      pattern="\d{6}"
+                      maxLength={6}
+                      value={otp}
+                      onChange={(e) =>
+                        setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))
+                      }
+                      placeholder="6-digit OTP"
+                      className="w-full rounded-lg border border-line bg-bg px-3 py-2 font-mono text-sm tracking-[0.2em] text-ink outline-none focus:border-accent"
+                    />
+                  )}
                   <input
                     type={showPassword ? "text" : "password"}
                     minLength={password ? 8 : undefined}
@@ -650,18 +674,22 @@ export function JoinInviteClient({
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || (!authenticated && accountMode === "new" && !otpStatus && otpSending)}
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-sm font-semibold text-accent-ink shadow-[0_8px_24px_-8px_var(--glow)] transition hover:brightness-110 disabled:opacity-60"
           >
-            {submitting ? (
+            {submitting || (!authenticated && accountMode === "new" && !otpStatus && otpSending) ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <CheckCircle2 className="h-4 w-4" />
             )}
             {authenticated
-              ? "Accept Invitation & Join"
+              ? password && !hasPassword && !otpStatus
+                ? "Send OTP to Set Password"
+                : "Accept Invitation & Join"
               : accountMode === "new"
-                ? "Verify OTP, Set Password & Join"
+                ? !otpStatus
+                  ? "Send OTP to Continue"
+                  : "Verify OTP, Set Password & Join"
                 : "Sign In with Password & Join"}
           </button>
         </form>

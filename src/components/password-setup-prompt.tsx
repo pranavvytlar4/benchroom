@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Send, X } from "lucide-react";
@@ -38,6 +38,7 @@ export function PasswordSetupPrompt({ email }: PasswordSetupPromptProps) {
   const [otpSending, setOtpSending] = useState(false);
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [otpStatus, setOtpStatus] = useState<string | null>(null);
+  const otpInputRef = useRef<HTMLInputElement>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -86,6 +87,7 @@ export function PasswordSetupPrompt({ email }: PasswordSetupPromptProps) {
       setOtpStatus(
         `6-digit OTP sent to ${data.maskedEmail || email}. Valid for ${data.expiresInMinutes || 10} minutes.${previewHint}`
       );
+      window.requestAnimationFrame(() => otpInputRef.current?.focus());
     } catch {
       setError("Network error while sending OTP.");
     } finally {
@@ -98,8 +100,17 @@ export function PasswordSetupPrompt({ email }: PasswordSetupPromptProps) {
     if (saving) return;
     setError(null);
 
+    if (!otpStatus) {
+      if (newPassword !== confirmPassword) {
+        setError("Password confirmation does not match.");
+        return;
+      }
+      await handleSendOtp();
+      return;
+    }
+
     if (otp.trim().length !== 6) {
-      setError("Send and enter the 6-digit OTP code from your email.");
+      setError("Enter the 6-digit OTP code sent to your email.");
       return;
     }
 
@@ -250,27 +261,30 @@ export function PasswordSetupPrompt({ email }: PasswordSetupPromptProps) {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3">
-              <div>
-                <label
-                  htmlFor="quick-otp-code"
-                  className="mb-1 block text-xs font-medium text-ink"
-                >
-                  2. 6-Digit Email OTP
-                </label>
-                <input
-                  id="quick-otp-code"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  required
-                  pattern="\d{6}"
-                  maxLength={6}
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
-                  placeholder="123456"
-                  className="h-10 w-full rounded-xl border border-line bg-bg px-3 font-mono text-sm tracking-[0.28em] text-ink outline-none transition focus:border-accent"
-                />
-              </div>
+              {otpStatus && (
+                <div>
+                  <label
+                    htmlFor="quick-otp-code"
+                    className="mb-1 block text-xs font-medium text-ink"
+                  >
+                    2. 6-Digit Email OTP
+                  </label>
+                  <input
+                    ref={otpInputRef}
+                    id="quick-otp-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                    pattern="\d{6}"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
+                    placeholder="123456"
+                    className="h-10 w-full rounded-xl border border-line bg-bg px-3 font-mono text-sm tracking-[0.28em] text-ink outline-none transition focus:border-accent"
+                  />
+                </div>
+              )}
 
               <div>
                 <label
@@ -338,15 +352,23 @@ export function PasswordSetupPrompt({ email }: PasswordSetupPromptProps) {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || (!otpStatus && (otpSending || otpCooldown > 0))}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-accent px-5 py-1.5 text-xs font-semibold text-accent-ink shadow-sm transition hover:brightness-110 disabled:opacity-60"
                 >
-                  {saving ? (
+                  {saving || (!otpStatus && otpSending) ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : !otpStatus ? (
+                    <Send className="h-3.5 w-3.5" />
                   ) : (
                     <CheckCircle2 className="h-3.5 w-3.5" />
                   )}
-                  {saving ? "Verifying..." : "Verify OTP & Save"}
+                  {!otpStatus
+                    ? otpSending
+                      ? "Sending OTP..."
+                      : "Send OTP"
+                    : saving
+                      ? "Verifying..."
+                      : "Verify OTP & Save"}
                 </button>
               </div>
             </form>
