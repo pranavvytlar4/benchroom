@@ -154,6 +154,72 @@ export function AppShell({
     };
   }, [profileMenuOpen]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const scrollbarGap = window.innerWidth - html.clientWidth;
+
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyLeft = body.style.left;
+    const prevBodyRight = body.style.right;
+    const prevBodyWidth = body.style.width;
+    const prevBodyPaddingRight = body.style.paddingRight;
+
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.overscrollBehavior = "none";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    if (scrollbarGap > 0) {
+      body.style.paddingRight = `${scrollbarGap}px`;
+    }
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+      }
+    }
+
+    const desktopMedia = window.matchMedia("(min-width: 1024px)");
+    function onMediaChange(e: MediaQueryListEvent) {
+      if (e.matches) {
+        setMobileOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    desktopMedia.addEventListener("change", onMediaChange);
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      desktopMedia.removeEventListener("change", onMediaChange);
+
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.left = prevBodyLeft;
+      body.style.right = prevBodyRight;
+      body.style.width = prevBodyWidth;
+      body.style.paddingRight = prevBodyPaddingRight;
+      window.scrollTo(0, scrollY);
+    };
+  }, [mobileOpen]);
+
   const canManageStructure = permissions.includes("MANAGE_STRUCTURE");
   const canManageRoles = permissions.includes("MANAGE_ROLES");
   const canManageMembers =
@@ -443,15 +509,16 @@ export function AppShell({
         {/* Mobile Drawer */}
         {mobileOpen && (
           <div
-            className="fixed inset-0 z-50 flex lg:hidden"
+            className="fixed inset-0 z-50 flex touch-none overscroll-none lg:hidden"
             role="dialog"
             aria-modal="true"
+            aria-label="Workspace navigation"
           >
             <div
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+              className="fixed inset-0 touch-none bg-black/60 backdrop-blur-sm"
               onClick={() => setMobileOpen(false)}
             />
-            <aside className="relative z-10 h-full w-72 max-w-[85vw] overflow-y-auto border-r border-line bg-bg-elev shadow-2xl">
+            <aside className="relative z-10 h-dvh w-72 max-w-[85vw] touch-pan-y overflow-y-auto overscroll-contain border-r border-line bg-bg-elev shadow-2xl">
               {sidebarContent}
             </aside>
           </div>
