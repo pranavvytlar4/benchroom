@@ -1,13 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Building2, KeyRound, LayoutDashboard } from "lucide-react";
+import { Building2, LayoutDashboard } from "lucide-react";
 import { signInWithGoogleAction } from "@/app/actions/auth";
 import { getSafeSession } from "@/auth";
 import { AuthLoginPanel } from "@/components/auth-login-panel";
 import { LandingShowcase } from "@/components/landing-showcase";
 import { MagneticHover } from "@/components/ui/tactile-button";
 import { getEnvStatus } from "@/lib/env";
-import { getPrisma } from "@/lib/prisma";
 import { sanitizeRedirectPath } from "@/lib/validators";
 import { ensureUserProvisioned } from "@/server/auto-provision";
 
@@ -89,70 +88,52 @@ async function AuthGateAndActions({
       );
     }
 
-    const userSecurity = await getPrisma().user.findUnique({
-      where: { id: session.user.id },
-      select: { passwordHash: true },
-    });
-    const hasPassword = Boolean(userSecurity?.passwordHash);
-
     return (
-      <div className="flex flex-col items-center gap-3">
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {result.provisioned ? (
-            <>
-              {rawNext && passwordRedirectTo !== "/dashboard" && (
-                <MagneticHover sound="tap" strength={0.14}>
-                  <Link
-                    href={passwordRedirectTo}
-                    className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full border border-line bg-bg-elev/90 px-6 py-3 text-sm font-semibold text-ink shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:bg-bg-subtle"
-                  >
-                    Continue
-                  </Link>
-                </MagneticHover>
-              )}
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {result.provisioned ? (
+          <>
+            {rawNext && passwordRedirectTo !== "/dashboard" && (
               <MagneticHover sound="tap" strength={0.14}>
                 <Link
-                  href="/dashboard"
-                  className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  href={passwordRedirectTo}
+                  className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full border border-line bg-bg-elev/90 px-6 py-3 text-sm font-semibold text-ink shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:bg-bg-subtle"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-                  />
-                  <LayoutDashboard className="relative h-4 w-4 shrink-0" />
-                  <span className="relative">Go to Dashboard</span>
+                  Continue
                 </Link>
               </MagneticHover>
-            </>
-          ) : (
-            <>
-              <GoogleSignInButton disabled={!env.isGoogleAuthReady} variant="secondary" />
+            )}
+            <MagneticHover sound="tap" strength={0.14}>
+              <Link
+                href="/dashboard"
+                className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+                />
+                <LayoutDashboard className="relative h-4 w-4 shrink-0" />
+                <span className="relative">Go to Dashboard</span>
+              </Link>
+            </MagneticHover>
+          </>
+        ) : (
+          <>
+            <GoogleSignInButton disabled={!env.isGoogleAuthReady} variant="secondary" />
 
-              <MagneticHover sound="tap" strength={0.14}>
-                <Link
-                  href="/setup"
-                  className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-                  />
-                  <Building2 className="relative h-4 w-4 shrink-0" />
-                  <span className="relative">Create Organization</span>
-                </Link>
-              </MagneticHover>
-            </>
-          )}
-        </div>
-
-        {!hasPassword && (
-          <Link
-            href="/settings/profile#account-password"
-            className="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/10 px-4 py-1.5 text-xs font-medium text-ink transition hover:border-amber-500/60 hover:bg-amber-500/15"
-          >
-            <KeyRound className="h-3.5 w-3.5 text-amber-400" />
-            Set a login password for devices without email access
-          </Link>
+            <MagneticHover sound="tap" strength={0.14}>
+              <Link
+                href="/setup"
+                className="group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-7 py-3 text-sm font-semibold text-accent-ink shadow-[0_14px_34px_-10px_var(--glow)] transition duration-200 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+                />
+                <Building2 className="relative h-4 w-4 shrink-0" />
+                <span className="relative">Create Organization</span>
+              </Link>
+            </MagneticHover>
+          </>
         )}
       </div>
     );
