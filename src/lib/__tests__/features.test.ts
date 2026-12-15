@@ -3,11 +3,14 @@ import { parseBulkEmails } from "@/lib/email-parser";
 import { buildGoogleCalendarUrl, buildScheduleIcs } from "@/lib/ics";
 import { checkRateLimit, resetRateLimitStore } from "@/lib/rate-limit";
 import {
+  generateNumericOtp,
   generateRandomToken,
+  hashOtpCode,
   hashPassword,
   hashSharePassword,
   signLocalStoragePayload,
   verifyLocalStoragePayload,
+  verifyOtpCode,
   verifyPassword,
   verifySharePassword,
 } from "@/lib/tokens";
@@ -20,6 +23,7 @@ import {
   getActiveEmailProvider,
   getAppBaseUrl,
   sendInviteEmail,
+  sendPasswordOtpEmail,
   sendSectionAddedEmail,
   sendTeamInviteEmail,
   summarizeEmailDeliveries,
@@ -44,6 +48,15 @@ describe("Security tokens, passwords, and rate limiting", () => {
     expect(verifyPassword("WrongPassword1", userHash1)).toBe(false);
     expect(verifyPassword("CampusNotes2026", "malformed-hash")).toBe(false);
     expect(verifyPassword("", userHash1)).toBe(false);
+
+    const otp = generateNumericOtp(6);
+    expect(otp).toMatch(/^\d{6}$/);
+    const otpHash1 = hashOtpCode(otp);
+    const otpHash2 = hashOtpCode(otp);
+    expect(otpHash1).not.toBe(otpHash2);
+    expect(verifyOtpCode(otp, otpHash1)).toBe(true);
+    expect(verifyOtpCode("000000", otpHash1)).toBe(otp === "000000");
+    expect(verifyOtpCode("bad", "invalid-format")).toBe(false);
   });
 
   it("signs and verifies local storage payloads", () => {
@@ -156,7 +169,7 @@ describe("Bulk email parser, file validation, GitHub URLs, and ICS export", () =
 
     try {
       expect(getActiveEmailProvider()).toBe("dev-preview");
-      const [invRes, secRes, teamRes] = await Promise.all([
+      const [invRes, secRes, teamRes, otpRes] = await Promise.all([
         sendInviteEmail({
           to: "student@example.com",
           organizationName: "CMR Tech",
@@ -182,11 +195,18 @@ describe("Bulk email parser, file validation, GitHub URLs, and ICS export", () =
           inviterName: "Lead",
           acceptUrl: "https://example.com/projects/1/team",
         }),
+        sendPasswordOtpEmail({
+          to: "student@example.com",
+          code: "654321",
+          purpose: "RESET_PASSWORD",
+          expiresMinutes: 10,
+        }),
       ]);
 
       expect(invRes).toEqual({ ok: true, provider: "dev-preview" });
       expect(secRes).toEqual({ ok: true, provider: "dev-preview" });
       expect(teamRes).toEqual({ ok: true, provider: "dev-preview" });
+      expect(otpRes).toEqual({ ok: true, provider: "dev-preview" });
 
       expect(
         summarizeEmailDeliveries([

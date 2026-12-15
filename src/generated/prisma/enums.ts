@@ -186,3 +186,13 @@ export const ReportStatus = {
 } as const
 
 export type ReportStatus = (typeof ReportStatus)[keyof typeof ReportStatus]
+
+
+export const EmailOtpPurpose = {
+  REGISTER: 'REGISTER',
+  SET_PASSWORD: 'SET_PASSWORD',
+  RESET_PASSWORD: 'RESET_PASSWORD',
+  JOIN_INVITE: 'JOIN_INVITE'
+} as const
+
+export type EmailOtpPurpose = (typeof EmailOtpPurpose)[keyof typeof EmailOtpPurpose]

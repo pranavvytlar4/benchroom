@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -9,6 +9,7 @@ import {
   GraduationCap,
   KeyRound,
   Loader2,
+  Send,
 } from "lucide-react";
 import {
   signInWithGoogleAction,
@@ -69,15 +70,64 @@ export function JoinInviteClient({
   const [username, setUsername] = useState("");
   const [rollNumber, setRollNumber] = useState("");
   const [employeeId, setEmployeeId] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpStatus, setOtpStatus] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
+
   const isStudent =
     roleName.toLowerCase().includes("student") || roleName === "CR";
   const isFaculty = roleName.toLowerCase().includes("faculty");
+
+  async function handleRequestOtp() {
+    if (otpSending || otpCooldown > 0) return;
+    const targetEmail = (invitedEmailHint || email || userEmail).trim().toLowerCase();
+    if (!targetEmail) {
+      setError("Enter your email address first to send a verification OTP.");
+      return;
+    }
+
+    setError(null);
+    setOtpStatus(null);
+    setOtpSending(true);
+    try {
+      const res = await fetch(`/api/join/${token}/otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: targetEmail }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not send verification OTP.");
+        return;
+      }
+
+      setOtpCooldown(Number(json.cooldownSeconds || 45));
+      const previewHint = json.devPreviewOtp
+        ? ` Dev preview code: ${json.devPreviewOtp}`
+        : "";
+      setOtpStatus(
+        `6-digit OTP sent to ${json.maskedEmail || targetEmail}. Valid for ${json.expiresInMinutes || 10} minutes.${previewHint}`
+      );
+    } catch {
+      setError("Network error while sending verification OTP.");
+    } finally {
+      setOtpSending(false);
+    }
+  }
 
   async function handleAccept(e: React.FormEvent) {
     e.preventDefault();
@@ -89,11 +139,21 @@ export function JoinInviteClient({
         setError("Enter a password to continue.");
         return;
       }
-      if (accountMode === "new" && password !== confirmPassword) {
-        setError("Password confirmation does not match.");
-        return;
+      if (accountMode === "new") {
+        if (otp.trim().length !== 6) {
+          setError("Send and enter the 6-digit verification code sent to your email.");
+          return;
+        }
+        if (password !== confirmPassword) {
+          setError("Password confirmation does not match.");
+          return;
+        }
       }
     } else if (!hasPassword && password) {
+      if (otp.trim().length !== 6) {
+        setError("Enter the 6-digit email OTP code to set your backup password.");
+        return;
+      }
       if (password !== confirmPassword) {
         setError("Backup password confirmation does not match.");
         return;
@@ -112,6 +172,7 @@ export function JoinInviteClient({
         payload.email = targetEmail;
         payload.password = password;
         if (accountMode === "new") {
+          payload.otp = otp.trim();
           payload.confirmPassword = confirmPassword;
           payload.name = name;
         }
@@ -124,6 +185,7 @@ export function JoinInviteClient({
           payload.username = username.trim();
         }
         if (!hasPassword && password) {
+          payload.otp = otp.trim();
           payload.password = password;
           payload.confirmPassword = confirmPassword;
         }
@@ -246,7 +308,7 @@ export function JoinInviteClient({
 
             <div className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
               <span className="h-px flex-1 bg-line" />
-              <span>or join with email &amp; password (no Gmail needed)</span>
+              <span>or join with email &amp; password</span>
               <span className="h-px flex-1 bg-line" />
             </div>
 
@@ -262,6 +324,7 @@ export function JoinInviteClient({
                 onClick={() => {
                   setAccountMode("new");
                   setError(null);
+                  setOtpStatus(null);
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   accountMode === "new"
@@ -278,6 +341,7 @@ export function JoinInviteClient({
                 onClick={() => {
                   setAccountMode("existing");
                   setError(null);
+                  setOtpStatus(null);
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   accountMode === "existing"
@@ -306,17 +370,45 @@ export function JoinInviteClient({
               <label className="block text-xs font-medium text-ink">
                 {invitedEmailHint ? "Invited Email Address" : "Email Address *"}
               </label>
-              <input
-                type="email"
-                required
-                readOnly={Boolean(invitedEmailHint)}
-                value={invitedEmailHint ?? email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@college.edu"
-                className={`mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-accent ${
-                  invitedEmailHint ? "cursor-not-allowed opacity-80" : ""
-                }`}
-              />
+              <div className="mt-1 flex gap-2">
+                <input
+                  type="email"
+                  required
+                  readOnly={Boolean(invitedEmailHint)}
+                  value={invitedEmailHint ?? email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setOtpStatus(null);
+                    setOtp("");
+                  }}
+                  placeholder="student@college.edu"
+                  className={`min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-accent ${
+                    invitedEmailHint ? "cursor-not-allowed opacity-80" : ""
+                  }`}
+                />
+                {accountMode === "new" && (
+                  <button
+                    type="button"
+                    disabled={otpSending || otpCooldown > 0}
+                    onClick={() => void handleRequestOtp()}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/15 px-3 py-2 text-xs font-semibold text-ink transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {otpSending ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5 text-accent" />
+                    )}
+                    {otpCooldown > 0
+                      ? `Resend (${otpCooldown}s)`
+                      : otpStatus
+                        ? "Resend OTP"
+                        : "Send OTP"}
+                  </button>
+                )}
+              </div>
+              {accountMode === "new" && otpStatus && (
+                <p className="mt-1.5 text-[11px] text-emerald-300">{otpStatus}</p>
+              )}
             </div>
           )}
 
@@ -403,7 +495,7 @@ export function JoinInviteClient({
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                   <KeyRound className="h-3.5 w-3.5 text-accent" />
                   {accountMode === "new"
-                    ? "Create Login Password *"
+                    ? "Verify OTP & Create Password *"
                     : "Your Existing Login Password *"}
                 </span>
                 <button
@@ -419,6 +511,21 @@ export function JoinInviteClient({
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
+
+              {accountMode === "new" && (
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  pattern="\d{6}"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
+                  placeholder="6-digit OTP code from email"
+                  className="w-full rounded-lg border border-line bg-bg px-3 py-2 font-mono text-sm tracking-[0.22em] text-ink outline-none focus:border-accent"
+                />
+              )}
 
               <div
                 className={`grid gap-3 ${accountMode === "new" ? "sm:grid-cols-2" : ""}`}
@@ -462,36 +569,68 @@ export function JoinInviteClient({
                   <div>
                     <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                       <KeyRound className="h-3.5 w-3.5 text-accent" />
-                      Set Backup Login Password (Recommended)
+                      Set Backup Login Password (Optional)
                     </p>
                     <p className="mt-0.5 text-[11px] text-ink-muted">
-                      Optional — lets you log in with email &amp; password when
-                      Gmail is unavailable.
+                      Verify email with OTP if you want to set a password now (or set
+                      later from Profile Settings).
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="inline-flex shrink-0 items-center gap-1 text-[11px] text-ink-muted hover:text-ink"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-3.5 w-3.5" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5" />
-                    )}
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={otpSending || otpCooldown > 0}
+                      onClick={() => void handleRequestOtp()}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-accent/25 disabled:opacity-50"
+                    >
+                      {otpSending ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Send className="h-3 w-3 text-accent" />
+                      )}
+                      {otpCooldown > 0 ? `${otpCooldown}s` : "Send OTP"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="inline-flex shrink-0 items-center gap-1 text-[11px] text-ink-muted hover:text-ink"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                {otpStatus && (
+                  <p className="text-[11px] text-emerald-300">{otpStatus}</p>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required={Boolean(password)}
+                    pattern="\d{6}"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) =>
+                      setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))
+                    }
+                    placeholder="6-digit OTP"
+                    className="w-full rounded-lg border border-line bg-bg px-3 py-2 font-mono text-sm tracking-[0.2em] text-ink outline-none focus:border-accent"
+                  />
                   <input
                     type={showPassword ? "text" : "password"}
-                    minLength={8}
+                    minLength={password ? 8 : undefined}
                     maxLength={128}
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="New password (optional)"
+                    placeholder="New password"
                     className="w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-accent"
                   />
                   <input
@@ -522,7 +661,7 @@ export function JoinInviteClient({
             {authenticated
               ? "Accept Invitation & Join"
               : accountMode === "new"
-                ? "Set Password & Join Class"
+                ? "Verify OTP, Set Password & Join"
                 : "Sign In with Password & Join"}
           </button>
         </form>

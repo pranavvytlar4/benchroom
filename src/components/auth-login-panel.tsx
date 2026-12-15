@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  ArrowLeft,
+  CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
   LogIn,
   Mail,
+  Send,
+  ShieldCheck,
   UserPlus,
 } from "lucide-react";
 import {
@@ -21,7 +25,7 @@ interface AuthLoginPanelProps {
   passwordReady: boolean;
   googleRedirectTo?: string;
   passwordRedirectTo?: string;
-  initialMode?: "signin" | "register";
+  initialMode?: "signin" | "register" | "forgot";
 }
 
 function GoogleIcon() {
@@ -51,20 +55,89 @@ export function AuthLoginPanel({
   passwordRedirectTo = "/dashboard",
   initialMode = "signin",
 }: AuthLoginPanelProps) {
-  const [mode, setMode] = useState<"signin" | "register">(initialMode);
+  const [mode, setMode] = useState<"signin" | "register" | "forgot">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpStatus, setOtpStatus] = useState<string | null>(null);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpPurposeSent, setOtpPurposeSent] = useState<
+    "REGISTER" | "RESET_PASSWORD" | null
+  >(null);
+
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
+
+  function switchMode(nextMode: "signin" | "register" | "forgot") {
+    setMode(nextMode);
+    setError(null);
+    setNotice(null);
+    setOtp("");
+    setOtpStatus(null);
+    setOtpPurposeSent(null);
+    setPassword("");
+    setConfirmPassword("");
+  }
+
+  async function handleRequestOtp(purpose: "REGISTER" | "RESET_PASSWORD") {
+    if (!passwordReady || otpSending || otpCooldown > 0) return;
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setError("Enter your email address first to receive a verification code.");
+      return;
+    }
+
+    setError(null);
+    setNotice(null);
+    setOtpStatus(null);
+    setOtpSending(true);
+    try {
+      const res = await fetch("/api/auth/otp/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, purpose }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Could not send verification code.");
+        return;
+      }
+
+      setOtpPurposeSent(purpose);
+      setOtpCooldown(Number(data.cooldownSeconds || 45));
+      const previewHint = data.devPreviewOtp
+        ? ` Dev preview code: ${data.devPreviewOtp}`
+        : "";
+      setOtpStatus(
+        `6-digit verification code sent to ${data.maskedEmail || cleanEmail}. Expires in ${data.expiresInMinutes || 10} minutes.${previewHint}`
+      );
+    } catch {
+      setError("Network error while sending verification code.");
+    } finally {
+      setOtpSending(false);
+    }
+  }
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
     if (!passwordReady || pending) return;
     setError(null);
+    setNotice(null);
     setPending(true);
 
     try {
@@ -90,7 +163,12 @@ export function AuthLoginPanel({
     e.preventDefault();
     if (!passwordReady || pending) return;
     setError(null);
+    setNotice(null);
 
+    if (otp.trim().length !== 6) {
+      setError("Request and enter the 6-digit verification code sent to your email.");
+      return;
+    }
     if (password !== confirmPassword) {
       setError("Password confirmation does not match.");
       return;
@@ -104,6 +182,7 @@ export function AuthLoginPanel({
         body: JSON.stringify({
           name,
           email,
+          otp: otp.trim(),
           password,
           confirmPassword,
         }),
@@ -133,6 +212,61 @@ export function AuthLoginPanel({
     }
   }
 
+  async function handleForgotReset(e: React.FormEvent) {
+    e.preventDefault();
+    if (!passwordReady || pending) return;
+    setError(null);
+    setNotice(null);
+
+    if (otp.trim().length !== 6) {
+      setError("Enter the 6-digit OTP code sent to your email.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("New password confirmation does not match.");
+      return;
+    }
+
+    setPending(true);
+    try {
+      const resetRes = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          otp: otp.trim(),
+          newPassword: password,
+          confirmPassword,
+        }),
+      });
+      const data = await resetRes.json().catch(() => ({}));
+      if (!resetRes.ok) {
+        setError(data.error || "Could not reset password.");
+        setPending(false);
+        return;
+      }
+
+      const signInRes = await signInWithPasswordAction({
+        email,
+        password,
+        redirectTo: passwordRedirectTo,
+      });
+      if (signInRes?.error) {
+        setNotice("Password updated. You can now sign in with your new password.");
+        setPending(false);
+      }
+    } catch (err) {
+      if (isNextRedirectError(err)) {
+        throw err;
+      }
+      setError("Network error while resetting password. Please try again.");
+      setPending(false);
+    }
+  }
+
+  const activeOtpPurpose =
+    mode === "forgot" ? "RESET_PASSWORD" : mode === "register" ? "REGISTER" : null;
+
   return (
     <div className="mx-auto w-full max-w-md space-y-4">
       <div className="flex justify-center">
@@ -161,53 +295,66 @@ export function AuthLoginPanel({
       </div>
 
       <div className="select-text rounded-2xl border border-line bg-bg-elev/90 p-5 text-left shadow-[0_18px_50px_-20px_rgba(0,0,0,0.5)] backdrop-blur-md">
-        <div
-          role="tablist"
-          aria-label="Email and password mode"
-          className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-bg-subtle/80 p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "signin"}
-            onClick={() => {
-              setMode("signin");
-              setError(null);
-            }}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-              mode === "signin"
-                ? "bg-bg-elev text-ink shadow-sm"
-                : "text-ink-muted hover:text-ink"
-            }`}
+        {mode !== "forgot" ? (
+          <div
+            role="tablist"
+            aria-label="Email and password mode"
+            className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-bg-subtle/80 p-1"
           >
-            <LogIn className="h-3.5 w-3.5" />
-            Sign In
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "register"}
-            onClick={() => {
-              setMode("register");
-              setError(null);
-            }}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-              mode === "register"
-                ? "bg-bg-elev text-ink shadow-sm"
-                : "text-ink-muted hover:text-ink"
-            }`}
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            Create Account
-          </button>
-        </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "signin"}
+              onClick={() => switchMode("signin")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                mode === "signin"
+                  ? "bg-bg-elev text-ink shadow-sm"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "register"}
+              onClick={() => switchMode("register")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                mode === "register"
+                  ? "bg-bg-elev text-ink shadow-sm"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Create Account
+            </button>
+          </div>
+        ) : (
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-line pb-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <ShieldCheck className="h-4 w-4 text-accent" />
+              Reset Password with OTP
+            </div>
+            <button
+              type="button"
+              onClick={() => switchMode("signin")}
+              className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition hover:text-ink"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Sign In
+            </button>
+          </div>
+        )}
 
         <p className="mb-3.5 flex items-start gap-2 rounded-xl border border-line/80 bg-bg-subtle/60 px-3 py-2 text-[11px] leading-relaxed text-ink-muted">
           <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             {mode === "signin"
               ? "No Gmail access on this computer or phone? Sign in directly with your email and the password you set."
-              : "Set your own email and password for devices without Gmail. Invited by faculty? Open your class invite link directly to join and set a password."}
+              : mode === "register"
+                ? "Verify your email with a 6-digit OTP to create your password. Have a class invite link? Open that link directly to join."
+                : "Enter your account email to receive a 6-digit OTP code, verify it, and set a new login password."}
           </span>
         </p>
 
@@ -220,8 +367,21 @@ export function AuthLoginPanel({
           </div>
         )}
 
+        {notice && (
+          <div className="mb-3.5 flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-300">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{notice}</span>
+          </div>
+        )}
+
         <form
-          onSubmit={mode === "signin" ? handleSignIn : handleRegister}
+          onSubmit={
+            mode === "signin"
+              ? handleSignIn
+              : mode === "register"
+                ? handleRegister
+                : handleForgotReset
+          }
           className="space-y-3"
         >
           {mode === "register" && (
@@ -254,28 +414,98 @@ export function AuthLoginPanel({
             >
               Email Address
             </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-              <input
-                id="auth-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@college.edu"
-                className="h-10 w-full rounded-xl border border-line bg-bg pl-9 pr-3 text-sm text-ink outline-none transition focus:border-accent"
-              />
+            <div className="flex gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (otpPurposeSent) {
+                      setOtpPurposeSent(null);
+                      setOtpStatus(null);
+                      setOtp("");
+                    }
+                  }}
+                  placeholder="student@college.edu"
+                  className="h-10 w-full rounded-xl border border-line bg-bg pl-9 pr-3 text-sm text-ink outline-none transition focus:border-accent"
+                />
+              </div>
+
+              {activeOtpPurpose && (
+                <button
+                  type="button"
+                  disabled={!passwordReady || otpSending || otpCooldown > 0}
+                  onClick={() => void handleRequestOtp(activeOtpPurpose)}
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/15 px-3 text-xs font-semibold text-ink transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {otpSending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5 text-accent" />
+                  )}
+                  {otpCooldown > 0
+                    ? `Resend (${otpCooldown}s)`
+                    : otpPurposeSent === activeOtpPurpose
+                      ? "Resend OTP"
+                      : "Send OTP"}
+                </button>
+              )}
             </div>
           </div>
 
+          {activeOtpPurpose && otpStatus && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-300">
+              {otpStatus}
+            </div>
+          )}
+
+          {activeOtpPurpose && (
+            <div>
+              <label
+                htmlFor="auth-otp-code"
+                className="mb-1 block text-xs font-medium text-ink"
+              >
+                6-Digit Verification Code (OTP)
+              </label>
+              <input
+                id="auth-otp-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                pattern="\d{6}"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
+                placeholder="123456"
+                className="h-10 w-full rounded-xl border border-line bg-bg px-3 font-mono text-sm tracking-[0.28em] text-ink outline-none transition focus:border-accent"
+              />
+            </div>
+          )}
+
           <div>
-            <label
-              htmlFor="auth-password"
-              className="mb-1 block text-xs font-medium text-ink"
-            >
-              Password
-            </label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label
+                htmlFor="auth-password"
+                className="block text-xs font-medium text-ink"
+              >
+                {mode === "forgot" ? "New Password" : "Password"}
+              </label>
+              {mode === "signin" && (
+                <button
+                  type="button"
+                  onClick={() => switchMode("forgot")}
+                  className="text-[11px] font-medium text-accent transition hover:underline"
+                >
+                  Forgot password?
+                </button>
+              )}
+            </div>
             <div className="relative">
               <input
                 id="auth-password"
@@ -310,7 +540,7 @@ export function AuthLoginPanel({
             </div>
           </div>
 
-          {mode === "register" && (
+          {mode !== "signin" && (
             <div>
               <label
                 htmlFor="auth-confirm-password"
@@ -360,16 +590,22 @@ export function AuthLoginPanel({
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : mode === "signin" ? (
               <LogIn className="h-4 w-4" />
-            ) : (
+            ) : mode === "register" ? (
               <UserPlus className="h-4 w-4" />
+            ) : (
+              <KeyRound className="h-4 w-4" />
             )}
             {pending
               ? mode === "signin"
                 ? "Signing in..."
-                : "Creating account..."
+                : mode === "register"
+                  ? "Verifying & creating account..."
+                  : "Verifying & resetting password..."
               : mode === "signin"
                 ? "Sign In with Email & Password"
-                : "Create Account & Sign In"}
+                : mode === "register"
+                  ? "Verify OTP & Create Account"
+                  : "Verify OTP & Reset Password"}
           </button>
         </form>
       </div>

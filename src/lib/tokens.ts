@@ -62,3 +62,45 @@ export function verifyLocalStoragePayload(
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
+
+/**
+ * Generates a cryptographically random numeric OTP (default 6 digits).
+ */
+export function generateNumericOtp(digits = 6): string {
+  const min = 10 ** (digits - 1);
+  const max = 10 ** digits;
+  return crypto.randomInt(min, max).toString();
+}
+
+/**
+ * Hashes a one-time verification code with a per-code salt and server secret.
+ */
+export function hashOtpCode(code: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const secret =
+    process.env.AUTH_SECRET || "student-hub-local-otp-dev-secret";
+  const mac = crypto
+    .createHmac("sha256", `${secret}:${salt}`)
+    .update(code.trim())
+    .digest("hex");
+  return `${salt}:${mac}`;
+}
+
+/**
+ * Timing-safe verification of a submitted OTP code against a stored salt:hmac hash.
+ */
+export function verifyOtpCode(code: string, storedHash: string): boolean {
+  const normalized = code.trim();
+  const [salt, expectedHex] = storedHash.split(":");
+  if (!normalized || !salt || !expectedHex) return false;
+  const secret =
+    process.env.AUTH_SECRET || "student-hub-local-otp-dev-secret";
+  const expected = Buffer.from(expectedHex, "hex");
+  if (expected.length === 0) return false;
+  const actual = crypto
+    .createHmac("sha256", `${secret}:${salt}`)
+    .update(normalized)
+    .digest();
+  if (expected.length !== actual.length) return false;
+  return crypto.timingSafeEqual(expected, actual);
+}

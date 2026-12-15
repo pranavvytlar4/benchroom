@@ -22,16 +22,13 @@ import {
 } from "@/lib/validators";
 import { ACTIVE_ORG_COOKIE, parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
+import { assertInviteIsUsable, findInviteByToken } from "@/server/invites";
 import { syncPlatformOwnerInTransaction } from "@/server/organizations";
+import {
+  getRequestClientIp,
+  verifyAndConsumePasswordOtp,
+} from "@/server/password-otp";
 import { writeAuditLog } from "@/server/rbac";
-
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
-  }
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
-}
 
 async function setActiveOrgCookie(organizationId: string) {
   const cookieStore = await cookies();
@@ -45,6 +42,7 @@ async function setActiveOrgCookie(organizationId: string) {
 
 const acceptInviteSchema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(180).optional(),
+  otp: z.string().trim().max(12).optional().default(""),
   password: z.string().max(128).optional(),
   confirmPassword: z.string().max(128).optional(),
   name: z.string().trim().min(2).max(80).optional(),
@@ -52,51 +50,6 @@ const acceptInviteSchema = z.object({
   rollNumber: z.string().trim().max(32).optional().default(""),
   employeeId: z.string().trim().max(32).optional().default(""),
 });
-
-async function findInviteByToken(token: string) {
-  const prisma = getPrisma();
-  const link = await prisma.inviteLink.findUnique({
-    where: { token },
-    include: {
-      organization: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          logoUrl: true,
-          bannerUrl: true,
-          settings: true,
-        },
-      },
-      role: { select: { id: true, name: true, scopeType: true } },
-    },
-  });
-  if (link) {
-    return { kind: "link" as const, invite: link };
-  }
-
-  const emailInvite = await prisma.emailInvite.findUnique({
-    where: { token },
-    include: {
-      organization: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          logoUrl: true,
-          bannerUrl: true,
-          settings: true,
-        },
-      },
-      role: { select: { id: true, name: true, scopeType: true } },
-    },
-  });
-  if (emailInvite) {
-    return { kind: "email" as const, invite: emailInvite };
-  }
-
-  return null;
-}
 
 export async function GET(
   _request: Request,
@@ -269,11 +222,17 @@ export async function POST(
         ) {
           throw new AppError(400, "Password and confirm password do not match.");
         }
+        if (!/^\d{6}$/.test(body.otp.replace(/\s+/g, ""))) {
+          throw new AppError(
+            400,
+            "Enter the 6-digit email OTP code to set a backup password."
+          );
+        }
         unauthenticatedNewPasswordHash = hashPassword(body.password);
       }
     } else {
       const rate = checkRateLimit(
-        `join:${getClientIp(request)}:${token}`,
+        `join:${getRequestClientIp(request)}:${token}`,
         15,
         10 * 60 * 1000
       );
@@ -355,6 +314,12 @@ export async function POST(
             "Please enter your full name (at least 2 characters)."
           );
         }
+        if (!/^\d{6}$/.test(body.otp.replace(/\s+/g, ""))) {
+          throw new AppError(
+            400,
+            "Request and enter the 6-digit verification code sent to your email."
+          );
+        }
         unauthenticatedNewPasswordHash = hashPassword(body.password);
         isUnauthenticatedNewUser = true;
         resolvedSignupEmail = targetEmail;
@@ -395,24 +360,7 @@ export async function POST(
       }
     }
 
-    if (found.kind === "link") {
-      const inv = found.invite;
-      if (!inv.active) throw new AppError(403, "This invite link is disabled.");
-      if (inv.expiresAt && inv.expiresAt < now) {
-        throw new AppError(410, "This invite link has expired.");
-      }
-      if (inv.maxUses !== null && inv.usedCount >= inv.maxUses) {
-        throw new AppError(410, "This invite link has reached its usage limit.");
-      }
-    } else {
-      const emailInv = found.invite;
-      if (emailInv.status !== "PENDING" && emailInv.status !== "FAILED") {
-        throw new AppError(400, "This email invitation is no longer active.");
-      }
-      if (emailInv.expiresAt < now) {
-        throw new AppError(410, "This email invitation has expired.");
-      }
-    }
+    assertInviteIsUsable(found, now);
 
     const resolvedUsername = existingUser?.username
       ? existingUser.username
@@ -506,6 +454,15 @@ export async function POST(
         );
       }
       sectionId = targetSection.id;
+    }
+
+    if (unauthenticatedNewPasswordHash) {
+      await verifyAndConsumePasswordOtp({
+        email: effectiveEmail,
+        purpose: "JOIN_INVITE",
+        code: body.otp,
+        userId: existingUser?.id ?? null,
+      });
     }
 
     const joinedUserId = await prisma.$transaction(async (tx) => {

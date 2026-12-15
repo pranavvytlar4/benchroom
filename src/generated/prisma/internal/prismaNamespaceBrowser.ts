@@ -77,7 +77,8 @@ export const ModelName = {
   SubmissionReport: 'SubmissionReport',
   ShareLink: 'ShareLink',
   Notification: 'Notification',
-  AuditLog: 'AuditLog'
+  AuditLog: 'AuditLog',
+  PasswordOtp: 'PasswordOtp'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -544,6 +545,21 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const PasswordOtpScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  userId: 'userId',
+  purpose: 'purpose',
+  codeHash: 'codeHash',
+  attemptCount: 'attemptCount',
+  expiresAt: 'expiresAt',
+  consumedAt: 'consumedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PasswordOtpScalarFieldEnum = (typeof PasswordOtpScalarFieldEnum)[keyof typeof PasswordOtpScalarFieldEnum]
 
 
 export const SortOrder = {

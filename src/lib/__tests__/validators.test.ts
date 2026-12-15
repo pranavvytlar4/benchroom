@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   isEmailAllowedForOrg,
+  maskEmailAddress,
   normalizeDisplayName,
   normalizeEmailInput,
   normalizeRollNumber,
   normalizeUsername,
   onboardingPayloadSchema,
+  otpCodeSchema,
   passwordSchema,
   sanitizeRedirectPath,
   semesterNumberSchema,
@@ -142,5 +144,11 @@ describe("Validators and onboarding schemas", () => {
       "/dashboard"
     );
     expect(sanitizeRedirectPath(undefined, "/dashboard")).toBe("/dashboard");
+
+    expect(otpCodeSchema.safeParse("123456").success).toBe(true);
+    expect(otpCodeSchema.safeParse("12345").success).toBe(false);
+    expect(otpCodeSchema.safeParse("abcdef").success).toBe(false);
+    expect(maskEmailAddress("Pranav.Vytla@gmail.com")).toBe("pr****@gmail.com");
+    expect(maskEmailAddress("ab@cmrtc.ac.in")).toBe("a***@cmrtc.ac.in");
   });
 });

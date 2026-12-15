@@ -180,16 +180,11 @@ function getSmtpTransporter(): {
   };
 }
 
-function renderBrandedEmailHtml(params: {
+function wrapEmailDocumentHtml(params: {
   title: string;
   preheader: string;
-  heading: string;
-  bodyHtml: string;
-  ctaLabel: string;
-  ctaUrl: string;
-  footerNote: string;
+  innerHtml: string;
 }): string {
-  const safeUrl = escapeHtml(params.ctaUrl);
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -206,18 +201,7 @@ function renderBrandedEmailHtml(params: {
             <tr>
               <td style="padding:28px 24px;">
                 <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:#4f46e5;text-transform:uppercase;margin-bottom:10px;">Benchroom</div>
-                <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#0f172a;">${escapeHtml(params.heading)}</h1>
-                <div style="font-size:14px;line-height:1.6;color:#334155;">${params.bodyHtml}</div>
-                <p style="margin:24px 0;">
-                  <a href="${safeUrl}" style="display:inline-block;background:#4f46e5;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;">
-                    ${escapeHtml(params.ctaLabel)}
-                  </a>
-                </p>
-                <p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#64748b;">${escapeHtml(params.footerNote)}</p>
-                <p style="margin:0;font-size:11px;line-height:1.5;color:#94a3b8;word-break:break-all;">
-                  If the button above does not open, paste this address in your browser:<br />
-                  <a href="${safeUrl}" style="color:#4f46e5;text-decoration:underline;">${safeUrl}</a>
-                </p>
+                ${params.innerHtml}
               </td>
             </tr>
           </table>
@@ -226,6 +210,36 @@ function renderBrandedEmailHtml(params: {
     </table>
   </body>
 </html>`;
+}
+
+function renderBrandedEmailHtml(params: {
+  title: string;
+  preheader: string;
+  heading: string;
+  bodyHtml: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  footerNote: string;
+}): string {
+  const safeUrl = escapeHtml(params.ctaUrl);
+  return wrapEmailDocumentHtml({
+    title: params.title,
+    preheader: params.preheader,
+    innerHtml: `
+      <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#0f172a;">${escapeHtml(params.heading)}</h1>
+      <div style="font-size:14px;line-height:1.6;color:#334155;">${params.bodyHtml}</div>
+      <p style="margin:24px 0;">
+        <a href="${safeUrl}" style="display:inline-block;background:#4f46e5;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;">
+          ${escapeHtml(params.ctaLabel)}
+        </a>
+      </p>
+      <p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#64748b;">${escapeHtml(params.footerNote)}</p>
+      <p style="margin:0;font-size:11px;line-height:1.5;color:#94a3b8;word-break:break-all;">
+        If the button above does not open, paste this address in your browser:<br />
+        <a href="${safeUrl}" style="color:#4f46e5;text-decoration:underline;">${safeUrl}</a>
+      </p>
+    `,
+  });
 }
 
 async function sendTransactionalEmail(params: {
@@ -437,6 +451,85 @@ export async function sendTeamInviteEmail(
     text: [
       `${greeting}${input.inviterName} invited you to join the project "${input.projectTitle}" (${input.projectDomain}) in ${input.organizationName}.`,
       `Review and accept invite: ${input.acceptUrl}`,
+    ].join("\n\n"),
+  });
+}
+
+export type PasswordOtpEmailPurpose =
+  | "REGISTER"
+  | "SET_PASSWORD"
+  | "RESET_PASSWORD"
+  | "JOIN_INVITE";
+
+export interface SendPasswordOtpEmailInput {
+  to: string;
+  code: string;
+  purpose: PasswordOtpEmailPurpose;
+  expiresMinutes: number;
+}
+
+const OTP_EMAIL_COPY: Record<
+  PasswordOtpEmailPurpose,
+  { subject: string; heading: string; description: string }
+> = {
+  REGISTER: {
+    subject: "Your Benchroom verification code",
+    heading: "Verify your email to create your password",
+    description:
+      "Enter this 6-digit verification code to finish creating your Benchroom account and login password.",
+  },
+  SET_PASSWORD: {
+    subject: "Verify your Benchroom password setup",
+    heading: "Confirm your login password change",
+    description:
+      "Enter this 6-digit verification code to set or update the email and password login on your Benchroom account.",
+  },
+  RESET_PASSWORD: {
+    subject: "Reset your Benchroom password",
+    heading: "Password reset verification code",
+    description:
+      "Enter this 6-digit verification code on the Forgot Password screen to choose a new Benchroom login password.",
+  },
+  JOIN_INVITE: {
+    subject: "Your Benchroom invite verification code",
+    heading: "Verify your email to join and set a password",
+    description:
+      "Enter this 6-digit verification code to verify your email address, set your password, and join your organization.",
+  },
+};
+
+export async function sendPasswordOtpEmail(
+  input: SendPasswordOtpEmailInput
+): Promise<EmailSendResult> {
+  const copy = OTP_EMAIL_COPY[input.purpose];
+  const safeCode = escapeHtml(input.code);
+
+  return sendTransactionalEmail({
+    to: input.to,
+    subject: copy.subject,
+    html: wrapEmailDocumentHtml({
+      title: copy.subject,
+      preheader: `Your Benchroom verification code is ${input.code}. Valid for ${input.expiresMinutes} minutes.`,
+      innerHtml: `
+        <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#0f172a;">${escapeHtml(copy.heading)}</h1>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#334155;">${escapeHtml(copy.description)}</p>
+        <div style="margin:20px 0;padding:16px 20px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;text-align:center;">
+          <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:8px;color:#0f172a;">${safeCode}</span>
+        </div>
+        <p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#64748b;">
+          This code expires in ${input.expiresMinutes} minutes. Never share it with anyone.
+        </p>
+        <p style="margin:0;font-size:12px;line-height:1.5;color:#94a3b8;">
+          If you did not request this for ${escapeHtml(input.to)}, you can safely ignore this email.
+        </p>
+      `,
+    }),
+    text: [
+      copy.heading,
+      copy.description,
+      `Verification code: ${input.code}`,
+      `This code expires in ${input.expiresMinutes} minutes.`,
+      `If you did not request this for ${input.to}, you can safely ignore this message.`,
     ].join("\n\n"),
   });
 }

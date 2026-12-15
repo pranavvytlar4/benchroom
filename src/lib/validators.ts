@@ -208,6 +208,20 @@ export function normalizeEmailInput(email: string): string {
   return email.trim().toLowerCase();
 }
 
+export const otpCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "Enter the 6-digit verification code sent to your email.");
+
+export function maskEmailAddress(email: string): string {
+  const [local = "", domain = ""] = email.trim().toLowerCase().split("@");
+  if (!domain) return email;
+  if (local.length <= 2) {
+    return `${local[0] ?? "*"}***@${domain}`;
+  }
+  return `${local.slice(0, 2)}${"*".repeat(Math.min(4, Math.max(2, local.length - 2)))}@${domain}`;
+}
+
 /**
  * Ensures post-login redirect paths stay strictly relative to this site.
  */

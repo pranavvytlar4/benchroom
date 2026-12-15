@@ -423,7 +423,8 @@ export const ModelName = {
   SubmissionReport: 'SubmissionReport',
   ShareLink: 'ShareLink',
   Notification: 'Notification',
-  AuditLog: 'AuditLog'
+  AuditLog: 'AuditLog',
+  PasswordOtp: 'PasswordOtp'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -439,7 +440,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "semester" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "memberDepartment" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "submissionReport" | "shareLink" | "notification" | "auditLog"
+    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "semester" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "memberDepartment" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "submissionReport" | "shareLink" | "notification" | "auditLog" | "passwordOtp"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2441,6 +2442,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PasswordOtp: {
+      payload: Prisma.$PasswordOtpPayload<ExtArgs>
+      fields: Prisma.PasswordOtpFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PasswordOtpFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PasswordOtpFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload>
+        }
+        findFirst: {
+          args: Prisma.PasswordOtpFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PasswordOtpFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload>
+        }
+        findMany: {
+          args: Prisma.PasswordOtpFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload>[]
+        }
+        create: {
+          args: Prisma.PasswordOtpCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload>
+        }
+        createMany: {
+          args: Prisma.PasswordOtpCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PasswordOtpCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload>[]
+        }
+        delete: {
+          args: Prisma.PasswordOtpDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload>
+        }
+        update: {
+          args: Prisma.PasswordOtpUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload>
+        }
+        deleteMany: {
+          args: Prisma.PasswordOtpDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PasswordOtpUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PasswordOtpUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload>[]
+        }
+        upsert: {
+          args: Prisma.PasswordOtpUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PasswordOtpPayload>
+        }
+        aggregate: {
+          args: Prisma.PasswordOtpAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePasswordOtp>
+        }
+        groupBy: {
+          args: Prisma.PasswordOtpGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PasswordOtpGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PasswordOtpCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PasswordOtpCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2930,6 +3005,21 @@ export const AuditLogScalarFieldEnum = {
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
 
 
+export const PasswordOtpScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  userId: 'userId',
+  purpose: 'purpose',
+  codeHash: 'codeHash',
+  attemptCount: 'attemptCount',
+  expiresAt: 'expiresAt',
+  consumedAt: 'consumedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PasswordOtpScalarFieldEnum = (typeof PasswordOtpScalarFieldEnum)[keyof typeof PasswordOtpScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3306,6 +3396,20 @@ export type ListEnumNotificationTypeFieldRefInput<$PrismaModel> = FieldRefInputT
 
 
 /**
+ * Reference to a field of type 'EmailOtpPurpose'
+ */
+export type EnumEmailOtpPurposeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailOtpPurpose'>
+    
+
+
+/**
+ * Reference to a field of type 'EmailOtpPurpose[]'
+ */
+export type ListEnumEmailOtpPurposeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailOtpPurpose[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -3496,6 +3600,7 @@ export type GlobalOmitConfig = {
   shareLink?: Prisma.ShareLinkOmit
   notification?: Prisma.NotificationOmit
   auditLog?: Prisma.AuditLogOmit
+  passwordOtp?: Prisma.PasswordOtpOmit
 }
 
 /* Types for Logging */

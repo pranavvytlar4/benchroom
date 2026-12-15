@@ -129,6 +129,13 @@ enum ReportStatus {
   RESOLVED
 }
 
+enum EmailOtpPurpose {
+  REGISTER
+  SET_PASSWORD
+  RESET_PASSWORD
+  JOIN_INVITE
+}
+
 model User {
   id                  String          @id @default(cuid())
   googleId            String?         @unique @map("google_id")
@@ -170,6 +177,7 @@ model User {
   resolvedReports     SubmissionReport[] @relation("ReportResolver")
   createdShareLinks   ShareLink[]      @relation("ShareLinkCreator")
   notifications       Notification[]
+  passwordOtps        PasswordOtp[]
 
   @@index([username])
   @@map("users")
@@ -772,4 +780,22 @@ model AuditLog {
 
   @@index([organizationId, createdAt])
   @@map("audit_logs")
+}
+
+model PasswordOtp {
+  id           String          @id @default(cuid())
+  email        String
+  userId       String?         @map("user_id")
+  purpose      EmailOtpPurpose
+  codeHash     String          @map("code_hash")
+  attemptCount Int             @default(0) @map("attempt_count")
+  expiresAt    DateTime        @map("expires_at")
+  consumedAt   DateTime?       @map("consumed_at")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose, createdAt])
+  @@index([userId, purpose, createdAt])
+  @@map("password_otps")
 }

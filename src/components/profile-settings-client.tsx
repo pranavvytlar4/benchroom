@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,6 +13,7 @@ import {
   Loader2,
   LogOut,
   Save,
+  Send,
   ShieldCheck,
 } from "lucide-react";
 import { RoleBadge } from "@/components/ui/role-badge";
@@ -110,7 +111,12 @@ export function ProfileSettingsClient({
   const [hasPassword, setHasPassword] = useState(
     Boolean(initialProfile.hasPassword)
   );
+  const [forgotMode, setForgotMode] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpStatus, setOtpStatus] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
@@ -118,11 +124,62 @@ export function ProfileSettingsClient({
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
+
+  async function handleRequestPasswordOtp() {
+    if (otpSending || otpCooldown > 0) return;
+    setPasswordError(null);
+    setPasswordMessage(null);
+    setOtpStatus(null);
+    setOtpSending(true);
+    try {
+      const res = forgotMode
+        ? await fetch("/api/auth/otp/request", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: initialProfile.email,
+              purpose: "RESET_PASSWORD",
+            }),
+          })
+        : await fetch("/api/profile/password/otp", { method: "POST" });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPasswordError(json.error || "Could not send verification code.");
+        return;
+      }
+
+      setOtpCooldown(Number(json.cooldownSeconds || 45));
+      const previewHint = json.devPreviewOtp
+        ? ` Dev preview code: ${json.devPreviewOtp}`
+        : "";
+      setOtpStatus(
+        `6-digit OTP sent to ${json.maskedEmail || initialProfile.email}. Expires in ${json.expiresInMinutes || 10} minutes.${previewHint}`
+      );
+    } catch {
+      setPasswordError("Network error while sending OTP.");
+    } finally {
+      setOtpSending(false);
+    }
+  }
+
   async function handleSavePassword(e: React.FormEvent) {
     e.preventDefault();
     if (passwordSaving) return;
     setPasswordError(null);
     setPasswordMessage(null);
+
+    if (otp.trim().length !== 6) {
+      setPasswordError("Request and enter the 6-digit OTP code from your email.");
+      return;
+    }
 
     if (newPassword !== confirmPassword) {
       setPasswordError("Password confirmation does not match.");
@@ -131,29 +188,48 @@ export function ProfileSettingsClient({
 
     setPasswordSaving(true);
     try {
-      const res = await fetch("/api/profile/password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...(hasPassword ? { currentPassword } : {}),
-          newPassword,
-          confirmPassword,
-        }),
-      });
+      const res = forgotMode
+        ? await fetch("/api/auth/forgot-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: initialProfile.email,
+              otp: otp.trim(),
+              newPassword,
+              confirmPassword,
+            }),
+          })
+        : await fetch("/api/profile/password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ...(hasPassword ? { currentPassword } : {}),
+              otp: otp.trim(),
+              newPassword,
+              confirmPassword,
+            }),
+          });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setPasswordError(json.error || "Unable to update login password.");
         return;
       }
 
+      const wasForgotMode = forgotMode;
+      const previouslyHadPassword = hasPassword;
       setHasPassword(true);
+      setForgotMode(false);
       setCurrentPassword("");
+      setOtp("");
+      setOtpStatus(null);
       setNewPassword("");
       setConfirmPassword("");
       setPasswordMessage(
-        hasPassword
-          ? "Login password updated successfully."
-          : "Login password set. You can now sign in with your email & password anytime."
+        wasForgotMode
+          ? "Password reset verified with OTP and updated."
+          : previouslyHadPassword
+            ? "Login password updated successfully."
+            : "Login password set. You can now sign in with your email & password anytime."
       );
       router.refresh();
     } catch {
@@ -544,14 +620,67 @@ export function ProfileSettingsClient({
         )}
 
         <form onSubmit={handleSavePassword} className="space-y-4">
-          {hasPassword && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-bg-subtle/50 px-3.5 py-2.5">
             <div>
-              <label
-                htmlFor="current-login-password"
-                className="mb-1 block text-xs font-medium text-ink"
-              >
-                Current Password
-              </label>
+              <p className="text-xs font-semibold text-ink">
+                {forgotMode
+                  ? "Forgot Current Password · Reset via Email OTP"
+                  : "Email OTP Verification Required"}
+              </p>
+              <p className="text-[11px] text-ink-muted">
+                Send a 6-digit verification code to{" "}
+                <span className="font-mono text-ink">{initialProfile.email}</span>{" "}
+                before saving your password.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={otpSending || otpCooldown > 0}
+              onClick={() => void handleRequestPasswordOtp()}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-accent/15 px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {otpSending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5 text-accent" />
+              )}
+              {otpCooldown > 0
+                ? `Resend (${otpCooldown}s)`
+                : otpStatus
+                  ? "Resend OTP"
+                  : "Send Verification OTP"}
+            </button>
+          </div>
+
+          {otpStatus && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-300">
+              {otpStatus}
+            </div>
+          )}
+
+          {hasPassword && !forgotMode && (
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2 sm:max-w-md">
+                <label
+                  htmlFor="current-login-password"
+                  className="block text-xs font-medium text-ink"
+                >
+                  Current Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMode(true);
+                    setOtp("");
+                    setOtpStatus(null);
+                    setPasswordError(null);
+                    setPasswordMessage(null);
+                  }}
+                  className="text-[11px] font-medium text-accent transition hover:underline"
+                >
+                  Forgot current password?
+                </button>
+              </div>
               <input
                 id="current-login-password"
                 type={showPasswords ? "text" : "password"}
@@ -564,6 +693,48 @@ export function ProfileSettingsClient({
               />
             </div>
           )}
+
+          {hasPassword && forgotMode && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-ink-muted">
+                Resetting password without current password via Email OTP.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotMode(false);
+                  setOtp("");
+                  setOtpStatus(null);
+                  setPasswordError(null);
+                }}
+                className="font-medium text-accent hover:underline"
+              >
+                Use current password instead
+              </button>
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor="profile-otp-code"
+              className="mb-1 block text-xs font-medium text-ink"
+            >
+              6-Digit Email OTP
+            </label>
+            <input
+              id="profile-otp-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              pattern="\d{6}"
+              maxLength={6}
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D+/g, "").slice(0, 6))}
+              placeholder="123456"
+              className="h-10 w-full rounded-xl border border-line bg-bg px-3 font-mono text-sm tracking-[0.28em] text-ink outline-none focus:border-accent sm:max-w-md"
+            />
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -634,10 +805,12 @@ export function ProfileSettingsClient({
                 <KeyRound className="h-4 w-4" />
               )}
               {passwordSaving
-                ? "Saving Password..."
-                : hasPassword
-                  ? "Update Password"
-                  : "Set Login Password"}
+                ? "Verifying..."
+                : forgotMode
+                  ? "Verify OTP & Reset Password"
+                  : hasPassword
+                    ? "Verify OTP & Update Password"
+                    : "Verify OTP & Set Password"}
             </button>
           </div>
         </form>

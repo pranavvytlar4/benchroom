@@ -7,9 +7,11 @@ import { hashPassword } from "@/lib/tokens";
 import {
   normalizeDisplayName,
   normalizeEmailInput,
+  otpCodeSchema,
   passwordSchema,
 } from "@/lib/validators";
 import { AppError, handleApiError } from "@/server/errors";
+import { verifyAndConsumePasswordOtp } from "@/server/password-otp";
 
 const registerSchema = z.object({
   name: z
@@ -18,6 +20,7 @@ const registerSchema = z.object({
     .min(2, "Full name must be at least 2 characters.")
     .max(80),
   email: z.string().trim().email("Enter a valid email address.").max(180),
+  otp: otpCodeSchema,
   password: passwordSchema,
   confirmPassword: z.string(),
 });
@@ -34,7 +37,7 @@ export async function POST(request: Request) {
 
     const rate = checkRateLimit(
       `auth:register:${email}`,
-      6,
+      10,
       15 * 60 * 1000
     );
     if (!rate.allowed) {
@@ -66,14 +69,14 @@ export async function POST(request: Request) {
       }
       throw new AppError(
         409,
-        "This email is already linked to a Google sign-in without a password yet. Continue with Google once and set your password in Profile Settings."
+        "This email is already linked to a Google sign-in without a password yet. Use Forgot Password or Google login to set your password."
       );
     }
 
     const pendingInvite = await prisma.emailInvite.findFirst({
       where: {
         email: { equals: email, mode: "insensitive" },
-        status: "PENDING",
+        status: { in: ["PENDING", "FAILED"] },
         expiresAt: { gt: new Date() },
       },
       select: { id: true, organization: { select: { name: true } } },
@@ -85,6 +88,12 @@ export async function POST(request: Request) {
         `Your email already has a pending invitation from ${pendingInvite.organization.name}. Open the invite link from your faculty (or sign in with Google once) to set your password and join.`
       );
     }
+
+    await verifyAndConsumePasswordOtp({
+      email,
+      purpose: "REGISTER",
+      code: body.otp,
+    });
 
     const displayName =
       normalizeDisplayName(body.name) || body.name.trim() || email.split("@")[0];
