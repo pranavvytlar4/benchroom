@@ -7,10 +7,7 @@ import {
   FolderGit2,
   FolderOpen,
   Image as ImageIcon,
-  Layers,
-  Plus,
   Presentation,
-  UserPlus,
 } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { UploadedAt } from "@/components/uploaded-at";
@@ -135,10 +132,7 @@ async function DashboardView() {
               : null;
 
         const firstName = user.name.trim().split(/\s+/)[0] || "there";
-        const canUpload = permissions.includes("UPLOAD_CONTENT");
-        const canManageStructure = permissions.includes("MANAGE_STRUCTURE");
         const canManageRoles = permissions.includes("MANAGE_ROLES");
-        const canInvite = permissions.includes("INVITE_MEMBERS");
         const orgLogoUrl = resolveOrgBrandingDisplayUrl(
           activeMembership.organization.id,
           activeMembership.organization.logoUrl,
@@ -193,84 +187,45 @@ async function DashboardView() {
                 />
               )}
               <div className="p-6">
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-4">
-                    <OrgLogo
-                      name={activeMembership.organization.name}
-                      logoUrl={orgLogoUrl}
-                      size="lg"
-                      className={
-                        orgBannerUrl
-                          ? "relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-lg sm:-mt-16"
-                          : ""
-                      }
-                    />
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="inline-flex items-center rounded-full border border-line bg-bg-subtle/80 px-3 py-1 font-mono text-[11px] text-ink">
-                          {activeMembership.organization.name}
-                        </div>
-                        {canManageRoles && (
-                          <Link
-                            href="/settings/organization#organization-branding"
-                            className="inline-flex items-center gap-1 rounded-full border border-line bg-bg-subtle/60 px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition hover:border-accent/40 hover:text-ink"
-                          >
-                            <ImageIcon className="h-3 w-3 text-accent" />
-                            {orgLogoUrl || orgBannerUrl
-                              ? "Edit Logo / Banner"
-                              : "Add Logo & Banner"}
-                          </Link>
-                        )}
+                <div className="flex items-start gap-4">
+                  <OrgLogo
+                    name={activeMembership.organization.name}
+                    logoUrl={orgLogoUrl}
+                    size="lg"
+                    className={
+                      orgBannerUrl
+                        ? "relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-lg sm:-mt-16"
+                        : ""
+                    }
+                  />
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex items-center rounded-full border border-line bg-bg-subtle/80 px-3 py-1 font-mono text-[11px] text-ink">
+                        {activeMembership.organization.name}
                       </div>
-
-                      <BlurText
-                        as="h1"
-                        text={`Welcome back, ${firstName}`}
-                        className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
-                      />
-
-                      <p className="text-sm text-ink-muted">
-                        {sectionPath ||
-                          "Manage regulations, academic content, schedules, and teams from one studio."}
-                      </p>
+                      {canManageRoles && (
+                        <Link
+                          href="/settings/organization#organization-branding"
+                          className="inline-flex items-center gap-1 rounded-full border border-line bg-bg-subtle/60 px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition hover:border-accent/40 hover:text-ink"
+                        >
+                          <ImageIcon className="h-3 w-3 text-accent" />
+                          {orgLogoUrl || orgBannerUrl
+                            ? "Edit Logo / Banner"
+                            : "Add Logo & Banner"}
+                        </Link>
+                      )}
                     </div>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <Link
-                      href="/ppt"
-                      className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-line bg-bg-subtle/80 px-4 py-2 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-bg-subtle"
-                    >
-                      <Presentation className="h-3.5 w-3.5 text-emerald-400" />
-                      Submit / View PPT
-                    </Link>
-                    {canUpload && (
-                      <Link
-                        href="/content"
-                        className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-ink shadow-[0_8px_24px_-8px_var(--glow)] transition hover:brightness-110"
-                      >
-                        <Plus className="h-4 w-4" />
-                        Upload Material
-                      </Link>
-                    )}
-                    {canManageStructure && (
-                      <Link
-                        href="/setup"
-                        className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-line bg-bg-subtle/80 px-4 py-2 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-bg-subtle"
-                      >
-                        <Layers className="h-3.5 w-3.5 text-accent" />
-                        Setup Structure
-                      </Link>
-                    )}
-                    {canInvite && (
-                      <Link
-                        href="/members/invites"
-                        className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-line bg-bg-subtle/80 px-4 py-2 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-bg-subtle"
-                      >
-                        <UserPlus className="h-3.5 w-3.5 text-accent-2" />
-                        Invite
-                      </Link>
-                    )}
+                    <BlurText
+                      as="h1"
+                      text={`Welcome back, ${firstName}`}
+                      className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+                    />
+
+                    <p className="text-sm text-ink-muted">
+                      {sectionPath ||
+                        "Manage regulations, academic content, schedules, and teams from one studio."}
+                    </p>
                   </div>
                 </div>
               </div>
