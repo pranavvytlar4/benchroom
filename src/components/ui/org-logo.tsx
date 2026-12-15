@@ -6,7 +6,7 @@ import { getOrgMonogram } from "@/lib/org-branding";
 interface OrgLogoProps {
   name: string;
   logoUrl?: string | null;
-  size?: "xs" | "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
   className?: string;
 }
 
@@ -14,7 +14,8 @@ const SIZE_CLASSES: Record<NonNullable<OrgLogoProps["size"]>, string> = {
   xs: "h-6 w-6 rounded-md text-[10px]",
   sm: "h-8 w-8 rounded-lg text-[11px]",
   md: "h-11 w-11 rounded-xl text-xs",
-  lg: "h-16 w-16 rounded-2xl text-lg",
+  lg: "h-20 w-20 rounded-2xl text-xl sm:h-24 sm:w-24",
+  xl: "h-24 w-24 rounded-3xl text-2xl sm:h-28 sm:w-28",
 };
 
 /**

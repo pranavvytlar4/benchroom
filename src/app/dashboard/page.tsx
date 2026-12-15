@@ -191,10 +191,10 @@ async function DashboardView() {
                   <OrgLogo
                     name={activeMembership.organization.name}
                     logoUrl={orgLogoUrl}
-                    size="lg"
+                    size="xl"
                     className={
                       orgBannerUrl
-                        ? "relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-lg sm:-mt-16"
+                        ? "relative z-20 -mt-16 border-4 border-bg-elev bg-bg-elev shadow-xl sm:-mt-20"
                         : ""
                     }
                   />

@@ -231,8 +231,8 @@ export function OrgBrandingFields({
           <OrgLogo
             name={displayOrgName}
             logoUrl={effectiveLogoPreview}
-            size="lg"
-            className="relative z-20 -mt-10 border-4 border-bg-elev bg-bg-elev shadow-lg sm:-mt-12"
+            size="xl"
+            className="relative z-20 -mt-14 border-4 border-bg-elev bg-bg-elev shadow-xl sm:-mt-16"
           />
           <div className="min-w-0 pt-2.5">
             <p className="truncate text-base font-semibold text-ink">
