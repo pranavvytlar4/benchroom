@@ -6,6 +6,7 @@ interface AuroraBackgroundProps {
   children?: ReactNode;
   className?: string;
   subtle?: boolean;
+  hideGrid?: boolean;
 }
 
 /**
@@ -15,6 +16,7 @@ export function AuroraBackground({
   children,
   className = "",
   subtle = false,
+  hideGrid = false,
 }: AuroraBackgroundProps) {
   return (
     <div className={`relative isolate min-h-full w-full overflow-x-clip bg-bg ${className}`}>
@@ -22,11 +24,13 @@ export function AuroraBackground({
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
       >
-        <div
-          className={`studio-grid-bg absolute inset-0 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_20%,#000_45%,transparent_100%)] ${
-            subtle ? "opacity-40" : "opacity-65"
-          }`}
-        />
+        {!hideGrid && (
+          <div
+            className={`studio-grid-bg absolute inset-0 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_20%,#000_45%,transparent_100%)] ${
+              subtle ? "opacity-40" : "opacity-65"
+            }`}
+          />
+        )}
 
         <div
           className={`${subtle ? "" : "animate-aurora-a will-change-transform"} absolute -top-44 left-[4%] h-[46rem] w-[52rem] rounded-full ${

@@ -7,6 +7,7 @@ import { LandingHeroText } from "@/components/landing-hero-text";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { BenchroomBrand } from "@/components/ui/benchroom-brand";
 import { BenchroomLogo } from "@/components/ui/benchroom-logo";
+import { BenchroomParticleLogo } from "@/components/ui/benchroom-particle-logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface LandingShowcaseProps {
@@ -40,7 +41,10 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
       }}
       className="no-copy-page select-none"
     >
-      <AuroraBackground className="flex min-h-screen flex-col justify-between">
+      <AuroraBackground
+        hideGrid={!prefersReduced}
+        className="flex min-h-screen flex-col justify-between"
+      >
         <LandingAmbientMotion />
 
         {/* Outer Edge Header Navigation */}
@@ -68,9 +72,17 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
         {/* Centered Showcase Stage */}
         <main
           id="main-content"
-          className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6 sm:py-24"
+          className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-10 text-center sm:px-6 sm:py-14"
         >
-          <div className="mx-auto w-full max-w-[920px] space-y-8">
+          <div className="mx-auto w-full max-w-[920px] space-y-6">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <BenchroomParticleLogo />
+            </motion.div>
+
             <div className="mx-auto max-w-3xl">
               <LandingHeroText />
             </div>
