@@ -895,6 +895,7 @@ function mergePageItemsIntoRowsAndMatrix(pageItems: StructuredTextItem[]): {
 
   // Merge glyphs within the same row into distinct X-cell fragments
   const rowFragments: CellFragment[][] = [];
+  const rawBucketItemsByRow: StructuredTextItem[][] = [];
   for (const bucket of rowBuckets) {
     bucket.items.sort((a, b) => a.x - b.x);
     const cells: CellFragment[] = [];
@@ -925,6 +926,7 @@ function mergePageItemsIntoRowsAndMatrix(pageItems: StructuredTextItem[]): {
     }
     if (cells.length > 0) {
       rowFragments.push(cells);
+      rawBucketItemsByRow.push(bucket.items);
     }
   }
 
@@ -944,13 +946,13 @@ function mergePageItemsIntoRowsAndMatrix(pageItems: StructuredTextItem[]): {
     };
   }
 
-  // Collect modal column intervals (center X + left X) from table rows
+  // Collect modal column intervals (tight <= 8pt clustering so adjacent mark columns never merge)
   const anchors: { center: number; count: number }[] = [];
   const sampleGridRows = dataRowFragments.slice(0, 25);
   for (const row of sampleGridRows) {
     for (const cell of row) {
       const center = (cell.x + cell.endX) / 2;
-      let match = anchors.find((a) => Math.abs(a.center - center) <= 14);
+      let match = anchors.find((a) => Math.abs(a.center - center) <= 8);
       if (!match) {
         match = { center, count: 0 };
         anchors.push(match);
@@ -974,33 +976,80 @@ function mergePageItemsIntoRowsAndMatrix(pageItems: StructuredTextItem[]): {
     };
   }
 
+  const findNearestCol = (centerX: number) => {
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < columnCenters.length; i += 1) {
+      const dist = Math.abs(columnCenters[i] - centerX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  };
+
   const matrix: string[][] = [];
-  for (const row of rowFragments) {
-    // Banner/title rows with 1 wide fragment keep as single-cell preamble row
+  for (let rowIndex = 0; rowIndex < rowFragments.length; rowIndex += 1) {
+    const row = rowFragments[rowIndex];
+    const isDataRow = row.some((c) => looksLikeRollNumber(c.text));
+
+    // Banner/title rows spanning widely above table keep as single-cell preamble row
     if (
+      !isDataRow &&
       row.length === 1 &&
-      row[0].endX - row[0].x > 120 &&
-      !looksLikeRollNumber(row[0].text)
+      row[0].endX - row[0].x > 160 &&
+      rawBucketItemsByRow[rowIndex].length <= 3
     ) {
       matrix.push([row[0].text]);
       continue;
     }
 
     const alignedRow = Array<string>(columnCenters.length).fill("");
-    for (const cell of row) {
-      const cellCenter = (cell.x + cell.endX) / 2;
-      let bestIdx = 0;
-      let bestDist = Infinity;
-      for (let i = 0; i < columnCenters.length; i += 1) {
-        const dist = Math.abs(columnCenters[i] - cellCenter);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestIdx = i;
-        }
+    if (isDataRow) {
+      for (const cell of row) {
+        const idx = findNearestCol((cell.x + cell.endX) / 2);
+        alignedRow[idx] = alignedRow[idx]
+          ? `${alignedRow[idx]} ${cell.text}`
+          : cell.text;
       }
-      alignedRow[bestIdx] = alignedRow[bestIdx]
-        ? `${alignedRow[bestIdx]} ${cell.text}`
-        : cell.text;
+    } else {
+      // On header/non-data rows, route each raw PDF text item independently by X
+      // so wide adjacent header labels (e.g. Sub1 & Sub2 separated by 4pt) never merge.
+      const items = rawBucketItemsByRow[rowIndex];
+      const slotItems: StructuredTextItem[][] = Array.from(
+        { length: columnCenters.length },
+        () => []
+      );
+      for (const item of items) {
+        const cleanStr = item.str.replace(/[\r\n\t\u0000]+/g, " ").trim();
+        if (!cleanStr) continue;
+        const fs = Math.max(6, Math.min(24, item.fontSize || 10));
+        const w = item.width > 0 ? item.width : estimatePdfSpanWidth(cleanStr, fs);
+        const idx = findNearestCol(item.x + w / 2);
+        slotItems[idx].push(item);
+      }
+      for (let colIdx = 0; colIdx < columnCenters.length; colIdx += 1) {
+        const itemsInCol = slotItems[colIdx];
+        if (itemsInCol.length === 0) continue;
+        let built = "";
+        let prevEnd: number | null = null;
+        for (const it of itemsInCol) {
+          const cleanStr = it.str.replace(/[\r\n\t\u0000]+/g, " ").trim();
+          if (!cleanStr) continue;
+          const fs = Math.max(6, Math.min(24, it.fontSize || 10));
+          const w = it.width > 0 ? it.width : estimatePdfSpanWidth(cleanStr, fs);
+          if (!built) {
+            built = cleanStr;
+          } else if (prevEnd !== null && it.x - prevEnd >= Math.max(1.2, fs * 0.16)) {
+            built += ` ${cleanStr}`;
+          } else {
+            built += cleanStr;
+          }
+          prevEnd = Math.max(prevEnd ?? 0, it.x + w);
+        }
+        alignedRow[colIdx] = built.trim();
+      }
     }
     matrix.push(alignedRow);
   }

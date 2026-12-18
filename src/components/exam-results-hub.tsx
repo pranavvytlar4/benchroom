@@ -312,6 +312,15 @@ export function ExamResultsHub({
   const [editSubjectMappings, setEditSubjectMappings] = useState<
     ExamResultSubjectMapping[]
   >([]);
+  const [editReplacementFile, setEditReplacementFile] = useState<File | null>(null);
+  const [editReplacementDocMeta, setEditReplacementDocMeta] = useState<{
+    fileUrl: string;
+    fileName: string;
+    mimeType: string;
+    fileSizeBytes: number;
+  } | null>(null);
+  const [editHasReplacedRecords, setEditHasReplacedRecords] = useState(false);
+  const [reparsingEditFile, setReparsingEditFile] = useState(false);
   const [batchRecordFilter, setBatchRecordFilter] = useState("");
   const [savingBatchEdit, setSavingBatchEdit] = useState(false);
   const [deletingBatchId, setDeletingBatchId] = useState<string | null>(null);
@@ -663,22 +672,44 @@ export function ExamResultsHub({
     }
   }
 
-  async function openEditBatchModal(batch: StaffExamResultBatchSummary) {
-    setEditingBatch(batch);
-    setEditTitle(batch.title);
-    setEditDescription(batch.description ?? "");
-    setEditExamType(batch.examType);
-    setEditSemester(batch.semesterNumber ? String(batch.semesterNumber) : "");
+  async function openEditBatchById(
+    batchId: string,
+    fallbackSummary?: StaffExamResultBatchSummary
+  ) {
+    setUploadError(null);
+    if (fallbackSummary) {
+      setEditingBatch(fallbackSummary);
+      setEditTitle(fallbackSummary.title);
+      setEditDescription(fallbackSummary.description ?? "");
+      setEditExamType(fallbackSummary.examType);
+      setEditSemester(
+        fallbackSummary.semesterNumber
+          ? String(fallbackSummary.semesterNumber)
+          : ""
+      );
+    }
     setViewBatchRecords([]);
     setEditSubjectMappings([]);
+    setEditReplacementFile(null);
+    setEditReplacementDocMeta(null);
+    setEditHasReplacedRecords(false);
     setBatchRecordFilter("");
     setLoadingBatchDetail(true);
 
     try {
-      const res = await fetch(`/api/org/${organizationId}/results/${batch.id}`);
+      const res = await fetch(`/api/org/${organizationId}/results/${batchId}`);
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Unable to load exam result records.");
+      }
+      if (data.batch) {
+        setEditingBatch(data.batch);
+        setEditTitle(data.batch.title);
+        setEditDescription(data.batch.description ?? "");
+        setEditExamType(data.batch.examType);
+        setEditSemester(
+          data.batch.semesterNumber ? String(data.batch.semesterNumber) : ""
+        );
       }
       const loadedRecords = (data.records ?? []) as ParsedExamResultRow[];
       setViewBatchRecords(loadedRecords);
@@ -690,6 +721,86 @@ export function ExamResultsHub({
       setEditingBatch(null);
     } finally {
       setLoadingBatchDetail(false);
+    }
+  }
+
+  async function openEditBatchModal(batch: StaffExamResultBatchSummary) {
+    await openEditBatchById(batch.id, batch);
+  }
+
+  async function handleReplacementFileSelected(file: File | null) {
+    if (!editingBatch) return;
+    setEditReplacementFile(file);
+    setEditReplacementDocMeta(null);
+    setUploadError(null);
+    if (!file) return;
+
+    setReparsingEditFile(true);
+    try {
+      const targetNode = editingBatch.sectionId
+        ? { nodeLevel: "SECTION" as const, nodeId: editingBatch.sectionId }
+        : editingBatch.yearId
+          ? { nodeLevel: "YEAR" as const, nodeId: editingBatch.yearId }
+          : editingBatch.batchId
+            ? { nodeLevel: "BATCH" as const, nodeId: editingBatch.batchId }
+            : editingBatch.departmentId
+              ? {
+                  nodeLevel: "DEPARTMENT" as const,
+                  nodeId: editingBatch.departmentId,
+                }
+              : editingBatch.regulationId
+                ? {
+                    nodeLevel: "REGULATION" as const,
+                    nodeId: editingBatch.regulationId,
+                  }
+                : { nodeLevel: "ORG" as const, nodeId: organizationId };
+
+      const formData = new FormData();
+      formData.append("file", file);
+      if (editingBatch.departmentId) {
+        formData.append("departmentId", editingBatch.departmentId);
+      }
+      if (editSemester) {
+        formData.append("semesterNumber", editSemester);
+      }
+
+      const [uploaded, parseRes] = await Promise.all([
+        uploadOrgFile({
+          organizationId,
+          contentType: "EXAM_RESULT_DOCUMENT",
+          file,
+          nodeLevel: targetNode.nodeLevel,
+          nodeId: targetNode.nodeId,
+        }),
+        fetch(`/api/org/${organizationId}/results/parse`, {
+          method: "POST",
+          body: formData,
+        }),
+      ]);
+      const parseData = await parseRes.json();
+      if (!parseRes.ok) {
+        throw new Error(parseData.error || "Failed to parse replacement file.");
+      }
+
+      const recs = (parseData.records ?? []) as ParsedExamResultRow[];
+      if (recs.length === 0) {
+        throw new Error(
+          parseData.warnings?.[0] ||
+            "No roll-number result records were extracted from that file."
+        );
+      }
+
+      setEditReplacementDocMeta(uploaded);
+      setViewBatchRecords(recs);
+      setEditSubjectMappings(buildInitialSubjectMappings(recs));
+      setEditHasReplacedRecords(true);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Could not re-parse uploaded file."
+      );
+      setEditReplacementFile(null);
+    } finally {
+      setReparsingEditFile(false);
     }
   }
 
@@ -710,6 +821,20 @@ export function ExamResultsHub({
             description: editDescription.trim() || null,
             examType: editExamType,
             semesterNumber: editSemester ? Number(editSemester) : null,
+            ...(editReplacementDocMeta
+              ? { document: editReplacementDocMeta }
+              : {}),
+            ...(editHasReplacedRecords
+              ? {
+                  records: viewBatchRecords.map((row) => ({
+                    ...row,
+                    rollNumber: normalizeRollNumber(row.rollNumber),
+                    subjects: (row.subjects ?? []).filter(
+                      (s) => s.subjectName.trim().length > 0
+                    ),
+                  })),
+                }
+              : {}),
             ...(editSubjectMappings.length > 0
               ? { subjectMappings: editSubjectMappings }
               : {}),
@@ -724,6 +849,9 @@ export function ExamResultsHub({
         prev.map((item) => (item.id === editingBatch.id ? data.batch : item))
       );
       setEditingBatch(null);
+      if (hasSearched && searchedRoll) {
+        void handleSearchSubmit();
+      }
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : "Failed to update exam results."
@@ -1457,14 +1585,39 @@ export function ExamResultsHub({
                           prefix="Published"
                           className="text-[11px] text-ink-muted"
                         />
-                        <button
-                          type="button"
-                          onClick={() => window.print()}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg-subtle px-2.5 py-1 text-xs font-medium text-ink-muted transition hover:text-ink print:hidden"
-                        >
-                          <Printer className="h-3.5 w-3.5" />
-                          Print Card
-                        </button>
+                        <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+                          {canUpload &&
+                            Array.isArray(match.subjects) &&
+                            match.subjects.some(
+                              (s) =>
+                                /^Column \d+$/i.test(s.subjectName) ||
+                                !s.subjectCode
+                            ) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void openEditBatchById(
+                                    match.resultBatch.id,
+                                    batches.find(
+                                      (b) => b.id === match.resultBatch.id
+                                    )
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent transition hover:bg-accent/20"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                                Fix Subject Codes / Re-parse
+                              </button>
+                            )}
+                          <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg-subtle px-2.5 py-1 text-xs font-medium text-ink-muted transition hover:text-ink"
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            Print Card
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -1803,6 +1956,23 @@ export function ExamResultsHub({
                 </div>
               ) : (
                 <div className="space-y-4">
+                  <FileDropzone
+                    file={editReplacementFile}
+                    onFileSelect={(f) => void handleReplacementFileSelected(f)}
+                    accept=".xlsx,.csv,.docx,.txt,.pdf"
+                    allowedExtensions={
+                      ALLOWED_EXTENSIONS_BY_UPLOAD_KIND.EXAM_RESULT_DOCUMENT
+                    }
+                    maxUploadMb={maxUploadMb}
+                    disabled={reparsingEditFile || savingBatchEdit}
+                    label="Re-upload Document to Re-extract Results (.pdf, .xlsx, .csv, .docx)"
+                  />
+                  {reparsingEditFile && (
+                    <div className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-4 py-2 text-xs text-accent">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Re-extracting subjects, codes, and student results...
+                    </div>
+                  )}
                   {editSubjectMappings.length > 0 && (
                     <SubjectMappingPanel
                       title="Batch Subject Code & Name Mapping (Applies to All Students on Save)"
@@ -1905,7 +2075,7 @@ export function ExamResultsHub({
                 </button>
                 <button
                   type="submit"
-                  disabled={savingBatchEdit || loadingBatchDetail}
+                  disabled={savingBatchEdit || loadingBatchDetail || reparsingEditFile}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-5 py-2 text-xs font-semibold text-accent-ink shadow-sm transition hover:brightness-110 disabled:opacity-50"
                 >
                   {savingBatchEdit ? (

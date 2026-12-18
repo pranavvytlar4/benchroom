@@ -1594,6 +1594,7 @@ export const examResultBatchUpdateSchema = z.object({
   description: z.string().trim().max(1000).nullable().optional(),
   examType: examResultTypeEnum.optional(),
   semesterNumber: z.coerce.number().int().min(1).max(12).nullable().optional(),
+  document: examResultDocumentMetaSchema.optional(),
   records: z.array(parsedExamResultRowSchema).min(1).max(2500).optional(),
   subjectMappings: z.array(examResultSubjectMappingSchema).max(60).optional(),
 });

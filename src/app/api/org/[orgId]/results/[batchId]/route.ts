@@ -2,14 +2,18 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import {
   applySubjectMappingsToRecords,
+  enrichExamResultSubjectsWithCatalog,
   examResultBatchUpdateSchema,
   type ExamResultSubjectScore,
 } from "@/lib/exam-results";
 import { getPrisma } from "@/lib/prisma";
+import { isValidOrgStorageUrl, validateContentUpload } from "@/lib/upload-rules";
+import { parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   assertStaffCanAccessResultBatch,
   EXAM_RESULT_BATCH_INCLUDE,
+  getOrgSubjectCatalogForResults,
   serializeExamResultBatchForStaff,
   toExamResultRecordCreateInputs,
 } from "@/server/exam-results";
@@ -124,12 +128,47 @@ export async function PATCH(
       nextSemesterId = resolved.semesterId;
     }
 
+    if (body.document) {
+      if (!isValidOrgStorageUrl(orgId, body.document.fileUrl)) {
+        throw new AppError(400, "Invalid uploaded document reference.");
+      }
+      const org = await prisma.organization.findUniqueOrThrow({
+        where: { id: orgId },
+        select: { settings: true },
+      });
+      const settings = parseOrgSettings(org.settings);
+      const docCheck = validateContentUpload({
+        contentType: "EXAM_RESULT_DOCUMENT",
+        fileName: body.document.fileName,
+        mimeType: body.document.mimeType,
+        sizeBytes: body.document.fileSizeBytes,
+        maxUploadMb: settings.maxUploadMb,
+      });
+      if (!docCheck.valid) {
+        throw new AppError(400, docCheck.error);
+      }
+    }
+
+    const effectiveSem =
+      body.semesterNumber !== undefined
+        ? body.semesterNumber
+        : existing.semesterNumber;
+    const catalog = await getOrgSubjectCatalogForResults({
+      organizationId: orgId,
+      departmentId: existing.departmentId ?? null,
+      semesterNumber: effectiveSem,
+    });
+
     const updated = await prisma.$transaction(async (tx) => {
       if (body.records) {
         const mappedRecords = body.subjectMappings?.length
           ? applySubjectMappingsToRecords(body.records, body.subjectMappings)
           : body.records;
-        const recordInputs = toExamResultRecordCreateInputs(orgId, mappedRecords);
+        const enrichedRecords = enrichExamResultSubjectsWithCatalog(
+          mappedRecords,
+          catalog
+        );
+        const recordInputs = toExamResultRecordCreateInputs(orgId, enrichedRecords);
         if (recordInputs.length === 0) {
           throw new AppError(
             400,
@@ -210,6 +249,14 @@ export async function PATCH(
           ...(body.examType !== undefined ? { examType: body.examType } : {}),
           ...(body.semesterNumber !== undefined
             ? { semesterNumber: nextSemesterNumber, semesterId: nextSemesterId }
+            : {}),
+          ...(body.document
+            ? {
+                fileUrl: body.document.fileUrl,
+                fileName: body.document.fileName,
+                mimeType: body.document.mimeType,
+                fileSizeBytes: body.document.fileSizeBytes,
+              }
             : {}),
         },
         include: EXAM_RESULT_BATCH_INCLUDE,
