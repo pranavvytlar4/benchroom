@@ -208,10 +208,15 @@ describe("section student directory helpers", () => {
     });
     const csv = buildSectionStudentsCsv(filtered.rows);
     expect(csv.startsWith("\uFEFF")).toBe(true);
-    expect(csv).toContain("Roll Number,Student Name,Role,Username,Email,Section,Account Status");
-    expect(csv).toContain("26CSD01,Ananya Rao,CR,'@ananya,ananya@college.edu");
-    expect(csv).toContain("26CSD03,Charan Patel,Student,,charan@college.edu");
-    expect(csv).toContain("Pending Invite");
+    expect(csv).toContain(
+      "Roll Number,Student Name,Role,Username,Email,Regulation,Department,Batch,Year,Section,Account Status"
+    );
+    expect(csv).toContain(
+      "26CSD01,Ananya Rao,CR,'@ananya,ananya@college.edu,R25,CSD,2026-2030,1st Year,CSD-A,Active"
+    );
+    expect(csv).toContain(
+      "26CSD03,Charan Patel,Student,,charan@college.edu,R25,CSD,2026-2030,1st Year,CSD-A,Pending Invite"
+    );
   });
 
   it("grants /students access only to faculty/staff/leadership roles and blocks Student/CR/Guest", () => {

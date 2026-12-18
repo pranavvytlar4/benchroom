@@ -319,13 +319,17 @@ export function StudentsDirectory({
                       <th className="px-4 py-3 font-semibold">Student</th>
                       <th className="px-4 py-3 font-semibold">Role</th>
                       <th className="px-4 py-3 font-semibold">Email</th>
+                      <th className="px-4 py-3 font-semibold">Regulation</th>
+                      <th className="px-4 py-3 font-semibold">Department</th>
+                      <th className="px-4 py-3 font-semibold">Batch</th>
+                      <th className="px-4 py-3 font-semibold">Year</th>
                       <th className="px-4 py-3 font-semibold">Section</th>
                       <th className="px-4 py-3 font-semibold">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line/70">
                     {directory.rows.map((row, index) => {
-                      const { student, sectionLabels } = row;
+                      const { student, hierarchyColumns, sectionShortNames } = row;
                       const isCr = student.roleName === "CR";
                       return (
                         <tr
@@ -362,17 +366,24 @@ export function StudentsDirectory({
                           <td className="px-4 py-3 text-ink-muted">
                             {student.email}
                           </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-ink-muted">
+                            {hierarchyColumns?.regulation || "—"}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap font-medium text-ink">
+                            {hierarchyColumns?.department || "—"}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-ink-muted">
+                            {hierarchyColumns?.batch || "—"}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-ink-muted">
+                            {hierarchyColumns?.year || "—"}
+                          </td>
                           <td className="px-4 py-3">
-                            <div className="flex flex-wrap gap-1">
-                              {sectionLabels.map((label) => (
-                                <span
-                                  key={label}
-                                  className="inline-flex rounded-md border border-line bg-bg-elev px-2 py-0.5 text-[11px] text-ink-muted"
-                                >
-                                  {label}
-                                </span>
-                              ))}
-                            </div>
+                            <span className="inline-flex rounded-md border border-line bg-bg-elev px-2 py-0.5 text-[11px] font-medium text-ink">
+                              {hierarchyColumns?.section ||
+                                sectionShortNames.join(", ") ||
+                                "—"}
+                            </span>
                           </td>
                           <td className="px-4 py-3">
                             <span

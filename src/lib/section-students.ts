@@ -5,6 +5,8 @@ import {
 } from "@/lib/academic-hierarchy";
 import {
   escapeCsvCell,
+  extractHierarchyColumnValues,
+  type HierarchyColumnValues,
   type SectionStudentRosterEntry,
 } from "@/lib/submission-roster";
 
@@ -14,6 +16,7 @@ export interface SectionStudentDirectoryRow {
   student: SectionStudentRosterEntry;
   sectionLabels: string[];
   sectionShortNames: string[];
+  hierarchyColumns?: HierarchyColumnValues;
 }
 
 export interface SectionStudentDirectoryResult {
@@ -150,6 +153,10 @@ export function filterSectionStudentDirectory(params: {
 
     const sectionLabels = sectionMetaList.map((sec) => sec.label);
     const sectionShortNames = sectionMetaList.map((sec) => sec.name);
+    const hierarchyColumns = extractHierarchyColumnValues(
+      sectionMetaList,
+      sectionLabels
+    );
 
     if (normalizedQuery) {
       const haystack = [
@@ -173,6 +180,7 @@ export function filterSectionStudentDirectory(params: {
       student,
       sectionLabels,
       sectionShortNames,
+      hierarchyColumns,
     });
   }
 
@@ -232,19 +240,30 @@ export function buildSectionStudentsCsv(
     "Role",
     "Username",
     "Email",
+    "Regulation",
+    "Department",
+    "Batch",
+    "Year",
     "Section",
     "Account Status",
   ];
   const lines = [headers.map(escapeCsvCell).join(",")];
 
   for (const row of rows) {
+    const hierarchy =
+      row.hierarchyColumns ??
+      extractHierarchyColumnValues([], row.sectionLabels);
     const cols = [
       row.student.rollNumber ?? "",
       row.student.name,
       row.student.roleName,
       row.student.username ? `@${row.student.username}` : "",
       row.student.email,
-      row.sectionLabels.join(" | "),
+      hierarchy.regulation,
+      hierarchy.department,
+      hierarchy.batch,
+      hierarchy.year,
+      hierarchy.section,
       row.student.isPendingInvite ? "Pending Invite" : "Active",
     ];
     lines.push(cols.map(escapeCsvCell).join(","));

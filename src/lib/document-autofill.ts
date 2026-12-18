@@ -18,6 +18,10 @@ export type AutoFillFieldKey =
   | "githubUrl"
   | "websiteUrl"
   | "status"
+  | "regulation"
+  | "department"
+  | "batch"
+  | "year"
   | "section";
 
 export interface AutoFillColumnSpec {
@@ -100,6 +104,14 @@ export function getAutoFillFieldValue(
       return record.websiteUrl;
     case "status":
       return record.status;
+    case "regulation":
+      return record.regulation ?? "";
+    case "department":
+      return record.department ?? "";
+    case "batch":
+      return record.batch ?? "";
+    case "year":
+      return record.year ?? "";
     case "section":
       return record.section;
   }
@@ -208,6 +220,26 @@ export function matchTemplateHeaderToField(
     normalized === "ppt name"
   ) {
     return "title";
+  }
+
+  if (normalized.includes("regulation") || normalized === "reg") {
+    return "regulation";
+  }
+
+  if (
+    normalized.includes("department") ||
+    normalized === "dept" ||
+    normalized === "branch"
+  ) {
+    return "department";
+  }
+
+  if (normalized.includes("batch")) {
+    return "batch";
+  }
+
+  if (normalized.includes("year") || normalized === "yr") {
+    return "year";
   }
 
   if (normalized.includes("section") || normalized === "sec") {
@@ -403,6 +435,10 @@ function computeDocxColumnWidths(
     githubUrl: 17,
     websiteUrl: 17,
     status: 12,
+    regulation: 10,
+    department: 12,
+    batch: 14,
+    year: 10,
     section: 12,
   };
 

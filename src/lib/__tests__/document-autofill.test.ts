@@ -18,6 +18,10 @@ const PPT_RECORDS: AutoFillChecklistRecord[] = [
     githubUrl: "",
     websiteUrl: "",
     status: "Submitted",
+    regulation: "R25",
+    department: "CSM",
+    batch: "2025 to 2029",
+    year: "2 year",
     section: "CSM-A",
   },
   {
@@ -30,6 +34,10 @@ const PPT_RECORDS: AutoFillChecklistRecord[] = [
     githubUrl: "",
     websiteUrl: "",
     status: "Submitted",
+    regulation: "R25",
+    department: "CSM",
+    batch: "2025 to 2029",
+    year: "2 year",
     section: "CSM-A",
   },
 ];
@@ -316,6 +324,12 @@ describe("document-autofill", () => {
     const csvText = new TextDecoder().decode(emptyCsv.bytes);
     expect(csvText).toContain("Name,Roll No,Title,Date of Submitted");
     expect(csvText).toContain("Meera Nair,25R21A6601,Generative AI & Vision,2026-12-10 09:30");
+
+    expect(matchTemplateHeaderToField("Regulation", "PPT")).toBe("regulation");
+    expect(matchTemplateHeaderToField("Department", "PPT")).toBe("department");
+    expect(matchTemplateHeaderToField("Batch", "PPT")).toBe("batch");
+    expect(matchTemplateHeaderToField("Year", "PPT")).toBe("year");
+    expect(matchTemplateHeaderToField("Section", "PPT")).toBe("section");
 
     const mdTemplate = `# Project Sheet\n\n| Name of Team | Title | Date of Submitted | GitHub Link | Website Link |\n| --- | --- | --- | --- | --- |\n| | | | | |\n`;
     const filledMd = await autoFillChecklistDocument({

@@ -500,7 +500,13 @@ export function SubmissionRosterPanel({
                 <th className="px-3.5 py-2.5 font-semibold">Roll No.</th>
                 <th className="px-3.5 py-2.5 font-semibold">Student</th>
                 {!scopeFilter.sectionId && (
-                  <th className="px-3.5 py-2.5 font-semibold">Section</th>
+                  <>
+                    <th className="px-3.5 py-2.5 font-semibold">Regulation</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Department</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Batch</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Year</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Section</th>
+                  </>
                 )}
                 <th className="px-3.5 py-2.5 font-semibold">Status</th>
                 <th className="px-3.5 py-2.5 font-semibold">
@@ -534,9 +540,25 @@ export function SubmissionRosterPanel({
                       </p>
                     </td>
                     {!scopeFilter.sectionId && (
-                      <td className="px-3.5 py-3 align-top text-[11px] text-ink-muted">
-                        {row.sectionLabels.join(", ") || "—"}
-                      </td>
+                      <>
+                        <td className="px-3.5 py-3 align-top whitespace-nowrap text-[11px] text-ink-muted">
+                          {row.hierarchyColumns?.regulation || "—"}
+                        </td>
+                        <td className="px-3.5 py-3 align-top whitespace-nowrap text-[11px] font-medium text-ink">
+                          {row.hierarchyColumns?.department || "—"}
+                        </td>
+                        <td className="px-3.5 py-3 align-top whitespace-nowrap text-[11px] text-ink-muted">
+                          {row.hierarchyColumns?.batch || "—"}
+                        </td>
+                        <td className="px-3.5 py-3 align-top whitespace-nowrap text-[11px] text-ink-muted">
+                          {row.hierarchyColumns?.year || "—"}
+                        </td>
+                        <td className="px-3.5 py-3 align-top whitespace-nowrap text-[11px] font-medium text-ink">
+                          {row.hierarchyColumns?.section ||
+                            row.sectionLabels.join(", ") ||
+                            "—"}
+                        </td>
+                      </>
                     )}
                     <td className="px-3.5 py-3 align-top">
                       {row.submitted ? (

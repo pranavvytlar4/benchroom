@@ -34,6 +34,14 @@ export interface SubmissionRosterMatch {
   teamMembersLabel?: string | null;
 }
 
+export interface HierarchyColumnValues {
+  regulation: string;
+  department: string;
+  batch: string;
+  year: string;
+  section: string;
+}
+
 export interface AutoFillChecklistRecord {
   sno: number;
   name: string;
@@ -44,6 +52,10 @@ export interface AutoFillChecklistRecord {
   githubUrl: string;
   websiteUrl: string;
   status: string;
+  regulation?: string;
+  department?: string;
+  batch?: string;
+  year?: string;
   section: string;
 }
 
@@ -59,6 +71,78 @@ export interface StudentChecklistRow {
   submissionCount: number;
   latestSubmission: SubmissionRosterMatch | null;
   sectionLabels: string[];
+  hierarchyColumns?: HierarchyColumnValues;
+}
+
+/**
+ * Extracts ordered, deduplicated Regulation, Department, Batch, Year, and Section values
+ * from matched section metadata (or `→`-delimited labels as fallback).
+ */
+export function extractHierarchyColumnValues(
+  sectionMetaList: ReadonlyArray<
+    Pick<
+      SectionHierarchyOption,
+      "regulationName" | "departmentCode" | "batchName" | "yearLabel" | "name"
+    >
+  >,
+  fallbackLabels: ReadonlyArray<string> = []
+): HierarchyColumnValues {
+  const uniqueJoin = (values: ReadonlyArray<string | null | undefined>) => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const v of values) {
+      const cleaned = v?.trim() ?? "";
+      if (!cleaned || seen.has(cleaned)) continue;
+      seen.add(cleaned);
+      out.push(cleaned);
+    }
+    return out.join(" | ");
+  };
+
+  if (sectionMetaList.length > 0) {
+    return {
+      regulation: uniqueJoin(sectionMetaList.map((s) => s.regulationName)),
+      department: uniqueJoin(sectionMetaList.map((s) => s.departmentCode)),
+      batch: uniqueJoin(sectionMetaList.map((s) => s.batchName)),
+      year: uniqueJoin(sectionMetaList.map((s) => s.yearLabel)),
+      section: uniqueJoin(sectionMetaList.map((s) => s.name)),
+    };
+  }
+
+  const regs: string[] = [];
+  const depts: string[] = [];
+  const batches: string[] = [];
+  const years: string[] = [];
+  const secs: string[] = [];
+
+  for (const label of fallbackLabels) {
+    const parts = label
+      .split("→")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length >= 5) {
+      regs.push(parts[0]);
+      depts.push(parts[1]);
+      batches.push(parts[2]);
+      years.push(parts[3]);
+      secs.push(parts.slice(4).join(" → "));
+    } else if (parts.length === 4) {
+      depts.push(parts[0]);
+      batches.push(parts[1]);
+      years.push(parts[2]);
+      secs.push(parts[3]);
+    } else if (label.trim()) {
+      secs.push(label.trim());
+    }
+  }
+
+  return {
+    regulation: uniqueJoin(regs),
+    department: uniqueJoin(depts),
+    batch: uniqueJoin(batches),
+    year: uniqueJoin(years),
+    section: uniqueJoin(secs),
+  };
 }
 
 export interface SectionSubmissionChecklistSummary {
@@ -149,10 +233,15 @@ export function buildSectionSubmissionChecklist(params: {
           )
         : matches;
 
-    const studentSectionLabels = student.sectionIds
+    const studentSections = student.sectionIds
       .filter((secId) => !hasScopeFilter || matchingSectionIds.has(secId))
-      .map((secId) => sectionsById.get(secId)?.label)
-      .filter((label): label is string => Boolean(label));
+      .map((secId) => sectionsById.get(secId))
+      .filter((sec): sec is SectionHierarchyOption => Boolean(sec));
+    const studentSectionLabels = studentSections.map((sec) => sec.label);
+    const hierarchyColumns = extractHierarchyColumnValues(
+      studentSections,
+      studentSectionLabels
+    );
 
     return {
       student,
@@ -160,6 +249,7 @@ export function buildSectionSubmissionChecklist(params: {
       submissionCount: sortedMatches.length,
       latestSubmission: sortedMatches[0] ?? null,
       sectionLabels: studentSectionLabels,
+      hierarchyColumns,
     };
   });
 
@@ -252,6 +342,10 @@ export function buildChecklistAutoFillRecords(params: {
         ? "Pending Signup"
         : "Not Submitted";
 
+    const hierarchy =
+      row.hierarchyColumns ??
+      extractHierarchyColumnValues([], row.sectionLabels);
+
     output.push({
       sno: output.length + 1,
       name: row.student.name,
@@ -262,7 +356,11 @@ export function buildChecklistAutoFillRecords(params: {
       githubUrl: latest?.githubUrl?.trim() || "",
       websiteUrl: latest?.websiteUrl?.trim() || "",
       status: statusText,
-      section: row.sectionLabels.join(" | "),
+      regulation: hierarchy.regulation,
+      department: hierarchy.department,
+      batch: hierarchy.batch,
+      year: hierarchy.year,
+      section: hierarchy.section || row.sectionLabels.join(" | "),
     });
   }
 
@@ -284,6 +382,10 @@ export function buildSubmissionChecklistCsv(params: {
           "Role",
           "Email",
           "Username",
+          "Regulation",
+          "Department",
+          "Batch",
+          "Year",
           "Section",
           "Submission Status",
           "Team Role",
@@ -302,6 +404,10 @@ export function buildSubmissionChecklistCsv(params: {
           "Role",
           "Email",
           "Username",
+          "Regulation",
+          "Department",
+          "Batch",
+          "Year",
           "Section",
           "Submission Status",
           "PPT Count",
@@ -323,14 +429,20 @@ export function buildSubmissionChecklistCsv(params: {
     const submittedDate = latest
       ? formatCsvTimestamp(latest.createdAt)
       : "";
-    const sectionText = row.sectionLabels.join(" | ");
+    const hierarchy =
+      row.hierarchyColumns ??
+      extractHierarchyColumnValues([], row.sectionLabels);
     const baseCols = [
       row.student.rollNumber ?? "",
       row.student.name,
       row.student.roleName,
       row.student.email,
       row.student.username ? `@${row.student.username}` : "",
-      sectionText,
+      hierarchy.regulation,
+      hierarchy.department,
+      hierarchy.batch,
+      hierarchy.year,
+      hierarchy.section,
       statusText,
     ];
 

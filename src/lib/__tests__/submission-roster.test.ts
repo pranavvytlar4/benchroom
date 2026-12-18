@@ -213,11 +213,17 @@ describe("section submission roster and CSV export", () => {
       kind: "PPT",
       rows: checklist.rows,
     });
-    expect(csv.startsWith("\uFEFFRoll Number,Student Name,Role")).toBe(true);
-    expect(csv).toContain("22CSE02,Arun Rao,CR");
-    expect(csv).toContain("Submitted,1,ML Notes");
-    expect(csv).toContain("22CSE10,Zoya Khan,Student");
-    expect(csv).toContain("Not Submitted,0");
+    expect(
+      csv.startsWith(
+        "\uFEFFRoll Number,Student Name,Role,Email,Username,Regulation,Department,Batch,Year,Section,Submission Status"
+      )
+    ).toBe(true);
+    expect(csv).toContain(
+      "22CSE02,Arun Rao,CR,arun@college.edu,'@arun,R25,CSE,2025-2029,2nd Year,A,Submitted,1,ML Notes"
+    );
+    expect(csv).toContain(
+      "22CSE10,Zoya Khan,Student,zoya@college.edu,'@zoya,R25,CSE,2025-2029,2nd Year,A,Not Submitted,0"
+    );
 
     expect(
       buildRosterCsvFilename({
@@ -270,6 +276,11 @@ describe("section submission roster and CSV export", () => {
       rollNo: "22CSE01",
       title: "Neural Networks Seminar",
       status: "Submitted",
+      regulation: "R25",
+      department: "CSE",
+      batch: "2025-2029",
+      year: "2nd Year",
+      section: "A",
     });
     expect(pptSubmittedOnly[0].submittedDate).toContain("2026");
 
@@ -357,7 +368,10 @@ describe("section submission roster and CSV export", () => {
       kind: "PROJECT",
       rows: projectSummary.rows,
     });
-    expect(projectCsv).toContain("Team Members,Latest Project Title,GitHub Link,Website Link");
+    expect(projectCsv).toContain(
+      "Regulation,Department,Batch,Year,Section,Submission Status,Team Role,Project Count,Team Members,Latest Project Title,GitHub Link,Website Link"
+    );
+    expect(projectCsv).toContain(",R25,CSE,2025-2029,2nd Year,A,Submitted,LEAD,1,");
     expect(projectCsv).toContain("https://github.com/org/smart-grid");
     expect(projectCsv).toContain("https://smart-grid.example.com");
   });
