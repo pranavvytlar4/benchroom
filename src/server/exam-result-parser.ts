@@ -1,6 +1,6 @@
 import zlib from "node:zlib";
 import JSZip from "jszip";
-import { extractTextItems, type StructuredTextItem } from "unpdf";
+import { getDocumentProxy } from "unpdf";
 import {
   looksLikeRollNumber,
   parseExamResultCsv,
@@ -818,69 +818,149 @@ function extractTextFromPdfBuffer(buffer: Buffer): string {
   return allLines.join("\n");
 }
 
+type PdfPageTextItem = {
+  str: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fontSize: number;
+  dir: string;
+  hasEOL: boolean;
+  rotated90: boolean;
+  rotatedDir: number;
+};
+
 type CellFragment = {
   x: number;
   endX: number;
   text: string;
 };
 
-function mergePageItemsIntoRowsAndMatrix(pageItems: StructuredTextItem[]): {
+function mergePageItemsIntoRowsAndMatrix(pageItems: PdfPageTextItem[]): {
   lines: string[];
   matrix: string[][];
 } {
-  const horizontal: StructuredTextItem[] = [];
-  const vertical: StructuredTextItem[] = [];
+  const horizontal: PdfPageTextItem[] = [];
+  const vertical: PdfPageTextItem[] = [];
 
   for (const item of pageItems) {
     if (!item.str || !item.str.replace(/\u0000/g, "").trim()) {
-      // Preserve explicit pure spaces only as zero-content spacing indicators if wide
-      if (item.str === " ") {
-        continue;
-      }
       continue;
     }
-    if (item.dir === "ttb") {
+    if (item.dir === "ttb" || item.rotated90) {
       vertical.push(item);
     } else {
       horizontal.push(item);
     }
   }
 
-  // Reassemble 90deg vertical headers (`dir === "ttb"`) grouped along X coordinate
+  // Determine the Y coordinate of the horizontal header row (or first student row)
+  // so 90-degree rotated column headers snap cleanly into the same table header row.
+  let highestDataY: number | null = null;
+  for (const item of horizontal) {
+    if (looksLikeRollNumber(item.str)) {
+      if (highestDataY === null || item.y > highestDataY) {
+        highestDataY = item.y;
+      }
+    }
+  }
+
+  // Reassemble 90deg vertical / rotated headers grouped along X coordinate
   if (vertical.length > 0) {
-    const colClusters: { x: number; parts: StructuredTextItem[] }[] = [];
+    const colClusters: { x: number; parts: PdfPageTextItem[] }[] = [];
     for (const item of vertical) {
-      let cluster = colClusters.find((c) => Math.abs(c.x - item.x) <= 7);
+      let cluster = colClusters.find((c) => Math.abs(c.x - item.x) <= 8);
       if (!cluster) {
         cluster = { x: item.x, parts: [] };
         colClusters.push(cluster);
       }
       cluster.parts.push(item);
     }
-    for (const cluster of colClusters) {
-      cluster.parts.sort((a, b) => a.y - b.y);
-      const joined = cluster.parts
-        .map((p) => p.str.trim())
-        .filter(Boolean)
-        .join(" ")
-        .trim();
-      if (joined) {
-        const topY = Math.max(...cluster.parts.map((p) => p.y));
+
+    const assembledClusters = colClusters
+      .map((cluster) => {
+        const cwScore = cluster.parts.reduce(
+          (sum, p) => sum + p.rotatedDir,
+          0
+        );
+        cluster.parts.sort((a, b) =>
+          cwScore < 0 ? b.y - a.y : a.y - b.y
+        );
+        const joined = cluster.parts
+          .map((p) => p.str.trim())
+          .filter(Boolean)
+          .join(" ")
+          .trim();
+        const minY = Math.min(...cluster.parts.map((p) => p.y));
+        const maxY = Math.max(...cluster.parts.map((p) => p.y));
         const fs = cluster.parts[0]?.fontSize || 9;
-        horizontal.push({
-          ...cluster.parts[0],
-          str: joined,
-          x: cluster.x,
-          y: topY,
-          width: Math.max(12, estimatePdfSpanWidth(joined, fs)),
-          dir: "ltr",
+        return {
+          cluster,
+          joined,
+          minY,
+          maxY,
+          fs,
+        };
+      })
+      .filter((c) => c.joined.length > 0);
+
+    // Find a horizontal header row above first data row to snap rotated column headers onto
+    let snappedHeaderY: number | null = null;
+    if (assembledClusters.length > 0) {
+      const bandMinY = Math.min(...assembledClusters.map((c) => c.minY));
+      const bandMaxY = Math.max(...assembledClusters.map((c) => c.maxY));
+      const headerRowCandidates = horizontal.filter(
+        (h) =>
+          (highestDataY === null || h.y > highestDataY + 4) &&
+          h.y >= bandMinY - 16 &&
+          h.y <= bandMaxY + 45
+      );
+      if (headerRowCandidates.length > 0) {
+        const yGroups: { y: number; count: number; hasKeyLabel: boolean }[] = [];
+        for (const cand of headerRowCandidates) {
+          let g = yGroups.find((item) => Math.abs(item.y - cand.y) <= 6);
+          if (!g) {
+            g = { y: cand.y, count: 0, hasKeyLabel: false };
+            yGroups.push(g);
+          }
+          g.count += 1;
+          if (/^(?:s\.?\s*no|sl\.?\s*no|htno|roll|reg|name)/i.test(cand.str.trim())) {
+            g.hasKeyLabel = true;
+          }
+        }
+        yGroups.sort((a, b) => {
+          if (a.hasKeyLabel !== b.hasKeyLabel) return a.hasKeyLabel ? -1 : 1;
+          if (a.count !== b.count) return b.count - a.count;
+          return a.y - b.y;
         });
+        snappedHeaderY = yGroups[0]?.y ?? null;
       }
+      if (snappedHeaderY === null) {
+        snappedHeaderY = bandMinY;
+      }
+    }
+
+    for (const { cluster, joined, minY, fs } of assembledClusters) {
+      const targetY =
+        snappedHeaderY !== null && Math.abs(minY - snappedHeaderY) <= 120
+          ? snappedHeaderY
+          : minY;
+      const colWidth = Math.max(8, fs);
+      horizontal.push({
+        ...cluster.parts[0],
+        str: joined,
+        x: cluster.x - colWidth / 2,
+        y: targetY,
+        width: colWidth,
+        dir: "ltr",
+        rotated90: false,
+      });
     }
   }
 
   // Group horizontal items into visual Y-rows (descending Y = top to bottom)
-  const rowBuckets: { y: number; items: StructuredTextItem[] }[] = [];
+  const rowBuckets: { y: number; items: PdfPageTextItem[] }[] = [];
   for (const item of horizontal) {
     const fs = Math.max(6, Math.min(24, item.fontSize || 10));
     const tol = Math.max(2.6, Math.min(6, fs * 0.42));
@@ -895,7 +975,7 @@ function mergePageItemsIntoRowsAndMatrix(pageItems: StructuredTextItem[]): {
 
   // Merge glyphs within the same row into distinct X-cell fragments
   const rowFragments: CellFragment[][] = [];
-  const rawBucketItemsByRow: StructuredTextItem[][] = [];
+  const rawBucketItemsByRow: PdfPageTextItem[][] = [];
   for (const bucket of rowBuckets) {
     bucket.items.sort((a, b) => a.x - b.x);
     const cells: CellFragment[] = [];
@@ -1017,7 +1097,7 @@ function mergePageItemsIntoRowsAndMatrix(pageItems: StructuredTextItem[]): {
       // On header/non-data rows, route each raw PDF text item independently by X
       // so wide adjacent header labels (e.g. Sub1 & Sub2 separated by 4pt) never merge.
       const items = rawBucketItemsByRow[rowIndex];
-      const slotItems: StructuredTextItem[][] = Array.from(
+      const slotItems: PdfPageTextItem[][] = Array.from(
         { length: columnCenters.length },
         () => []
       );
@@ -1034,19 +1114,26 @@ function mergePageItemsIntoRowsAndMatrix(pageItems: StructuredTextItem[]): {
         if (itemsInCol.length === 0) continue;
         let built = "";
         let prevEnd: number | null = null;
+        let prevY: number | null = null;
         for (const it of itemsInCol) {
           const cleanStr = it.str.replace(/[\r\n\t\u0000]+/g, " ").trim();
           if (!cleanStr) continue;
           const fs = Math.max(6, Math.min(24, it.fontSize || 10));
           const w = it.width > 0 ? it.width : estimatePdfSpanWidth(cleanStr, fs);
+          const lineChanged =
+            prevY !== null && Math.abs(it.y - prevY) > Math.max(2, fs * 0.35);
           if (!built) {
             built = cleanStr;
-          } else if (prevEnd !== null && it.x - prevEnd >= Math.max(1.2, fs * 0.16)) {
+          } else if (
+            lineChanged ||
+            (prevEnd !== null && it.x - prevEnd >= Math.max(1.2, fs * 0.16))
+          ) {
             built += ` ${cleanStr}`;
           } else {
             built += cleanStr;
           }
           prevEnd = Math.max(prevEnd ?? 0, it.x + w);
+          prevY = it.y;
         }
         alignedRow[colIdx] = built.trim();
       }
@@ -1084,20 +1171,57 @@ function scoreParsedOutputQuality(output: ExamResultParseOutput): number {
 async function parsePdfWithUnpdf(
   buffer: Buffer
 ): Promise<ExamResultParseOutput | null> {
+  let pdf: Awaited<ReturnType<typeof getDocumentProxy>> | null = null;
   try {
-    const result = await extractTextItems(new Uint8Array(buffer));
-    if (!result.items || result.items.length === 0) {
+    pdf = await getDocumentProxy(new Uint8Array(buffer));
+    if (!pdf || pdf.numPages === 0) {
       return null;
     }
 
     const allLines: string[] = [];
     const allMatrixRows: string[][] = [];
 
-    for (const pageItems of result.items) {
-      if (!pageItems || pageItems.length === 0) continue;
-      const { lines, matrix } = mergePageItemsIntoRowsAndMatrix(pageItems);
-      allLines.push(...lines);
-      allMatrixRows.push(...matrix);
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      try {
+        const textContent = await page.getTextContent();
+        const pageItems: PdfPageTextItem[] = [];
+        for (const rawItem of textContent.items) {
+          if (!("str" in rawItem) || rawItem.str == null) continue;
+          const [a, b, c, d, tx, ty] = rawItem.transform as [
+            number,
+            number,
+            number,
+            number,
+            number,
+            number,
+          ];
+          const rotated90 =
+            Math.abs(b) > Math.abs(a) * 1.2 && Math.abs(c) > Math.abs(d) * 1.2;
+          const fontSize = Math.max(
+            5,
+            Math.min(24, Math.hypot(c, d) || Math.hypot(a, b) || 10)
+          );
+          pageItems.push({
+            str: rawItem.str,
+            x: tx,
+            y: ty,
+            width: typeof rawItem.width === "number" ? rawItem.width : 0,
+            height: typeof rawItem.height === "number" ? rawItem.height : fontSize,
+            fontSize,
+            dir: rotated90 ? "ttb" : rawItem.dir || "ltr",
+            hasEOL: Boolean(rawItem.hasEOL),
+            rotated90,
+            rotatedDir: rotated90 ? (b >= 0 ? 1 : -1) : 0,
+          });
+        }
+        if (pageItems.length === 0) continue;
+        const { lines, matrix } = mergePageItemsIntoRowsAndMatrix(pageItems);
+        allLines.push(...lines);
+        allMatrixRows.push(...matrix);
+      } finally {
+        page.cleanup?.();
+      }
     }
 
     if (allLines.length === 0 && allMatrixRows.length === 0) {
@@ -1124,6 +1248,8 @@ async function parsePdfWithUnpdf(
     return best;
   } catch {
     return null;
+  } finally {
+    await pdf?.loadingTask?.destroy?.();
   }
 }
 

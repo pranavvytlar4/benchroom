@@ -830,6 +830,35 @@ export function ExamResultsHub({
     e.preventDefault();
     if (!editingBatch) return;
 
+    const hasUnmappedGenericColumns = editSubjectMappings.some(
+      (m) => !m.remove && /^Column\s+\d+$/i.test(m.subjectName.trim())
+    );
+    const hasMappingChanges = editSubjectMappings.some(
+      (m) =>
+        Boolean(m.remove) ||
+        m.subjectName.trim() !== m.fromSubjectName.trim() ||
+        (m.subjectCode ?? "") !== (m.fromSubjectCode ?? "")
+    );
+    const hasMetaChanges =
+      editTitle.trim() !== (editingBatch.title ?? "").trim() ||
+      (editDescription.trim() || "") !==
+        (editingBatch.description ?? "").trim() ||
+      editExamType !== editingBatch.examType ||
+      (editSemester ? Number(editSemester) : null) !==
+        (editingBatch.semesterNumber ?? null);
+
+    if (
+      !editHasReplacedRecords &&
+      !hasMappingChanges &&
+      !hasMetaChanges &&
+      hasUnmappedGenericColumns
+    ) {
+      setEditModalError(
+        "No changes selected yet — drop your PDF/Excel file above to re-extract subjects, or pick configured subjects from the dropdowns below before clicking Save Changes."
+      );
+      return;
+    }
+
     setSavingBatchEdit(true);
     setUploadError(null);
     setEditModalError(null);
@@ -1271,6 +1300,7 @@ export function ExamResultsHub({
                     semesterNumber={
                       uploadSemester ? Number(uploadSemester) : null
                     }
+                    sampleRecords={parsedRows}
                   />
                 )}
               </div>
@@ -2036,6 +2066,7 @@ export function ExamResultsHub({
                       semesterNumber={
                         editSemester ? Number(editSemester) : null
                       }
+                      sampleRecords={viewBatchRecords}
                     />
                   )}
                   <div className="space-y-2.5">
@@ -2156,6 +2187,7 @@ interface SubjectMappingPanelProps {
   subjectCatalog: OrgSubjectCatalogEntry[];
   departmentId: string | null;
   semesterNumber: number | null;
+  sampleRecords?: readonly ParsedExamResultRow[];
 }
 
 function SubjectMappingPanel({
@@ -2165,6 +2197,7 @@ function SubjectMappingPanel({
   subjectCatalog,
   departmentId,
   semesterNumber,
+  sampleRecords,
 }: SubjectMappingPanelProps) {
   const catalogOptions = useMemo(() => {
     const filtered = subjectCatalog.filter((entry) => {
@@ -2183,6 +2216,29 @@ function SubjectMappingPanel({
     });
     return filtered.length > 0 ? filtered : subjectCatalog;
   }, [subjectCatalog, departmentId, semesterNumber]);
+
+  const sampleValuesByKey = useMemo(() => {
+    const map = new Map<string, string[]>();
+    if (!sampleRecords || sampleRecords.length === 0) return map;
+    for (const row of sampleRecords.slice(0, 12)) {
+      for (const sub of row.subjects ?? []) {
+        const key = `${(sub.subjectCode ?? "").toLowerCase()}|${sub.subjectName.toLowerCase()}`;
+        const val =
+          sub.totalMarks ||
+          sub.grade ||
+          sub.internalMarks ||
+          sub.externalMarks ||
+          sub.status;
+        if (!val) continue;
+        const arr = map.get(key) ?? [];
+        if (arr.length < 3 && !arr.includes(val)) {
+          arr.push(val);
+          map.set(key, arr);
+        }
+      }
+    }
+    return map;
+  }, [sampleRecords]);
 
   const updateMapping = (
     idx: number,
@@ -2207,6 +2263,9 @@ function SubjectMappingPanel({
         {mappings.map((mapping, idx) => {
           const isGenericColumn =
             !mapping.remove && /^Column\s+\d+$/i.test(mapping.subjectName.trim());
+          const sampleVals = sampleValuesByKey.get(
+            `${(mapping.fromSubjectCode ?? "").toLowerCase()}|${mapping.fromSubjectName.toLowerCase()}`
+          );
           const matchedCatalogIdx = catalogOptions.findIndex((opt) => {
             const optCode = (opt.code ?? "").trim().toUpperCase();
             const mapCode = (mapping.subjectCode ?? "").trim().toUpperCase();
@@ -2251,6 +2310,11 @@ function SubjectMappingPanel({
                 <div className="flex items-center justify-between gap-2">
                   <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
                     Subject Name
+                    {sampleVals && sampleVals.length > 0 && (
+                      <span className="ml-1.5 font-mono font-normal lowercase text-ink-muted/80">
+                        ({sampleVals.join(", ")})
+                      </span>
+                    )}
                   </label>
                   {isGenericColumn && (
                     <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">

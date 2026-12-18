@@ -250,6 +250,12 @@ describe("exam results parsing & validation", () => {
       subjectCode: "25CS204ES",
       subjectName: "Data Structures",
     });
+    expect(
+      extractSubjectCodeAndName("2 5 C S 2 0 4 E S - Data Structures")
+    ).toEqual({
+      subjectCode: "25CS204ES",
+      subjectName: "Data Structures",
+    });
     expect(extractSubjectCodeAndName("Basic Electronics (25EC205ES)")).toEqual({
       subjectCode: "25EC205ES",
       subjectName: "Basic Electronics",
@@ -410,6 +416,87 @@ describe("exam results parsing & validation", () => {
     expect(bannerOnlyAboveRows.records[0].subjects[0]?.subjectName).toBe(
       "Column 2"
     );
+
+    // Wrapped two-row header merges subject code on top with full subject title below
+    const wrappedTwoRowHeaders = parseExamResultMatrix([
+      ["S.No", "HTNO", "25MA201BS", "25CH202BS"],
+      ["", "", "ODE & Vector Calculus", "Engineering Chemistry"],
+      ["1", "257R1A6601", "27", "17"],
+    ]);
+    expect(wrappedTwoRowHeaders.records).toHaveLength(1);
+    expect(wrappedTwoRowHeaders.records[0].subjects).toHaveLength(2);
+    expect(wrappedTwoRowHeaders.records[0].subjects[0]).toMatchObject({
+      subjectCode: "25MA201BS",
+      subjectName: "ODE & Vector Calculus",
+      totalMarks: "27",
+    });
+    expect(wrappedTwoRowHeaders.records[0].subjects[1]).toMatchObject({
+      subjectCode: "25CH202BS",
+      subjectName: "Engineering Chemistry",
+      totalMarks: "17",
+    });
+  });
+
+  it("extracts 90-degree rotated multi-part subject headers via PDF transform matrix", async () => {
+    const streamText = [
+      "BT /F1 9 Tf",
+      "1 0 0 1 40 650 Tm (S.No) Tj",
+      "1 0 0 1 90 650 Tm (HTNO) Tj",
+      "0 1 -1 0 200 650 Tm (25MA201BS) Tj",
+      "0 1 -1 0 200 710 Tm (MATHS) Tj",
+      "0 1 -1 0 250 650 Tm (25CH202BS) Tj",
+      "0 1 -1 0 250 710 Tm (CHEMISTRY) Tj",
+      "1 0 0 1 40 620 Tm (1) Tj",
+      "1 0 0 1 90 620 Tm (257R1A6601) Tj",
+      "1 0 0 1 200 620 Tm (27) Tj",
+      "1 0 0 1 250 620 Tm (17) Tj",
+      "1 0 0 1 40 605 Tm (2) Tj",
+      "1 0 0 1 90 605 Tm (257R1A6602) Tj",
+      "1 0 0 1 200 605 Tm (38) Tj",
+      "1 0 0 1 250 605 Tm (36) Tj",
+      "1 0 0 1 40 590 Tm (3) Tj",
+      "1 0 0 1 90 590 Tm (257R1A6603) Tj",
+      "1 0 0 1 200 590 Tm (39) Tj",
+      "1 0 0 1 250 590 Tm (37) Tj",
+      "ET",
+    ].join("\n");
+    const streamBuf = Buffer.from(streamText, "latin1");
+    const objs = [
+      "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+      "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+      "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+      `4 0 obj\n<< /Length ${streamBuf.length} >>\nstream\n${streamText}\nendstream\nendobj\n`,
+      "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    ];
+    let pdfRaw = "%PDF-1.4\n";
+    const offsets = [0];
+    for (const obj of objs) {
+      offsets.push(Buffer.byteLength(pdfRaw, "latin1"));
+      pdfRaw += obj;
+    }
+    const xrefOffset = Buffer.byteLength(pdfRaw, "latin1");
+    pdfRaw += `xref\n0 6\n0000000000 65535 f \n${offsets
+      .slice(1)
+      .map((n) => `${String(n).padStart(10, "0")} 00000 n \n`)
+      .join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+    const parsed = await parseExamResultFileBuffer({
+      fileName: "rotated_multi_col.pdf",
+      buffer: Buffer.from(pdfRaw, "latin1"),
+    });
+    expect(parsed.records).toHaveLength(3);
+    expect(parsed.records[0].rollNumber).toBe("257R1A6601");
+    expect(parsed.records[0].subjects).toHaveLength(2);
+    expect(parsed.records[0].subjects[0]).toMatchObject({
+      subjectCode: "25MA201BS",
+      subjectName: "MATHS",
+      totalMarks: "27",
+    });
+    expect(parsed.records[0].subjects[1]).toMatchObject({
+      subjectCode: "25CH202BS",
+      subjectName: "CHEMISTRY",
+      totalMarks: "17",
+    });
   });
 
   it("filters out non-roll labels and dedupes records cleanly", () => {

@@ -159,10 +159,18 @@ export function extractSubjectCodeAndName(rawHeader: string): {
   subjectCode: string | null;
   subjectName: string;
 } {
-  const cleaned = cleanCell(rawHeader);
-  if (!cleaned) {
+  const rawCleaned = cleanCell(rawHeader);
+  if (!rawCleaned) {
     return { subjectCode: null, subjectName: "" };
   }
+  // Collapse single spaced glyphs like "2 5 C S 2 0 4 E S - Data Structures"
+  const cleaned = rawCleaned.replace(
+    /\b(?:[A-Za-z0-9]\s+){3,}[A-Za-z0-9]\b/g,
+    (seg) => {
+      const joined = seg.replace(/\s+/g, "");
+      return looksLikeSubjectCodeToken(joined) ? joined.toUpperCase() : seg;
+    }
+  );
 
   // Pattern 1: "25CS204ES - Data Structures" / "25CS204ES: Data Structures" / "[25CS204ES] Data Structures"
   const leadingBracket =
@@ -865,24 +873,42 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
     }
   }
 
-  // Check if the row immediately AFTER headerIdx is a sub-header row (no roll numbers, e.g. Int / Ext / Total)
+  // Check if the row immediately AFTER headerIdx is a sub-header row (no roll numbers, e.g. Int / Ext / Total or wrapped subject names)
   if (hasClearHeader && dataRows.length > 1) {
     const nextRow = dataRows[0];
     const hasRollInNext = nextRow.some((c) => isStudentRollCellInHeaderCheck(c));
+    const rowAfterNextHasRoll = dataRows[1].some((c) =>
+      isStudentRollCellInHeaderCheck(c)
+    );
+    const nextRowText = nextRow.map(cleanCell).join(" ").trim();
+    const nextNonEmptyLabels = nextRow.filter((c) => {
+      const cell = cleanCell(c);
+      return (
+        cell.length > 0 &&
+        cell.length <= 50 &&
+        /[A-Za-z]{2,}/.test(cell) &&
+        !/^\d+(?:\.\d+)?$/.test(cell)
+      );
+    });
+    const looksLikeWrappedSubjectSubHeader =
+      rowAfterNextHasRoll &&
+      !BANNER_HEADER_EXCLUDE_REGEX.test(nextRowText) &&
+      nextNonEmptyLabels.length >= 2;
     const looksLikeSubHeader =
       !hasRollInNext &&
-      nextRow.some((c) => {
-        const r = classifyHeader(c);
-        return (
-          r === "internalMarks" ||
-          r === "externalMarks" ||
-          r === "totalMarks" ||
-          r === "grade" ||
-          r === "credits" ||
-          /\b(?:mid\s*[12]|int|ext|tot|obj|desc|quiz|max)\b/i.test(c) ||
-          Boolean(extractSubjectCodeAndName(c).subjectCode)
-        );
-      });
+      (looksLikeWrappedSubjectSubHeader ||
+        nextRow.some((c) => {
+          const r = classifyHeader(c);
+          return (
+            r === "internalMarks" ||
+            r === "externalMarks" ||
+            r === "totalMarks" ||
+            r === "grade" ||
+            r === "credits" ||
+            /\b(?:mid\s*[12]|int|ext|tot|obj|desc|quiz|max)\b/i.test(c) ||
+            Boolean(extractSubjectCodeAndName(c).subjectCode)
+          );
+        }));
     if (looksLikeSubHeader) {
       const mergedLen = Math.max(headers.length, nextRow.length);
       headers = Array.from({ length: mergedLen }, (_, i) => {
