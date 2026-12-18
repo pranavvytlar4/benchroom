@@ -540,13 +540,24 @@ export function ExamResultsHub({
 
     setParsingFile(true);
     try {
-      const uploaded = await uploadOrgFile({
-        organizationId,
-        contentType: "EXAM_RESULT_DOCUMENT",
-        file,
-        nodeLevel: uploadTargetNode.nodeLevel,
-        nodeId: uploadTargetNode.nodeId,
-      });
+      const formData = new FormData();
+      formData.append("file", file);
+      if (uploadDeptId) formData.append("departmentId", uploadDeptId);
+      if (uploadSemester) formData.append("semesterNumber", uploadSemester);
+
+      const [uploaded, parseRes] = await Promise.all([
+        uploadOrgFile({
+          organizationId,
+          contentType: "EXAM_RESULT_DOCUMENT",
+          file,
+          nodeLevel: uploadTargetNode.nodeLevel,
+          nodeId: uploadTargetNode.nodeId,
+        }),
+        fetch(`/api/org/${organizationId}/results/parse`, {
+          method: "POST",
+          body: formData,
+        }),
+      ]);
       setUploadedDocMeta(uploaded);
 
       if (!uploadTitle.trim()) {
@@ -554,16 +565,6 @@ export function ExamResultsHub({
         setUploadTitle(baseName);
       }
 
-      const parseRes = await fetch(`/api/org/${organizationId}/results/parse`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileUrl: uploaded.fileUrl,
-          fileName: uploaded.fileName,
-          departmentId: uploadDeptId || null,
-          semesterNumber: uploadSemester ? Number(uploadSemester) : null,
-        }),
-      });
       const parseData = await parseRes.json();
       if (!parseRes.ok) {
         throw new Error(parseData.error || "Failed to parse exam result file.");

@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: ["unpdf"],
   experimental: {
     optimizePackageImports: ["lucide-react", "motion", "motion/react"],
     staleTimes: {

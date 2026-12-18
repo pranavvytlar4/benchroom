@@ -55,6 +55,57 @@ export async function POST(
       );
     }
 
+    const contentType = request.headers.get("content-type") ?? "";
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      const fileEntry = formData.get("file");
+      if (!(fileEntry instanceof File)) {
+        throw new AppError(400, "Please attach an exam result file to parse.");
+      }
+
+      const rawDept = formData.get("departmentId");
+      const rawSem = formData.get("semesterNumber");
+      const departmentId =
+        typeof rawDept === "string" && rawDept.trim() ? rawDept.trim() : null;
+      const semesterNumber =
+        typeof rawSem === "string" && /^\d+$/.test(rawSem.trim())
+          ? Number.parseInt(rawSem.trim(), 10)
+          : null;
+
+      const ext = getFileExtension(fileEntry.name);
+      if (!["pdf", "xlsx", "csv", "docx", "txt"].includes(ext)) {
+        throw new AppError(
+          400,
+          `Unsupported exam result format (.${ext || "unknown"}). Allowed: pdf, xlsx, csv, docx, txt.`
+        );
+      }
+
+      const buffer = Buffer.from(await fileEntry.arrayBuffer());
+      const malwareCheck = await scanBufferForMalware(buffer);
+      if (!malwareCheck.clean) {
+        throw new AppError(
+          400,
+          malwareCheck.reason || "Uploaded file failed safety scan."
+        );
+      }
+
+      const catalog = await getOrgSubjectCatalogForResults({
+        organizationId: orgId,
+        departmentId,
+        semesterNumber,
+      });
+
+      const parsed = await parseExamResultFileBuffer({
+        fileName: fileEntry.name,
+        buffer,
+      });
+
+      return NextResponse.json({
+        ...parsed,
+        records: enrichExamResultSubjectsWithCatalog(parsed.records, catalog),
+      });
+    }
+
     const body = parseRequestSchema.parse(await request.json());
     const catalog = await getOrgSubjectCatalogForResults({
       organizationId: orgId,

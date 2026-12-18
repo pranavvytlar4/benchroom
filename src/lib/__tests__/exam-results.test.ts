@@ -351,6 +351,36 @@ describe("exam results parsing & validation", () => {
       subjectName: "Data Structures",
       totalMarks: "13",
     });
+
+    // Multi-section PDF rows with a short banner row at rows[0] should NOT truncate later columns
+    const multiSection = parseExamResultMatrix([
+      ["CMR TECHNICAL CAMPUS"],
+      ["S.No", "HTNO", "25MA201BS", "25CH202BS", "25CS204ES", "25EC205ES"],
+      ["1", "257R1A66R4", "32", "29", "36", "34"],
+      ["S.No", "HTNO", "25EN203HS"],
+      ["1", "257R1A66R4", "38"],
+    ]);
+    expect(multiSection.records).toHaveLength(1);
+    expect(multiSection.records[0].subjects.map((s) => s.subjectCode)).toEqual([
+      "25MA201BS",
+      "25CH202BS",
+      "25CS204ES",
+      "25EC205ES",
+      "25EN203HS",
+    ]);
+
+    // Headerless matrix where rows[0] only has 2 banner tokens keeps all 5 student columns
+    const headerlessWide = parseExamResultMatrix([
+      ["EXAM", "RESULTS"],
+      ["1", "257R1A66R4", "30", "31", "36"],
+      ["2", "257R1A66R5", "28", "29", "33"],
+      ["3", "257R1A66R6", "35", "34", "39"],
+    ]);
+    expect(headerlessWide.records[0].subjects.map((s) => s.totalMarks)).toEqual([
+      "30",
+      "31",
+      "36",
+    ]);
   });
 
   it("filters out non-roll labels and dedupes records cleanly", () => {

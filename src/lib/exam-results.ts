@@ -507,10 +507,21 @@ function scoreHeaderRow(row: string[]): number {
   return score;
 }
 
-function isSerialNumberColumn(dataRows: string[][], colIdx: number): boolean {
+function isSerialNumberColumn(
+  dataRows: string[][],
+  colIdx: number,
+  rollCol?: number
+): boolean {
   const nums: number[] = [];
   let nonEmpty = 0;
   for (const row of dataRows) {
+    if (
+      rollCol !== undefined &&
+      rollCol >= 0 &&
+      !looksLikeRollNumber(row[rollCol] ?? "")
+    ) {
+      continue;
+    }
     const raw = cleanSpacedScalarValue(row[colIdx] ?? "");
     if (!raw) continue;
     nonEmpty += 1;
@@ -727,7 +738,7 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
 
   let headerIdx = 0;
   let bestScore = -1;
-  const searchLimit = Math.min(rows.length, 25);
+  const searchLimit = Math.min(rows.length, 50);
   for (let i = 0; i < searchLimit; i += 1) {
     const score = scoreHeaderRow(rows[i]);
     if (score > bestScore) {
@@ -736,16 +747,51 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
     }
   }
 
+  const maxCols = Math.max(...rows.map((r) => r.length));
   const hasClearHeader = bestScore >= 10;
   let headers = hasClearHeader
     ? rows[headerIdx]
-    : rows[0].map((_, index) => `Column ${index + 1}`);
+    : Array.from({ length: maxCols }, (_, index) => `Column ${index + 1}`);
   let dataRows = hasClearHeader ? rows.slice(headerIdx + 1) : rows;
+  let bannerStartIdx = 0;
 
-  // Check if the row immediately after headerIdx is a sub-header row (no roll numbers, e.g. Int / Ext / Total)
+  // Check if the row immediately ABOVE headerIdx holds stacked parent labels (e.g. Subject Codes above Int/Ext/Tot)
+function isStudentRollCellInHeaderCheck(cell: string): boolean {
+  const cleaned = cleanCell(cell);
+  if (!cleaned) return false;
+  if (classifyHeader(cleaned) !== "subjectColumn") {
+    return false;
+  }
+  if (looksLikeSubjectCodeToken(cleaned)) {
+    return false;
+  }
+  return looksLikeRollNumber(cleaned);
+}
+  if (hasClearHeader && headerIdx > 0) {
+    const prevRow = rows[headerIdx - 1];
+    const hasRollInPrev = prevRow.some((c) => isStudentRollCellInHeaderCheck(c));
+    const looksLikeUpperHeader =
+      !hasRollInPrev &&
+      prevRow.length >= Math.min(3, Math.max(2, Math.floor(headers.length / 2))) &&
+      prevRow.some((c) => Boolean(extractSubjectCodeAndName(c).subjectCode));
+    if (looksLikeUpperHeader) {
+      const mergedLen = Math.max(headers.length, prevRow.length);
+      headers = Array.from({ length: mergedLen }, (_, i) => {
+        const top = cleanCell(prevRow[i] ?? "");
+        const sub = cleanCell(headers[i] ?? "");
+        if (top && sub && top.toLowerCase() !== sub.toLowerCase()) {
+          return `${top} - ${sub}`;
+        }
+        return sub || top || `Column ${i + 1}`;
+      });
+      bannerStartIdx = 1;
+    }
+  }
+
+  // Check if the row immediately AFTER headerIdx is a sub-header row (no roll numbers, e.g. Int / Ext / Total)
   if (hasClearHeader && dataRows.length > 1) {
     const nextRow = dataRows[0];
-    const hasRollInNext = nextRow.some((c) => looksLikeRollNumber(c));
+    const hasRollInNext = nextRow.some((c) => isStudentRollCellInHeaderCheck(c));
     const looksLikeSubHeader =
       !hasRollInNext &&
       nextRow.some((c) => {
@@ -775,48 +821,59 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
   }
 
   // Extract optional Subject Code / Subject Name from preamble lines above header
+  const preambleEnd = Math.max(0, headerIdx - bannerStartIdx);
   const preambleLines =
-    headerIdx > 0
-      ? rows.slice(0, headerIdx).map((r) => r.filter(Boolean).join(" "))
+    preambleEnd > 0
+      ? rows.slice(0, preambleEnd).map((r) => r.filter(Boolean).join(" "))
       : [];
-  const preambleSubject = extractPreambleSubjectMetadata(preambleLines);
+  let activePreambleSubject = extractPreambleSubjectMetadata(preambleLines);
+  let activeHeaders = headers;
 
-  const columnRoles = headers.map((header) =>
-    hasClearHeader ? classifyHeader(header) : "subjectColumn"
+  const buildActiveColumnRoles = (
+    hdrs: string[],
+    sampleRows: string[][],
+    useHeaderRoles: boolean
+  ) => {
+    const roles = hdrs.map((header) =>
+      useHeaderRoles ? classifyHeader(header) : "subjectColumn"
+    );
+    let rCol = roles.findIndex((role) => role === "rollNumber");
+    if (rCol === -1) {
+      const colCount = Math.max(...rows.map((r) => r.length));
+      let bestMatches = 0;
+      for (let col = 0; col < colCount; col += 1) {
+        const matches = sampleRows.reduce(
+          (acc, r) => (looksLikeRollNumber(r[col] ?? "") ? acc + 1 : acc),
+          0
+        );
+        if (matches > bestMatches) {
+          bestMatches = matches;
+          rCol = col;
+        }
+      }
+      if (rCol !== -1) {
+        roles[rCol] = "rollNumber";
+      }
+    }
+    if (rCol !== -1) {
+      for (let col = 0; col < hdrs.length; col += 1) {
+        if (col === rCol) continue;
+        if (
+          (roles[col] === "subjectColumn" || !useHeaderRoles) &&
+          isSerialNumberColumn(sampleRows, col, rCol)
+        ) {
+          roles[col] = "ignore";
+        }
+      }
+    }
+    return { roles, rollCol: rCol };
+  };
+
+  let { roles: columnRoles, rollCol } = buildActiveColumnRoles(
+    activeHeaders,
+    dataRows,
+    hasClearHeader
   );
-
-  let rollCol = columnRoles.findIndex((role) => role === "rollNumber");
-  if (rollCol === -1) {
-    // Fallback: locate the first column containing >= 1 roll-like value
-    const colCount = Math.max(...rows.map((r) => r.length));
-    let bestMatches = 0;
-    for (let col = 0; col < colCount; col += 1) {
-      const matches = dataRows.reduce(
-        (acc, r) => (looksLikeRollNumber(r[col] ?? "") ? acc + 1 : acc),
-        0
-      );
-      if (matches > bestMatches) {
-        bestMatches = matches;
-        rollCol = col;
-      }
-    }
-    if (rollCol !== -1) {
-      columnRoles[rollCol] = "rollNumber";
-    }
-  }
-
-  // Exclude auto-incrementing serial-number columns (e.g. 1, 2, 3, ..., 253)
-  if (rollCol !== -1) {
-    for (let col = 0; col < headers.length; col += 1) {
-      if (col === rollCol) continue;
-      if (
-        (columnRoles[col] === "subjectColumn" || !hasClearHeader) &&
-        isSerialNumberColumn(dataRows, col)
-      ) {
-        columnRoles[col] = "ignore";
-      }
-    }
-  }
 
   if (rollCol === -1) {
     return {
@@ -828,7 +885,7 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
     };
   }
 
-  const hasExplicitSubjectRows = columnRoles.some(
+  let hasExplicitSubjectRows = columnRoles.some(
     (role) => role === "subjectName" || role === "subjectCode"
   );
 
@@ -859,9 +916,36 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
     return created;
   };
 
-  for (const row of dataRows) {
+  for (let rowIdx = 0; rowIdx < dataRows.length; rowIdx += 1) {
+    const row = dataRows[rowIdx];
     const rawRoll = row[rollCol] ?? "";
-    if (!looksLikeRollNumber(rawRoll)) {
+    const isHeaderCandidate =
+      scoreHeaderRow(row) >= 10 && !row.some((c) => isStudentRollCellInHeaderCheck(c));
+    if (isHeaderCandidate || !looksLikeRollNumber(rawRoll)) {
+      // Detect mid-document section metadata lines (e.g. new subject block on later PDF pages)
+      const nonEmptyJoined = row.filter(Boolean).join(" ");
+      if (!isHeaderCandidate && nonEmptyJoined) {
+        const inlinePreamble = extractPreambleSubjectMetadata([nonEmptyJoined]);
+        if (inlinePreamble.subjectCode || inlinePreamble.subjectName) {
+          activePreambleSubject = inlinePreamble;
+        }
+      }
+      // Refresh active column headers if a new table header row appears on a later page/section
+      if (isHeaderCandidate) {
+        activeHeaders = row;
+        const nextResolved = buildActiveColumnRoles(
+          activeHeaders,
+          dataRows.slice(rowIdx + 1, rowIdx + 40),
+          true
+        );
+        columnRoles = nextResolved.roles;
+        if (nextResolved.rollCol !== -1) {
+          rollCol = nextResolved.rollCol;
+        }
+        hasExplicitSubjectRows = columnRoles.some(
+          (role) => role === "subjectName" || role === "subjectCode"
+        );
+      }
       continue;
     }
     const rollNumber = normalizeRollNumber(rawRoll);
@@ -880,12 +964,12 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
 
     const wideSubjects = new Map<string, ExamResultSubjectScore>();
 
-    for (let col = 0; col < headers.length; col += 1) {
+    for (let col = 0; col < activeHeaders.length; col += 1) {
       const rawVal = cleanCell(row[col] ?? "");
       if (!rawVal) continue;
       const val = cleanSpacedScalarValue(rawVal);
 
-      const headerLabel = cleanCell(headers[col] ?? `Column ${col + 1}`);
+      const headerLabel = cleanCell(activeHeaders[col] ?? `Column ${col + 1}`);
       rowMap[headerLabel] = val;
 
       const role = columnRoles[col] ?? "ignore";
@@ -951,12 +1035,14 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
           const { baseName, aspect } = extractSubjectColumnSuffix(headerLabel);
           const extractedHeader = extractSubjectCodeAndName(baseName);
           const fallbackName =
-            /^Column \d+$/i.test(baseName) && preambleSubject.subjectName
-              ? preambleSubject.subjectName
+            /^Column \d+$/i.test(baseName) && activePreambleSubject.subjectName
+              ? activePreambleSubject.subjectName
               : extractedHeader.subjectName || baseName;
           const resolvedCode =
             extractedHeader.subjectCode ??
-            (/^Column \d+$/i.test(baseName) ? preambleSubject.subjectCode : null);
+            (/^Column \d+$/i.test(baseName)
+              ? activePreambleSubject.subjectCode
+              : null);
 
           const key = (resolvedCode || fallbackName).toLowerCase();
           const current = wideSubjects.get(key) ?? {
@@ -1030,7 +1116,7 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
           status: normalizedStatus,
         });
       }
-    } else if (wideSubjects.size > 0 && student.subjects.length === 0) {
+    } else if (wideSubjects.size > 0) {
       const subjectsList = Array.from(wideSubjects.values()).map((sub) => {
         const cleanedMeta = extractSubjectCodeAndName(
           sub.subjectCode && sub.subjectName === sub.subjectCode
@@ -1043,17 +1129,27 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
           subjectName: sub.subjectName || cleanedMeta.subjectName,
         };
       });
-      student.subjects.push(...subjectsList);
+      for (const nextSub of subjectsList) {
+        const alreadyHas = student.subjects.some(
+          (existing) =>
+            existing.subjectName.toLowerCase() ===
+              nextSub.subjectName.toLowerCase() &&
+            (existing.subjectCode ?? "") === (nextSub.subjectCode ?? "")
+        );
+        if (!alreadyHas) {
+          student.subjects.push(nextSub);
+        }
+      }
     } else if (
       student.subjects.length === 0 &&
-      (preambleSubject.subjectCode || preambleSubject.subjectName) &&
+      (activePreambleSubject.subjectCode || activePreambleSubject.subjectName) &&
       (student.totalMarks || student.overallGrade || student.overallStatus)
     ) {
       student.subjects.push({
-        subjectCode: preambleSubject.subjectCode,
+        subjectCode: activePreambleSubject.subjectCode,
         subjectName:
-          preambleSubject.subjectName ||
-          preambleSubject.subjectCode ||
+          activePreambleSubject.subjectName ||
+          activePreambleSubject.subjectCode ||
           "Subject",
         internalMarks: null,
         externalMarks: null,
@@ -1222,33 +1318,38 @@ export function parseExamResultPlainText(rawText: string): ExamResultParseOutput
     };
   }
 
-  // 1. Try delimited lines first (CSV / TSV / Pipe-separated)
-  const hasTabs = lines.some((l) => l.includes("\t"));
-  const hasPipes = lines.some((l) => l.includes("|"));
-  const hasCommas =
-    lines.filter((l) => (l.match(/,/g) ?? []).length >= 2).length >= 2;
+  // 1. Try delimited lines first (CSV / TSV / Pipe-separated when >= 2 rows use the delimiter)
+  const tabCount = lines.filter((l) => l.includes("\t")).length;
+  const pipeCount = lines.filter((l) => l.includes("|")).length;
+  const commaCount = lines.filter((l) => (l.match(/,/g) ?? []).length >= 2).length;
 
-  if (hasTabs || hasPipes || hasCommas) {
-    const delimiter: "\t" | "|" | "," = hasTabs ? "\t" : hasPipes ? "|" : ",";
+  let bestTableCandidate: ExamResultParseOutput | null = null;
+  if (tabCount >= 2 || pipeCount >= 2 || commaCount >= 2) {
+    const delimiter: "\t" | "|" | "," =
+      tabCount >= 2 ? "\t" : pipeCount >= 2 ? "|" : ",";
     const matrixResult = parseExamResultMatrix(
       parseDelimitedRows(lines.join("\n"), delimiter)
     );
-    if (matrixResult.records.length > 0) {
+    if (matrixResult.records.length >= 2) {
       return matrixResult;
+    }
+    if (matrixResult.records.length > 0) {
+      bestTableCandidate = matrixResult;
     }
   }
 
-  // 2. Try multi-space table columns
+  // 2. Try multi-space table columns when multiple rows share column gaps
   const multiSpaceRows = lines.map((line) =>
     line
       .trim()
       .split(/\s{2,}/)
       .map(cleanCell)
   );
-  if (multiSpaceRows.some((row) => row.length >= 3)) {
+  const multiSpaceRowCount = multiSpaceRows.filter((row) => row.length >= 3).length;
+  if (multiSpaceRowCount >= 2) {
     const spaceMatrixResult = parseExamResultMatrix(multiSpaceRows);
     if (spaceMatrixResult.records.length > 0) {
-      return spaceMatrixResult;
+      bestTableCandidate = spaceMatrixResult;
     }
   }
 
@@ -1379,7 +1480,7 @@ export function parseExamResultPlainText(rawText: string): ExamResultParseOutput
     }
   }
 
-  const records = order
+  const lineRecords = order
     .map((roll) => {
       const student = byRoll.get(roll)!;
       if (!student.overallStatus && student.subjects.length > 0) {
@@ -1397,15 +1498,22 @@ export function parseExamResultPlainText(rawText: string): ExamResultParseOutput
         student.overallStatus !== null
     );
 
+  if (
+    bestTableCandidate &&
+    bestTableCandidate.records.length >= lineRecords.length
+  ) {
+    return bestTableCandidate;
+  }
+
   return {
-    records,
+    records: lineRecords,
     warnings:
-      records.length === 0
+      lineRecords.length === 0
         ? [
-            "Could not extract structured roll-number result rows from the document text. You can add or paste rows manually before publishing.",
+            "Could not extract structured roll-number result rows from the document text.",
           ]
         : [],
-    detectedFormat: records.length > 0 ? "text_lines" : "none",
+    detectedFormat: lineRecords.length > 0 ? "text_lines" : "none",
   };
 }
 

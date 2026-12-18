@@ -1,6 +1,8 @@
 import zlib from "node:zlib";
 import JSZip from "jszip";
+import { extractTextItems, type StructuredTextItem } from "unpdf";
 import {
+  looksLikeRollNumber,
   parseExamResultCsv,
   parseExamResultMatrix,
   parseExamResultPlainText,
@@ -816,6 +818,266 @@ function extractTextFromPdfBuffer(buffer: Buffer): string {
   return allLines.join("\n");
 }
 
+type CellFragment = {
+  x: number;
+  endX: number;
+  text: string;
+};
+
+function mergePageItemsIntoRowsAndMatrix(pageItems: StructuredTextItem[]): {
+  lines: string[];
+  matrix: string[][];
+} {
+  const horizontal: StructuredTextItem[] = [];
+  const vertical: StructuredTextItem[] = [];
+
+  for (const item of pageItems) {
+    if (!item.str || !item.str.replace(/\u0000/g, "").trim()) {
+      // Preserve explicit pure spaces only as zero-content spacing indicators if wide
+      if (item.str === " ") {
+        continue;
+      }
+      continue;
+    }
+    if (item.dir === "ttb") {
+      vertical.push(item);
+    } else {
+      horizontal.push(item);
+    }
+  }
+
+  // Reassemble 90deg vertical headers (`dir === "ttb"`) grouped along X coordinate
+  if (vertical.length > 0) {
+    const colClusters: { x: number; parts: StructuredTextItem[] }[] = [];
+    for (const item of vertical) {
+      let cluster = colClusters.find((c) => Math.abs(c.x - item.x) <= 7);
+      if (!cluster) {
+        cluster = { x: item.x, parts: [] };
+        colClusters.push(cluster);
+      }
+      cluster.parts.push(item);
+    }
+    for (const cluster of colClusters) {
+      cluster.parts.sort((a, b) => a.y - b.y);
+      const joined = cluster.parts
+        .map((p) => p.str.trim())
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      if (joined) {
+        const topY = Math.max(...cluster.parts.map((p) => p.y));
+        const fs = cluster.parts[0]?.fontSize || 9;
+        horizontal.push({
+          ...cluster.parts[0],
+          str: joined,
+          x: cluster.x,
+          y: topY,
+          width: Math.max(12, estimatePdfSpanWidth(joined, fs)),
+          dir: "ltr",
+        });
+      }
+    }
+  }
+
+  // Group horizontal items into visual Y-rows (descending Y = top to bottom)
+  const rowBuckets: { y: number; items: StructuredTextItem[] }[] = [];
+  for (const item of horizontal) {
+    const fs = Math.max(6, Math.min(24, item.fontSize || 10));
+    const tol = Math.max(2.6, Math.min(6, fs * 0.42));
+    let bucket = rowBuckets.find((b) => Math.abs(b.y - item.y) <= tol);
+    if (!bucket) {
+      bucket = { y: item.y, items: [] };
+      rowBuckets.push(bucket);
+    }
+    bucket.items.push(item);
+  }
+  rowBuckets.sort((a, b) => b.y - a.y);
+
+  // Merge glyphs within the same row into distinct X-cell fragments
+  const rowFragments: CellFragment[][] = [];
+  for (const bucket of rowBuckets) {
+    bucket.items.sort((a, b) => a.x - b.x);
+    const cells: CellFragment[] = [];
+    for (const item of bucket.items) {
+      const text = item.str.replace(/[\r\n\t\u0000]+/g, " ").trim();
+      if (!text) continue;
+      const fs = Math.max(6, Math.min(24, item.fontSize || 10));
+      const itemWidth =
+        item.width > 0 ? item.width : estimatePdfSpanWidth(text, fs);
+      const itemEndX = item.x + itemWidth;
+
+      const prev = cells[cells.length - 1];
+      if (!prev) {
+        cells.push({ x: item.x, endX: itemEndX, text });
+        continue;
+      }
+
+      const gap = item.x - prev.endX;
+      if (gap < Math.max(1.2, fs * 0.16)) {
+        prev.text += text;
+        prev.endX = Math.max(prev.endX, itemEndX);
+      } else if (gap < Math.max(5.8, fs * 0.72)) {
+        prev.text += ` ${text}`;
+        prev.endX = Math.max(prev.endX, itemEndX);
+      } else {
+        cells.push({ x: item.x, endX: itemEndX, text });
+      }
+    }
+    if (cells.length > 0) {
+      rowFragments.push(cells);
+    }
+  }
+
+  const lines = rowFragments.map((row) => row.map((c) => c.text).join("  "));
+
+  // Build X-anchor columns from table data rows on this page for blank-cell & multi-row alignment
+  const dataRowFragments = rowFragments.filter(
+    (cells) =>
+      cells.length >= 3 &&
+      cells.some((c) => looksLikeRollNumber(c.text))
+  );
+
+  if (dataRowFragments.length === 0) {
+    return {
+      lines,
+      matrix: rowFragments.map((row) => row.map((c) => c.text)),
+    };
+  }
+
+  // Collect modal column intervals (center X + left X) from table rows
+  const anchors: { center: number; count: number }[] = [];
+  const sampleGridRows = dataRowFragments.slice(0, 25);
+  for (const row of sampleGridRows) {
+    for (const cell of row) {
+      const center = (cell.x + cell.endX) / 2;
+      let match = anchors.find((a) => Math.abs(a.center - center) <= 14);
+      if (!match) {
+        match = { center, count: 0 };
+        anchors.push(match);
+      }
+      match.center = (match.center * match.count + center) / (match.count + 1);
+      match.count += 1;
+    }
+  }
+
+  // Keep consistent column anchors or fallback cleanly
+  const minCount = Math.max(1, Math.floor(sampleGridRows.length * 0.35));
+  const columnCenters = anchors
+    .filter((a) => a.count >= minCount)
+    .map((a) => a.center)
+    .sort((a, b) => a - b);
+
+  if (columnCenters.length < 3) {
+    return {
+      lines,
+      matrix: rowFragments.map((row) => row.map((c) => c.text)),
+    };
+  }
+
+  const matrix: string[][] = [];
+  for (const row of rowFragments) {
+    // Banner/title rows with 1 wide fragment keep as single-cell preamble row
+    if (
+      row.length === 1 &&
+      row[0].endX - row[0].x > 120 &&
+      !looksLikeRollNumber(row[0].text)
+    ) {
+      matrix.push([row[0].text]);
+      continue;
+    }
+
+    const alignedRow = Array<string>(columnCenters.length).fill("");
+    for (const cell of row) {
+      const cellCenter = (cell.x + cell.endX) / 2;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < columnCenters.length; i += 1) {
+        const dist = Math.abs(columnCenters[i] - cellCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+      alignedRow[bestIdx] = alignedRow[bestIdx]
+        ? `${alignedRow[bestIdx]} ${cell.text}`
+        : cell.text;
+    }
+    matrix.push(alignedRow);
+  }
+
+  return { lines, matrix };
+}
+
+function scoreParsedOutputQuality(output: ExamResultParseOutput): number {
+  if (output.records.length === 0) return 0;
+  let namedSubjectCount = 0;
+  let totalSubjectCount = 0;
+  let codeCount = 0;
+
+  for (const rec of output.records.slice(0, 20)) {
+    for (const sub of rec.subjects) {
+      totalSubjectCount += 1;
+      if (sub.subjectCode) codeCount += 1;
+      if (sub.subjectName && !/^Column \d+$/i.test(sub.subjectName)) {
+        namedSubjectCount += 1;
+      }
+    }
+  }
+
+  return (
+    output.records.length * 10 +
+    namedSubjectCount * 25 +
+    codeCount * 20 +
+    totalSubjectCount * 5
+  );
+}
+
+async function parsePdfWithUnpdf(
+  buffer: Buffer
+): Promise<ExamResultParseOutput | null> {
+  try {
+    const result = await extractTextItems(new Uint8Array(buffer));
+    if (!result.items || result.items.length === 0) {
+      return null;
+    }
+
+    const allLines: string[] = [];
+    const allMatrixRows: string[][] = [];
+
+    for (const pageItems of result.items) {
+      if (!pageItems || pageItems.length === 0) continue;
+      const { lines, matrix } = mergePageItemsIntoRowsAndMatrix(pageItems);
+      allLines.push(...lines);
+      allMatrixRows.push(...matrix);
+    }
+
+    if (allLines.length === 0 && allMatrixRows.length === 0) {
+      return null;
+    }
+
+    const candidates: ExamResultParseOutput[] = [];
+    if (allMatrixRows.length > 0) {
+      candidates.push(parseExamResultMatrix(allMatrixRows));
+    }
+    if (allLines.length > 0) {
+      candidates.push(parseExamResultPlainText(allLines.join("\n")));
+    }
+
+    let best: ExamResultParseOutput | null = null;
+    let bestScore = -1;
+    for (const candidate of candidates) {
+      const score = scoreParsedOutputQuality(candidate);
+      if (candidate.records.length > 0 && score > bestScore) {
+        bestScore = score;
+        best = candidate;
+      }
+    }
+    return best;
+  } catch {
+    return null;
+  }
+}
+
 export async function parseExamResultFileBuffer(params: {
   fileName: string;
   buffer: Buffer;
@@ -839,12 +1101,17 @@ export async function parseExamResultFileBuffer(params: {
   }
 
   if (ext === "pdf") {
+    const unpdfResult = await parsePdfWithUnpdf(params.buffer);
+    if (unpdfResult && unpdfResult.records.length > 0) {
+      return unpdfResult;
+    }
+
     const extracted = extractTextFromPdfBuffer(params.buffer);
     if (extracted.trim().length < 15) {
       return {
         records: [],
         warnings: [
-          "This PDF did not expose readable text streams (it may be scanned or use non-standard font encoding). You can paste text or add student result rows manually below, or upload Excel/CSV/Word.",
+          "This PDF did not expose readable text streams (it may be scanned or use non-standard font encoding). Upload an Excel (.xlsx), CSV (.csv), Word (.docx), or text-based PDF file.",
         ],
         detectedFormat: "none",
       };
