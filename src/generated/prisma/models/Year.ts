@@ -229,6 +229,7 @@ export type YearWhereInput = {
   sections?: Prisma.SectionListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
   schedules?: Prisma.ScheduleListRelationFilter
+  examResultBatches?: Prisma.ExamResultBatchListRelationFilter
 }
 
 export type YearOrderByWithRelationInput = {
@@ -243,6 +244,7 @@ export type YearOrderByWithRelationInput = {
   sections?: Prisma.SectionOrderByRelationAggregateInput
   contentItems?: Prisma.ContentItemOrderByRelationAggregateInput
   schedules?: Prisma.ScheduleOrderByRelationAggregateInput
+  examResultBatches?: Prisma.ExamResultBatchOrderByRelationAggregateInput
 }
 
 export type YearWhereUniqueInput = Prisma.AtLeast<{
@@ -261,6 +263,7 @@ export type YearWhereUniqueInput = Prisma.AtLeast<{
   sections?: Prisma.SectionListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
   schedules?: Prisma.ScheduleListRelationFilter
+  examResultBatches?: Prisma.ExamResultBatchListRelationFilter
 }, "id" | "batchId_yearNumber">
 
 export type YearOrderByWithAggregationInput = {
@@ -300,6 +303,7 @@ export type YearCreateInput = {
   sections?: Prisma.SectionCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutYearInput
 }
 
 export type YearUncheckedCreateInput = {
@@ -313,6 +317,7 @@ export type YearUncheckedCreateInput = {
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutYearInput
 }
 
 export type YearUpdateInput = {
@@ -326,6 +331,7 @@ export type YearUpdateInput = {
   sections?: Prisma.SectionUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutYearNestedInput
 }
 
 export type YearUncheckedUpdateInput = {
@@ -339,6 +345,7 @@ export type YearUncheckedUpdateInput = {
   sections?: Prisma.SectionUncheckedUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutYearNestedInput
 }
 
 export type YearCreateManyInput = {
@@ -537,6 +544,22 @@ export type YearUpdateOneWithoutSchedulesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.YearUpdateToOneWithWhereWithoutSchedulesInput, Prisma.YearUpdateWithoutSchedulesInput>, Prisma.YearUncheckedUpdateWithoutSchedulesInput>
 }
 
+export type YearCreateNestedOneWithoutExamResultBatchesInput = {
+  create?: Prisma.XOR<Prisma.YearCreateWithoutExamResultBatchesInput, Prisma.YearUncheckedCreateWithoutExamResultBatchesInput>
+  connectOrCreate?: Prisma.YearCreateOrConnectWithoutExamResultBatchesInput
+  connect?: Prisma.YearWhereUniqueInput
+}
+
+export type YearUpdateOneWithoutExamResultBatchesNestedInput = {
+  create?: Prisma.XOR<Prisma.YearCreateWithoutExamResultBatchesInput, Prisma.YearUncheckedCreateWithoutExamResultBatchesInput>
+  connectOrCreate?: Prisma.YearCreateOrConnectWithoutExamResultBatchesInput
+  upsert?: Prisma.YearUpsertWithoutExamResultBatchesInput
+  disconnect?: Prisma.YearWhereInput | boolean
+  delete?: Prisma.YearWhereInput | boolean
+  connect?: Prisma.YearWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.YearUpdateToOneWithWhereWithoutExamResultBatchesInput, Prisma.YearUpdateWithoutExamResultBatchesInput>, Prisma.YearUncheckedUpdateWithoutExamResultBatchesInput>
+}
+
 export type YearCreateWithoutBatchInput = {
   id?: string
   yearNumber: number
@@ -547,6 +570,7 @@ export type YearCreateWithoutBatchInput = {
   sections?: Prisma.SectionCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutYearInput
 }
 
 export type YearUncheckedCreateWithoutBatchInput = {
@@ -559,6 +583,7 @@ export type YearUncheckedCreateWithoutBatchInput = {
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutYearInput
 }
 
 export type YearCreateOrConnectWithoutBatchInput = {
@@ -609,6 +634,7 @@ export type YearCreateWithoutSemestersInput = {
   sections?: Prisma.SectionCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutYearInput
 }
 
 export type YearUncheckedCreateWithoutSemestersInput = {
@@ -621,6 +647,7 @@ export type YearUncheckedCreateWithoutSemestersInput = {
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutYearInput
 }
 
 export type YearCreateOrConnectWithoutSemestersInput = {
@@ -649,6 +676,7 @@ export type YearUpdateWithoutSemestersInput = {
   sections?: Prisma.SectionUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutYearNestedInput
 }
 
 export type YearUncheckedUpdateWithoutSemestersInput = {
@@ -661,6 +689,7 @@ export type YearUncheckedUpdateWithoutSemestersInput = {
   sections?: Prisma.SectionUncheckedUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutYearNestedInput
 }
 
 export type YearCreateWithoutSectionsInput = {
@@ -673,6 +702,7 @@ export type YearCreateWithoutSectionsInput = {
   semesters?: Prisma.SemesterCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutYearInput
 }
 
 export type YearUncheckedCreateWithoutSectionsInput = {
@@ -685,6 +715,7 @@ export type YearUncheckedCreateWithoutSectionsInput = {
   semesters?: Prisma.SemesterUncheckedCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutYearInput
 }
 
 export type YearCreateOrConnectWithoutSectionsInput = {
@@ -713,6 +744,7 @@ export type YearUpdateWithoutSectionsInput = {
   semesters?: Prisma.SemesterUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutYearNestedInput
 }
 
 export type YearUncheckedUpdateWithoutSectionsInput = {
@@ -725,6 +757,7 @@ export type YearUncheckedUpdateWithoutSectionsInput = {
   semesters?: Prisma.SemesterUncheckedUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutYearNestedInput
 }
 
 export type YearCreateWithoutContentItemsInput = {
@@ -737,6 +770,7 @@ export type YearCreateWithoutContentItemsInput = {
   semesters?: Prisma.SemesterCreateNestedManyWithoutYearInput
   sections?: Prisma.SectionCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutYearInput
 }
 
 export type YearUncheckedCreateWithoutContentItemsInput = {
@@ -749,6 +783,7 @@ export type YearUncheckedCreateWithoutContentItemsInput = {
   semesters?: Prisma.SemesterUncheckedCreateNestedManyWithoutYearInput
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutYearInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutYearInput
 }
 
 export type YearCreateOrConnectWithoutContentItemsInput = {
@@ -777,6 +812,7 @@ export type YearUpdateWithoutContentItemsInput = {
   semesters?: Prisma.SemesterUpdateManyWithoutYearNestedInput
   sections?: Prisma.SectionUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutYearNestedInput
 }
 
 export type YearUncheckedUpdateWithoutContentItemsInput = {
@@ -789,6 +825,7 @@ export type YearUncheckedUpdateWithoutContentItemsInput = {
   semesters?: Prisma.SemesterUncheckedUpdateManyWithoutYearNestedInput
   sections?: Prisma.SectionUncheckedUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutYearNestedInput
 }
 
 export type YearCreateWithoutSchedulesInput = {
@@ -801,6 +838,7 @@ export type YearCreateWithoutSchedulesInput = {
   semesters?: Prisma.SemesterCreateNestedManyWithoutYearInput
   sections?: Prisma.SectionCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutYearInput
 }
 
 export type YearUncheckedCreateWithoutSchedulesInput = {
@@ -813,6 +851,7 @@ export type YearUncheckedCreateWithoutSchedulesInput = {
   semesters?: Prisma.SemesterUncheckedCreateNestedManyWithoutYearInput
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutYearInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutYearInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutYearInput
 }
 
 export type YearCreateOrConnectWithoutSchedulesInput = {
@@ -841,6 +880,7 @@ export type YearUpdateWithoutSchedulesInput = {
   semesters?: Prisma.SemesterUpdateManyWithoutYearNestedInput
   sections?: Prisma.SectionUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutYearNestedInput
 }
 
 export type YearUncheckedUpdateWithoutSchedulesInput = {
@@ -853,6 +893,75 @@ export type YearUncheckedUpdateWithoutSchedulesInput = {
   semesters?: Prisma.SemesterUncheckedUpdateManyWithoutYearNestedInput
   sections?: Prisma.SectionUncheckedUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutYearNestedInput
+}
+
+export type YearCreateWithoutExamResultBatchesInput = {
+  id?: string
+  yearNumber: number
+  label: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  batch: Prisma.BatchCreateNestedOneWithoutYearsInput
+  semesters?: Prisma.SemesterCreateNestedManyWithoutYearInput
+  sections?: Prisma.SectionCreateNestedManyWithoutYearInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutYearInput
+  schedules?: Prisma.ScheduleCreateNestedManyWithoutYearInput
+}
+
+export type YearUncheckedCreateWithoutExamResultBatchesInput = {
+  id?: string
+  batchId: string
+  yearNumber: number
+  label: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  semesters?: Prisma.SemesterUncheckedCreateNestedManyWithoutYearInput
+  sections?: Prisma.SectionUncheckedCreateNestedManyWithoutYearInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutYearInput
+  schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutYearInput
+}
+
+export type YearCreateOrConnectWithoutExamResultBatchesInput = {
+  where: Prisma.YearWhereUniqueInput
+  create: Prisma.XOR<Prisma.YearCreateWithoutExamResultBatchesInput, Prisma.YearUncheckedCreateWithoutExamResultBatchesInput>
+}
+
+export type YearUpsertWithoutExamResultBatchesInput = {
+  update: Prisma.XOR<Prisma.YearUpdateWithoutExamResultBatchesInput, Prisma.YearUncheckedUpdateWithoutExamResultBatchesInput>
+  create: Prisma.XOR<Prisma.YearCreateWithoutExamResultBatchesInput, Prisma.YearUncheckedCreateWithoutExamResultBatchesInput>
+  where?: Prisma.YearWhereInput
+}
+
+export type YearUpdateToOneWithWhereWithoutExamResultBatchesInput = {
+  where?: Prisma.YearWhereInput
+  data: Prisma.XOR<Prisma.YearUpdateWithoutExamResultBatchesInput, Prisma.YearUncheckedUpdateWithoutExamResultBatchesInput>
+}
+
+export type YearUpdateWithoutExamResultBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  yearNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  label?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  batch?: Prisma.BatchUpdateOneRequiredWithoutYearsNestedInput
+  semesters?: Prisma.SemesterUpdateManyWithoutYearNestedInput
+  sections?: Prisma.SectionUpdateManyWithoutYearNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutYearNestedInput
+  schedules?: Prisma.ScheduleUpdateManyWithoutYearNestedInput
+}
+
+export type YearUncheckedUpdateWithoutExamResultBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  batchId?: Prisma.StringFieldUpdateOperationsInput | string
+  yearNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  label?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  semesters?: Prisma.SemesterUncheckedUpdateManyWithoutYearNestedInput
+  sections?: Prisma.SectionUncheckedUpdateManyWithoutYearNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutYearNestedInput
+  schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutYearNestedInput
 }
 
 export type YearCreateManyBatchInput = {
@@ -873,6 +982,7 @@ export type YearUpdateWithoutBatchInput = {
   sections?: Prisma.SectionUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutYearNestedInput
 }
 
 export type YearUncheckedUpdateWithoutBatchInput = {
@@ -885,6 +995,7 @@ export type YearUncheckedUpdateWithoutBatchInput = {
   sections?: Prisma.SectionUncheckedUpdateManyWithoutYearNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutYearNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutYearNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutYearNestedInput
 }
 
 export type YearUncheckedUpdateManyWithoutBatchInput = {
@@ -905,6 +1016,7 @@ export type YearCountOutputType = {
   sections: number
   contentItems: number
   schedules: number
+  examResultBatches: number
 }
 
 export type YearCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -912,6 +1024,7 @@ export type YearCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   sections?: boolean | YearCountOutputTypeCountSectionsArgs
   contentItems?: boolean | YearCountOutputTypeCountContentItemsArgs
   schedules?: boolean | YearCountOutputTypeCountSchedulesArgs
+  examResultBatches?: boolean | YearCountOutputTypeCountExamResultBatchesArgs
 }
 
 /**
@@ -952,6 +1065,13 @@ export type YearCountOutputTypeCountSchedulesArgs<ExtArgs extends runtime.Types.
   where?: Prisma.ScheduleWhereInput
 }
 
+/**
+ * YearCountOutputType without action
+ */
+export type YearCountOutputTypeCountExamResultBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExamResultBatchWhereInput
+}
+
 
 export type YearSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -965,6 +1085,7 @@ export type YearSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   sections?: boolean | Prisma.Year$sectionsArgs<ExtArgs>
   contentItems?: boolean | Prisma.Year$contentItemsArgs<ExtArgs>
   schedules?: boolean | Prisma.Year$schedulesArgs<ExtArgs>
+  examResultBatches?: boolean | Prisma.Year$examResultBatchesArgs<ExtArgs>
   _count?: boolean | Prisma.YearCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["year"]>
 
@@ -1004,6 +1125,7 @@ export type YearInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   sections?: boolean | Prisma.Year$sectionsArgs<ExtArgs>
   contentItems?: boolean | Prisma.Year$contentItemsArgs<ExtArgs>
   schedules?: boolean | Prisma.Year$schedulesArgs<ExtArgs>
+  examResultBatches?: boolean | Prisma.Year$examResultBatchesArgs<ExtArgs>
   _count?: boolean | Prisma.YearCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type YearIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1021,6 +1143,7 @@ export type $YearPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     sections: Prisma.$SectionPayload<ExtArgs>[]
     contentItems: Prisma.$ContentItemPayload<ExtArgs>[]
     schedules: Prisma.$SchedulePayload<ExtArgs>[]
+    examResultBatches: Prisma.$ExamResultBatchPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1428,6 +1551,7 @@ export interface Prisma__YearClient<T, Null = never, ExtArgs extends runtime.Typ
   sections<T extends Prisma.Year$sectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Year$sectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   contentItems<T extends Prisma.Year$contentItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Year$contentItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContentItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   schedules<T extends Prisma.Year$schedulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Year$schedulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SchedulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  examResultBatches<T extends Prisma.Year$examResultBatchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Year$examResultBatchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExamResultBatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1957,6 +2081,30 @@ export type Year$schedulesArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.ScheduleScalarFieldEnum | Prisma.ScheduleScalarFieldEnum[]
+}
+
+/**
+ * Year.examResultBatches
+ */
+export type Year$examResultBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ExamResultBatch
+   */
+  select?: Prisma.ExamResultBatchSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ExamResultBatch
+   */
+  omit?: Prisma.ExamResultBatchOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExamResultBatchInclude<ExtArgs> | null
+  where?: Prisma.ExamResultBatchWhereInput
+  orderBy?: Prisma.ExamResultBatchOrderByWithRelationInput | Prisma.ExamResultBatchOrderByWithRelationInput[]
+  cursor?: Prisma.ExamResultBatchWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExamResultBatchScalarFieldEnum | Prisma.ExamResultBatchScalarFieldEnum[]
 }
 
 /**

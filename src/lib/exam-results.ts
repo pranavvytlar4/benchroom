@@ -1,0 +1,1198 @@
+import { z } from "zod";
+import {
+  hasScopedPermission,
+  isFacultyOrStaffRole,
+  type MembershipAuthority,
+} from "@/lib/rbac";
+import type { ScopedTargetHierarchy } from "@/lib/scope-filters";
+import { normalizeRollNumber } from "@/lib/validators";
+
+export type ExamResultTypeValue =
+  | "SEMESTER"
+  | "MID_1"
+  | "MID_2"
+  | "INTERNAL"
+  | "LAB"
+  | "SUPPLEMENTARY";
+
+export const EXAM_RESULT_TYPE_OPTIONS: readonly {
+  value: ExamResultTypeValue;
+  label: string;
+}[] = [
+  { value: "SEMESTER", label: "Semester Exam" },
+  { value: "MID_1", label: "Mid Exam I" },
+  { value: "MID_2", label: "Mid Exam II" },
+  { value: "INTERNAL", label: "Internal Assessment" },
+  { value: "LAB", label: "Lab / Practical" },
+  { value: "SUPPLEMENTARY", label: "Supplementary" },
+];
+
+export function formatExamResultTypeLabel(type: string): string {
+  const match = EXAM_RESULT_TYPE_OPTIONS.find((item) => item.value === type);
+  return match ? match.label : type;
+}
+
+export type ExamResultSubjectScore = {
+  subjectCode: string | null;
+  subjectName: string;
+  internalMarks: string | null;
+  externalMarks: string | null;
+  totalMarks: string | null;
+  maxMarks: string | null;
+  grade: string | null;
+  credits: string | null;
+  status: string | null;
+};
+
+export type ParsedExamResultRow = {
+  rollNumber: string;
+  studentName: string | null;
+  subjects: ExamResultSubjectScore[];
+  totalMarks: string | null;
+  maxMarks: string | null;
+  percentage: string | null;
+  sgpa: string | null;
+  cgpa: string | null;
+  overallGrade: string | null;
+  overallStatus: string | null;
+  remarks: string | null;
+  rawData?: Record<string, string> | null;
+};
+
+export type ExamResultParseOutput = {
+  records: ParsedExamResultRow[];
+  warnings: string[];
+  detectedFormat: "wide_table" | "subject_rows" | "text_lines" | "none";
+};
+
+export function canUploadExamResultDocuments(
+  roleName: string,
+  authority: MembershipAuthority,
+  target: ScopedTargetHierarchy
+): boolean {
+  if (!isFacultyOrStaffRole(roleName, authority.permissions)) {
+    return false;
+  }
+  return (
+    hasScopedPermission(authority, "UPLOAD_CONTENT", target) ||
+    hasScopedPermission(authority, "MANAGE_SCHEDULES", target) ||
+    hasScopedPermission(authority, "MANAGE_STRUCTURE", target)
+  );
+}
+
+/**
+ * Only faculty, coordinators, HOD, directors, admins, and owners can list,
+ * preview, or download uploaded exam result documents.
+ * Students, CRs, and Guests only use roll-number result lookup.
+ */
+export function canViewUploadedExamResultDocuments(
+  roleName: string,
+  authority: MembershipAuthority
+): boolean {
+  return isFacultyOrStaffRole(roleName, authority.permissions);
+}
+
+function cleanCell(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "";
+  }
+  return String(value).replace(/\u0000/g, "").replace(/\s+/g, " ").trim();
+}
+
+function nullableCell(value: unknown): string | null {
+  const cleaned = cleanCell(value);
+  if (!cleaned || cleaned === "-" || cleaned === "--" || cleaned.toLowerCase() === "n/a") {
+    return null;
+  }
+  return cleaned;
+}
+
+export function looksLikeRollNumber(raw: string): boolean {
+  const normalized = normalizeRollNumber(raw);
+  if (normalized.length < 4 || normalized.length > 24) {
+    return false;
+  }
+  // Must include at least one digit and consist only of alphanumeric/dash/slash characters.
+  if (!/\d/.test(normalized) || !/^[A-Z0-9][A-Z0-9\-\/]*$/.test(normalized)) {
+    return false;
+  }
+  // Exclude plain serial numbers like "1", "01", "100", "2025".
+  if (/^\d{1,4}$/.test(normalized)) {
+    return false;
+  }
+  // Exclude common non-roll tokens with digits like "SEM1", "MID1", "YEAR2".
+  if (/^(SEM|SEMESTER|MID|YEAR|BATCH|PART|UNIT|LAB)[-_]?\d{1,2}$/i.test(normalized)) {
+    return false;
+  }
+  return true;
+}
+
+type ColumnRole =
+  | "rollNumber"
+  | "studentName"
+  | "subjectCode"
+  | "subjectName"
+  | "internalMarks"
+  | "externalMarks"
+  | "totalMarks"
+  | "maxMarks"
+  | "grade"
+  | "credits"
+  | "sgpa"
+  | "cgpa"
+  | "percentage"
+  | "overallStatus"
+  | "remarks"
+  | "ignore"
+  | "subjectColumn";
+
+function normalizeHeaderText(raw: string): string {
+  return cleanCell(raw)
+    .toLowerCase()
+    .replace(/[_./\\-]+/g, " ")
+    .replace(/[()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function classifyHeader(raw: string): ColumnRole {
+  const norm = normalizeHeaderText(raw);
+  if (!norm) {
+    return "ignore";
+  }
+
+  if (
+    /^(s no|sl no|sr no|serial no|serial|sno|#)$/.test(norm) ||
+    norm === "regulation" ||
+    norm === "department" ||
+    norm === "dept" ||
+    norm === "branch" ||
+    norm === "batch" ||
+    norm === "year" ||
+    norm === "semester" ||
+    norm === "sem" ||
+    norm === "section"
+  ) {
+    return "ignore";
+  }
+
+  if (
+    norm === "roll" ||
+    norm === "roll no" ||
+    norm === "rollno" ||
+    norm === "roll number" ||
+    norm === "htno" ||
+    norm === "ht no" ||
+    norm === "hall ticket" ||
+    norm === "hallticket" ||
+    norm === "hall ticket no" ||
+    norm === "hall ticket number" ||
+    norm === "reg no" ||
+    norm === "regd no" ||
+    norm === "registration no" ||
+    norm === "registration number" ||
+    norm === "usn" ||
+    norm === "pin" ||
+    norm === "student id"
+  ) {
+    return "rollNumber";
+  }
+
+  if (
+    norm === "name" ||
+    norm === "student name" ||
+    norm === "name of student" ||
+    norm === "name of the student" ||
+    norm === "candidate name" ||
+    norm === "full name"
+  ) {
+    return "studentName";
+  }
+
+  if (
+    norm === "sub code" ||
+    norm === "subject code" ||
+    norm === "course code" ||
+    norm === "paper code" ||
+    norm === "subcode"
+  ) {
+    return "subjectCode";
+  }
+
+  if (
+    norm === "sub name" ||
+    norm === "subject name" ||
+    norm === "subject" ||
+    norm === "subject title" ||
+    norm === "course" ||
+    norm === "course name" ||
+    norm === "course title" ||
+    norm === "paper" ||
+    norm === "paper name"
+  ) {
+    return "subjectName";
+  }
+
+  if (
+    norm === "internal" ||
+    norm === "internal marks" ||
+    norm === "int" ||
+    norm === "int marks" ||
+    norm === "cie" ||
+    norm === "im" ||
+    norm === "sessional"
+  ) {
+    return "internalMarks";
+  }
+
+  if (
+    norm === "external" ||
+    norm === "external marks" ||
+    norm === "ext" ||
+    norm === "ext marks" ||
+    norm === "see" ||
+    norm === "em" ||
+    norm === "end sem"
+  ) {
+    return "externalMarks";
+  }
+
+  if (
+    norm === "total" ||
+    norm === "total marks" ||
+    norm === "marks" ||
+    norm === "marks obtained" ||
+    norm === "obtained" ||
+    norm === "grand total" ||
+    norm === "tm"
+  ) {
+    return "totalMarks";
+  }
+
+  if (
+    norm === "max" ||
+    norm === "max marks" ||
+    norm === "maximum" ||
+    norm === "maximum marks" ||
+    norm === "out of"
+  ) {
+    return "maxMarks";
+  }
+
+  if (
+    norm === "grade" ||
+    norm === "letter grade" ||
+    norm === "overall grade" ||
+    norm === "grd"
+  ) {
+    return "grade";
+  }
+
+  if (norm === "credit" || norm === "credits" || norm === "cr") {
+    return "credits";
+  }
+
+  if (norm === "sgpa" || norm === "gpa") {
+    return "sgpa";
+  }
+
+  if (norm === "cgpa") {
+    return "cgpa";
+  }
+
+  if (
+    norm === "percentage" ||
+    norm === "percent" ||
+    norm === "pct" ||
+    norm === "%"
+  ) {
+    return "percentage";
+  }
+
+  if (
+    norm === "result" ||
+    norm === "status" ||
+    norm === "final result" ||
+    norm === "overall result" ||
+    norm === "overall status" ||
+    norm === "pass fail" ||
+    norm === "outcome"
+  ) {
+    return "overallStatus";
+  }
+
+  if (norm === "remark" || norm === "remarks" || norm === "note" || norm === "comment") {
+    return "remarks";
+  }
+
+  return "subjectColumn";
+}
+
+function scoreHeaderRow(row: string[]): number {
+  let score = 0;
+  for (const cell of row) {
+    const role = classifyHeader(cell);
+    if (role === "rollNumber") score += 10;
+    else if (role === "studentName") score += 5;
+    else if (
+      role === "subjectCode" ||
+      role === "subjectName" ||
+      role === "sgpa" ||
+      role === "cgpa" ||
+      role === "totalMarks" ||
+      role === "overallStatus" ||
+      role === "grade"
+    ) {
+      score += 4;
+    } else if (role !== "ignore" && role !== "subjectColumn") {
+      score += 2;
+    }
+  }
+  return score;
+}
+
+function parseSubjectCellValue(value: string): Partial<ExamResultSubjectScore> {
+  const trimmed = cleanCell(value);
+  if (!trimmed || trimmed === "-" || trimmed === "--") {
+    return {};
+  }
+
+  const slashMatch = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(trimmed);
+  if (slashMatch) {
+    return {
+      totalMarks: slashMatch[1],
+      maxMarks: slashMatch[2],
+    };
+  }
+
+  const splitMarksAndGrade =
+    /^(\d+(?:\.\d+)?)\s*\(\s*([A-Za-z][+-]?)\s*\)$/.exec(trimmed);
+  if (splitMarksAndGrade) {
+    const grade = splitMarksAndGrade[2].toUpperCase();
+    return {
+      totalMarks: splitMarksAndGrade[1],
+      grade,
+      status: grade === "F" || grade === "AB" ? "FAIL" : "PASS",
+    };
+  }
+
+  if (/^(O|A\+|A|B\+|B|C\+|C|D|E|F|P|S|AB|MP)$/i.test(trimmed)) {
+    const token = trimmed.toUpperCase();
+    return {
+      grade: token,
+      status:
+        token === "F" || token === "AB" || token === "MP"
+          ? token === "AB"
+            ? "ABSENT"
+            : "FAIL"
+          : "PASS",
+    };
+  }
+
+  if (/^(PASS|PASSED|FAIL|FAILED|ABSENT|PROMOTED|COMPLETED)$/i.test(trimmed)) {
+    return { status: trimmed.toUpperCase() };
+  }
+
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    return { totalMarks: trimmed };
+  }
+
+  return { totalMarks: trimmed };
+}
+
+function extractSubjectColumnSuffix(header: string): {
+  baseName: string;
+  aspect: "internal" | "external" | "total" | "grade" | "credits" | "status" | "default";
+} {
+  const cleaned = cleanCell(header);
+  const patterns: Array<{
+    regex: RegExp;
+    aspect: "internal" | "external" | "total" | "grade" | "credits" | "status";
+  }> = [
+    { regex: /\s*[-_(]?(?:internal|int|cie)\)?$/i, aspect: "internal" },
+    { regex: /\s*[-_(]?(?:external|ext|see)\)?$/i, aspect: "external" },
+    { regex: /\s*[-_(]?(?:total|marks|score)\)?$/i, aspect: "total" },
+    { regex: /\s*[-_(]?(?:grade|grd)\)?$/i, aspect: "grade" },
+    { regex: /\s*[-_(]?(?:credits?|cr)\)?$/i, aspect: "credits" },
+    { regex: /\s*[-_(]?(?:status|result)\)?$/i, aspect: "status" },
+  ];
+
+  for (const { regex, aspect } of patterns) {
+    if (regex.test(cleaned)) {
+      const base = cleaned.replace(regex, "").trim();
+      if (base.length >= 2) {
+        return { baseName: base, aspect };
+      }
+    }
+  }
+
+  return { baseName: cleaned, aspect: "default" };
+}
+
+function inferStatusFromSubjects(
+  subjects: ExamResultSubjectScore[]
+): string | null {
+  const statuses = subjects
+    .map((sub) => (sub.status ?? sub.grade ?? "").trim().toUpperCase())
+    .filter(Boolean);
+
+  if (statuses.length === 0) {
+    return null;
+  }
+
+  if (
+    statuses.some((status) =>
+      ["F", "FAIL", "FAILED", "AB", "ABSENT", "MP", "DETAINED"].includes(status)
+    )
+  ) {
+    return "FAIL";
+  }
+
+  if (
+    statuses.every((status) =>
+      ["P", "PASS", "PASSED", "PROMOTED", "COMPLETED", "O", "A+", "A", "B+", "B", "C+", "C", "D", "S"].includes(
+        status
+      )
+    )
+  ) {
+    return "PASS";
+  }
+
+  return null;
+}
+
+function normalizeOverallStatusToken(value: string | null): string | null {
+  if (!value) {
+    return null;
+  }
+  const upper = value.trim().toUpperCase();
+  if (upper === "P") return "PASS";
+  if (upper === "F") return "FAIL";
+  if (upper === "AB") return "ABSENT";
+  return value.trim();
+}
+
+export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutput {
+  const rows = rawRows
+    .map((row) => row.map(cleanCell))
+    .filter((row) => row.some((cell) => cell.length > 0));
+
+  if (rows.length === 0) {
+    return {
+      records: [],
+      warnings: ["The uploaded file did not contain any non-empty rows."],
+      detectedFormat: "none",
+    };
+  }
+
+  let headerIdx = 0;
+  let bestScore = -1;
+  const searchLimit = Math.min(rows.length, 15);
+  for (let i = 0; i < searchLimit; i += 1) {
+    const score = scoreHeaderRow(rows[i]);
+    if (score > bestScore) {
+      bestScore = score;
+      headerIdx = i;
+    }
+  }
+
+  const hasClearHeader = bestScore >= 10;
+  const headers = hasClearHeader
+    ? rows[headerIdx]
+    : rows[0].map((_, index) => `Column ${index + 1}`);
+  const dataRows = hasClearHeader ? rows.slice(headerIdx + 1) : rows;
+
+  const columnRoles = headers.map((header) =>
+    hasClearHeader ? classifyHeader(header) : "subjectColumn"
+  );
+
+  let rollCol = columnRoles.findIndex((role) => role === "rollNumber");
+  if (rollCol === -1) {
+    // Fallback: locate the first column containing >= 1 roll-like value
+    const colCount = Math.max(...rows.map((r) => r.length));
+    let bestMatches = 0;
+    for (let col = 0; col < colCount; col += 1) {
+      const matches = dataRows.reduce(
+        (acc, r) => (looksLikeRollNumber(r[col] ?? "") ? acc + 1 : acc),
+        0
+      );
+      if (matches > bestMatches) {
+        bestMatches = matches;
+        rollCol = col;
+      }
+    }
+    if (rollCol !== -1) {
+      columnRoles[rollCol] = "rollNumber";
+    }
+  }
+
+  if (rollCol === -1) {
+    return {
+      records: [],
+      warnings: [
+        "Could not detect a Roll Number / Hall Ticket column automatically. You can review or add student result rows manually below.",
+      ],
+      detectedFormat: "none",
+    };
+  }
+
+  const hasExplicitSubjectRows = columnRoles.some(
+    (role) => role === "subjectName" || role === "subjectCode"
+  );
+
+  const byRoll = new Map<string, ParsedExamResultRow>();
+  const rawOrder: string[] = [];
+
+  const getOrCreateStudent = (rollNumber: string): ParsedExamResultRow => {
+    const existing = byRoll.get(rollNumber);
+    if (existing) {
+      return existing;
+    }
+    const created: ParsedExamResultRow = {
+      rollNumber,
+      studentName: null,
+      subjects: [],
+      totalMarks: null,
+      maxMarks: null,
+      percentage: null,
+      sgpa: null,
+      cgpa: null,
+      overallGrade: null,
+      overallStatus: null,
+      remarks: null,
+      rawData: {},
+    };
+    byRoll.set(rollNumber, created);
+    rawOrder.push(rollNumber);
+    return created;
+  };
+
+  for (const row of dataRows) {
+    const rawRoll = row[rollCol] ?? "";
+    if (!looksLikeRollNumber(rawRoll)) {
+      continue;
+    }
+    const rollNumber = normalizeRollNumber(rawRoll);
+    const student = getOrCreateStudent(rollNumber);
+
+    const rowMap: Record<string, string> = {};
+    let subjectCode: string | null = null;
+    let subjectName: string | null = null;
+    let subInternal: string | null = null;
+    let subExternal: string | null = null;
+    let subTotal: string | null = null;
+    let subMax: string | null = null;
+    let subGrade: string | null = null;
+    let subCredits: string | null = null;
+    let subStatus: string | null = null;
+
+    const wideSubjects = new Map<string, ExamResultSubjectScore>();
+
+    for (let col = 0; col < headers.length; col += 1) {
+      const val = cleanCell(row[col] ?? "");
+      if (!val) continue;
+
+      const headerLabel = cleanCell(headers[col] ?? `Column ${col + 1}`);
+      rowMap[headerLabel] = val;
+
+      const role = columnRoles[col] ?? "ignore";
+      switch (role) {
+        case "rollNumber":
+        case "ignore":
+          break;
+        case "studentName":
+          if (!student.studentName && !/^\d+$/.test(val)) {
+            student.studentName = val;
+          }
+          break;
+        case "subjectCode":
+          subjectCode = nullableCell(val);
+          break;
+        case "subjectName":
+          subjectName = nullableCell(val);
+          break;
+        case "internalMarks":
+          if (hasExplicitSubjectRows) subInternal = nullableCell(val);
+          break;
+        case "externalMarks":
+          if (hasExplicitSubjectRows) subExternal = nullableCell(val);
+          break;
+        case "totalMarks":
+          if (hasExplicitSubjectRows) subTotal = nullableCell(val);
+          else student.totalMarks = nullableCell(val);
+          break;
+        case "maxMarks":
+          if (hasExplicitSubjectRows) subMax = nullableCell(val);
+          else student.maxMarks = nullableCell(val);
+          break;
+        case "grade":
+          if (hasExplicitSubjectRows) subGrade = nullableCell(val)?.toUpperCase() ?? null;
+          else student.overallGrade = nullableCell(val)?.toUpperCase() ?? null;
+          break;
+        case "credits":
+          if (hasExplicitSubjectRows) subCredits = nullableCell(val);
+          break;
+        case "sgpa":
+          student.sgpa = nullableCell(val);
+          break;
+        case "cgpa":
+          student.cgpa = nullableCell(val);
+          break;
+        case "percentage":
+          student.percentage = nullableCell(val);
+          break;
+        case "overallStatus":
+          if (hasExplicitSubjectRows) {
+            subStatus = normalizeOverallStatusToken(nullableCell(val));
+          } else {
+            student.overallStatus = normalizeOverallStatusToken(nullableCell(val));
+          }
+          break;
+        case "remarks":
+          student.remarks = nullableCell(val);
+          break;
+        case "subjectColumn": {
+          if (hasExplicitSubjectRows) {
+            break;
+          }
+          const { baseName, aspect } = extractSubjectColumnSuffix(headerLabel);
+          const key = baseName.toLowerCase();
+          const current = wideSubjects.get(key) ?? {
+            subjectCode: null,
+            subjectName: baseName,
+            internalMarks: null,
+            externalMarks: null,
+            totalMarks: null,
+            maxMarks: null,
+            grade: null,
+            credits: null,
+            status: null,
+          };
+
+          if (aspect === "internal") {
+            current.internalMarks = nullableCell(val);
+          } else if (aspect === "external") {
+            current.externalMarks = nullableCell(val);
+          } else if (aspect === "total") {
+            const parsed = parseSubjectCellValue(val);
+            current.totalMarks = parsed.totalMarks ?? nullableCell(val);
+            if (parsed.maxMarks) current.maxMarks = parsed.maxMarks;
+          } else if (aspect === "grade") {
+            current.grade = nullableCell(val)?.toUpperCase() ?? null;
+            if (current.grade === "F" || current.grade === "AB") {
+              current.status = current.grade === "AB" ? "ABSENT" : "FAIL";
+            }
+          } else if (aspect === "credits") {
+            current.credits = nullableCell(val);
+          } else if (aspect === "status") {
+            current.status = normalizeOverallStatusToken(nullableCell(val));
+          } else {
+            const parsed = parseSubjectCellValue(val);
+            if (parsed.totalMarks) current.totalMarks = parsed.totalMarks;
+            if (parsed.maxMarks) current.maxMarks = parsed.maxMarks;
+            if (parsed.grade) current.grade = parsed.grade;
+            if (parsed.status) current.status = parsed.status;
+          }
+
+          wideSubjects.set(key, current);
+          break;
+        }
+      }
+    }
+
+    if (hasExplicitSubjectRows && (subjectName || subjectCode)) {
+      const displaySubjectName = subjectName ?? subjectCode ?? "Subject";
+      const normalizedStatus =
+        subStatus ??
+        (subGrade === "F" || subGrade === "AB"
+          ? subGrade === "AB"
+            ? "ABSENT"
+            : "FAIL"
+          : null);
+
+      const alreadyHas = student.subjects.some(
+        (existing) =>
+          existing.subjectName.toLowerCase() === displaySubjectName.toLowerCase() &&
+          (existing.subjectCode ?? "") === (subjectCode ?? "")
+      );
+      if (!alreadyHas) {
+        student.subjects.push({
+          subjectCode,
+          subjectName: displaySubjectName,
+          internalMarks: subInternal,
+          externalMarks: subExternal,
+          totalMarks: subTotal,
+          maxMarks: subMax,
+          grade: subGrade,
+          credits: subCredits,
+          status: normalizedStatus,
+        });
+      }
+    } else if (wideSubjects.size > 0 && student.subjects.length === 0) {
+      student.subjects.push(...wideSubjects.values());
+    }
+
+    student.rawData = { ...(student.rawData ?? {}), ...rowMap };
+  }
+
+  const records: ParsedExamResultRow[] = rawOrder
+    .map((roll) => {
+      const record = byRoll.get(roll)!;
+      if (!record.overallStatus && record.subjects.length > 0) {
+        record.overallStatus = inferStatusFromSubjects(record.subjects);
+      }
+      return record;
+    })
+    .filter(
+      (record) =>
+        record.subjects.length > 0 ||
+        record.sgpa !== null ||
+        record.cgpa !== null ||
+        record.totalMarks !== null ||
+        record.percentage !== null ||
+        record.overallStatus !== null ||
+        record.overallGrade !== null ||
+        record.studentName !== null
+    );
+
+  const warnings: string[] = [];
+  if (records.length === 0) {
+    warnings.push(
+      "No student exam records with matching roll numbers were extracted. You can edit or add rows manually below."
+    );
+  }
+
+  return {
+    records,
+    warnings,
+    detectedFormat: hasExplicitSubjectRows ? "subject_rows" : "wide_table",
+  };
+}
+
+export function parseDelimitedRows(
+  rawText: string,
+  delimiter: "," | "\t" | ";" | "|"
+): string[][] {
+  const text = rawText.replace(/^\uFEFF/, "");
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let current = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        current += '"';
+        i += 1;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        current += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+      continue;
+    }
+
+    if (ch === delimiter) {
+      row.push(current);
+      current = "";
+      continue;
+    }
+
+    if (ch === "\r" && next === "\n") {
+      row.push(current);
+      rows.push(row);
+      row = [];
+      current = "";
+      i += 1;
+      continue;
+    }
+
+    if (ch === "\n" || ch === "\r") {
+      row.push(current);
+      rows.push(row);
+      row = [];
+      current = "";
+      continue;
+    }
+
+    current += ch;
+  }
+
+  if (current.length > 0 || row.length > 0) {
+    row.push(current);
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+export function parseExamResultCsv(csvText: string): ExamResultParseOutput {
+  const sample = csvText
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .slice(0, 10)
+    .join("\n");
+
+  const delimiters: Array<"," | "\t" | ";" | "|"> = [",", "\t", ";", "|"];
+  let bestDelimiter: "," | "\t" | ";" | "|" = ",";
+  let bestCount = -1;
+  for (const d of delimiters) {
+    const count = sample.split(d).length - 1;
+    if (count > bestCount) {
+      bestCount = count;
+      bestDelimiter = d;
+    }
+  }
+
+  return parseExamResultMatrix(parseDelimitedRows(csvText, bestDelimiter));
+}
+
+function extractInlineKeyValues(
+  line: string,
+  target: ParsedExamResultRow
+): void {
+  const sgpaMatch = /\bS\.?G\.?P\.?A\.?\s*[:=-]?\s*(\d{1,2}(?:\.\d{1,2})?)/i.exec(line);
+  if (sgpaMatch) target.sgpa = sgpaMatch[1];
+
+  const cgpaMatch = /\bC\.?G\.?P\.?A\.?\s*[:=-]?\s*(\d{1,2}(?:\.\d{1,2})?)/i.exec(line);
+  if (cgpaMatch) target.cgpa = cgpaMatch[1];
+
+  const pctMatch = /(\d{1,3}(?:\.\d{1,2})?)\s*%/.exec(line);
+  if (pctMatch) target.percentage = `${pctMatch[1]}%`;
+
+  const statusMatch = /\b(PASSED|PASS|FAILED|FAIL|PROMOTED|ABSENT|DETAINED)\b/i.exec(line);
+  if (statusMatch) {
+    target.overallStatus = normalizeOverallStatusToken(statusMatch[1]);
+  }
+}
+
+export function parseExamResultPlainText(rawText: string): ExamResultParseOutput {
+  const lines = rawText
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim().length > 0);
+
+  if (lines.length === 0) {
+    return {
+      records: [],
+      warnings: ["No readable text lines were found in the document."],
+      detectedFormat: "none",
+    };
+  }
+
+  // 1. Try delimited lines first (CSV / TSV / Pipe-separated)
+  const hasTabs = lines.some((l) => l.includes("\t"));
+  const hasPipes = lines.some((l) => l.includes("|"));
+  const hasCommas =
+    lines.filter((l) => (l.match(/,/g) ?? []).length >= 2).length >= 2;
+
+  if (hasTabs || hasPipes || hasCommas) {
+    const delimiter: "\t" | "|" | "," = hasTabs ? "\t" : hasPipes ? "|" : ",";
+    const matrixResult = parseExamResultMatrix(
+      parseDelimitedRows(lines.join("\n"), delimiter)
+    );
+    if (matrixResult.records.length > 0) {
+      return matrixResult;
+    }
+  }
+
+  // 2. Try multi-space table columns
+  const multiSpaceRows = lines.map((line) =>
+    line
+      .trim()
+      .split(/\s{2,}/)
+      .map(cleanCell)
+  );
+  if (multiSpaceRows.some((row) => row.length >= 3)) {
+    const spaceMatrixResult = parseExamResultMatrix(multiSpaceRows);
+    if (spaceMatrixResult.records.length > 0) {
+      return spaceMatrixResult;
+    }
+  }
+
+  // 3. Fallback line-by-line roll-number scanner for PDFs & plain text sheets
+  const byRoll = new Map<string, ParsedExamResultRow>();
+  const order: string[] = [];
+  let activeStudent: ParsedExamResultRow | null = null;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+
+    if (
+      activeStudent &&
+      !/\b(?:SGPA|CGPA|ROLL|HTNO|HALL\s*TICKET|REG\s*NO)\b/i.test(line)
+    ) {
+      const contSubjectMatch =
+        /^([A-Z]{2,6}\d{2,4}[A-Z0-9]*)\s+([A-Za-z]{2,}[A-Za-z0-9\s,&()\/-]{1,60}?)\s+(?:(\d{1,3})\s+)?(\d{1,3})\s+(\d{1,3})(?:\s+([A-Z][+-]?|AB|F))?(?:\s+\d(?:\.\d)?)?(?:\s+(PASS|FAIL|P|F|AB))?$/i.exec(
+          line
+        );
+      const firstSubWord = contSubjectMatch?.[2].trim().split(/\s+/)[0] ?? "";
+      if (contSubjectMatch && !/\d/.test(firstSubWord)) {
+        activeStudent.subjects.push({
+          subjectCode: contSubjectMatch[1].toUpperCase(),
+          subjectName: contSubjectMatch[2].trim(),
+          internalMarks: contSubjectMatch[3] ?? null,
+          externalMarks: contSubjectMatch[4] ?? null,
+          totalMarks: contSubjectMatch[5] ?? null,
+          maxMarks: null,
+          grade: contSubjectMatch[6]?.toUpperCase() ?? null,
+          credits: null,
+          status: normalizeOverallStatusToken(contSubjectMatch[7] ?? null),
+        });
+        continue;
+      }
+    }
+
+    const rollMatch =
+      /(?:^(?:roll\s*no|ht\s*no|reg\s*no|hall\s*ticket)?\s*[:#-]?\s*)([A-Z0-9][A-Z0-9\-\/]{3,23})\b/i.exec(
+        line
+      );
+    const candidateRoll = rollMatch?.[1] ?? "";
+
+    if (looksLikeRollNumber(candidateRoll)) {
+      const normalized = normalizeRollNumber(candidateRoll);
+      let student = byRoll.get(normalized);
+      if (!student) {
+        student = {
+          rollNumber: normalized,
+          studentName: null,
+          subjects: [],
+          totalMarks: null,
+          maxMarks: null,
+          percentage: null,
+          sgpa: null,
+          cgpa: null,
+          overallGrade: null,
+          overallStatus: null,
+          remarks: null,
+        };
+        byRoll.set(normalized, student);
+        order.push(normalized);
+      }
+      activeStudent = student;
+
+      const remainder = line
+        .slice(rollMatch![0].length)
+        .replace(/^[\s:|–-]+/, "")
+        .trim();
+
+      if (remainder) {
+        extractInlineKeyValues(remainder, student);
+
+        // Try inline subject pattern: <SubCode> <Subject Name> <numbers...> <grade> <P/F>
+        const subjectLineMatch =
+          /^([A-Z]{2,6}\d{2,4}[A-Z0-9]*)\s+(.+?)\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})(?:\s+([A-Z][+-]?|AB|F))?(?:\s+\d(?:\.\d)?)?(?:\s+(PASS|FAIL|P|F|AB))?$/i.exec(
+            remainder
+          );
+        if (subjectLineMatch) {
+          student.subjects.push({
+            subjectCode: subjectLineMatch[1].toUpperCase(),
+            subjectName: subjectLineMatch[2].trim(),
+            internalMarks: subjectLineMatch[3],
+            externalMarks: subjectLineMatch[4],
+            totalMarks: subjectLineMatch[5],
+            maxMarks: null,
+            grade: subjectLineMatch[6]?.toUpperCase() ?? null,
+            credits: null,
+            status: normalizeOverallStatusToken(subjectLineMatch[7] ?? null),
+          });
+        } else {
+          // Extract candidate student name before first metric keyword/number
+          const nameSegment = remainder
+            .split(/\b(?:SGPA|CGPA|TOTAL|PASS|FAIL|PASSED|FAILED|RESULT)\b|\d+(?:\.\d+)?/i)[0]
+            ?.replace(/[|:,;-]+$/g, "")
+            .trim();
+          if (
+            nameSegment &&
+            nameSegment.length >= 2 &&
+            /^[A-Za-z.\s]+$/.test(nameSegment) &&
+            !student.studentName
+          ) {
+            student.studentName = nameSegment;
+          }
+        }
+      }
+      continue;
+    }
+
+    if (activeStudent) {
+      extractInlineKeyValues(line, activeStudent);
+      const subMatch =
+        /^([A-Z]{2,6}\d{2,4}[A-Z0-9]*)?\s*([A-Za-z][A-Za-z0-9\s,&()\/-]{2,60}?)\s+(?:(\d{1,3})\s+)?(\d{1,3})\s+(\d{1,3})(?:\s+([A-Z][+-]?|AB|F))?(?:\s+(PASS|FAIL|P|F|AB))?$/i.exec(
+          line
+        );
+      if (subMatch) {
+        activeStudent.subjects.push({
+          subjectCode: subMatch[1] ? subMatch[1].toUpperCase() : null,
+          subjectName: subMatch[2].trim(),
+          internalMarks: subMatch[3] ?? null,
+          externalMarks: subMatch[4] ?? null,
+          totalMarks: subMatch[5] ?? null,
+          maxMarks: null,
+          grade: subMatch[6]?.toUpperCase() ?? null,
+          credits: null,
+          status: normalizeOverallStatusToken(subMatch[7] ?? null),
+        });
+      }
+    }
+  }
+
+  const records = order
+    .map((roll) => {
+      const student = byRoll.get(roll)!;
+      if (!student.overallStatus && student.subjects.length > 0) {
+        student.overallStatus = inferStatusFromSubjects(student.subjects);
+      }
+      return student;
+    })
+    .filter(
+      (student) =>
+        student.subjects.length > 0 ||
+        student.sgpa !== null ||
+        student.cgpa !== null ||
+        student.totalMarks !== null ||
+        student.percentage !== null ||
+        student.overallStatus !== null
+    );
+
+  return {
+    records,
+    warnings:
+      records.length === 0
+        ? [
+            "Could not extract structured roll-number result rows from the document text. You can add or paste rows manually before publishing.",
+          ]
+        : [],
+    detectedFormat: records.length > 0 ? "text_lines" : "none",
+  };
+}
+
+export const examResultSubjectScoreSchema = z.object({
+  subjectCode: z.string().trim().max(40).nullable().optional().default(null),
+  subjectName: z.string().trim().min(1).max(160),
+  internalMarks: z.string().trim().max(32).nullable().optional().default(null),
+  externalMarks: z.string().trim().max(32).nullable().optional().default(null),
+  totalMarks: z.string().trim().max(32).nullable().optional().default(null),
+  maxMarks: z.string().trim().max(32).nullable().optional().default(null),
+  grade: z.string().trim().max(24).nullable().optional().default(null),
+  credits: z.string().trim().max(24).nullable().optional().default(null),
+  status: z.string().trim().max(32).nullable().optional().default(null),
+});
+
+export const parsedExamResultRowSchema = z.object({
+  rollNumber: z
+    .string()
+    .trim()
+    .min(2)
+    .max(32)
+    .transform((val) => normalizeRollNumber(val)),
+  studentName: z.string().trim().max(120).nullable().optional().default(null),
+  subjects: z.array(examResultSubjectScoreSchema).max(40).default([]),
+  totalMarks: z.string().trim().max(32).nullable().optional().default(null),
+  maxMarks: z.string().trim().max(32).nullable().optional().default(null),
+  percentage: z.string().trim().max(32).nullable().optional().default(null),
+  sgpa: z.string().trim().max(24).nullable().optional().default(null),
+  cgpa: z.string().trim().max(24).nullable().optional().default(null),
+  overallGrade: z.string().trim().max(24).nullable().optional().default(null),
+  overallStatus: z.string().trim().max(40).nullable().optional().default(null),
+  remarks: z.string().trim().max(240).nullable().optional().default(null),
+  rawData: z.record(z.string(), z.string()).nullable().optional(),
+});
+
+export const examResultDocumentMetaSchema = z.object({
+  fileUrl: z.string().trim().min(1).max(600),
+  fileName: z.string().trim().min(1).max(200),
+  mimeType: z.string().trim().max(150).default("application/octet-stream"),
+  fileSizeBytes: z.coerce.number().int().positive(),
+});
+
+export const examResultTypeEnum = z.enum([
+  "SEMESTER",
+  "MID_1",
+  "MID_2",
+  "INTERNAL",
+  "LAB",
+  "SUPPLEMENTARY",
+]);
+
+export const examResultBatchCreateSchema = z.object({
+  nodeLevel: z
+    .enum(["ORG", "REGULATION", "DEPARTMENT", "BATCH", "YEAR", "SECTION"])
+    .default("YEAR"),
+  nodeId: z.string().trim().nullable().optional(),
+  semesterNumber: z.coerce.number().int().min(1).max(12).nullable().optional(),
+  examType: examResultTypeEnum.default("SEMESTER"),
+  title: z.string().trim().min(2).max(160),
+  description: z.string().trim().max(1000).optional().default(""),
+  document: examResultDocumentMetaSchema,
+  records: z
+    .array(parsedExamResultRowSchema)
+    .min(1, "Include at least one student roll-number result record.")
+    .max(2500),
+});
+
+export const examResultBatchUpdateSchema = z.object({
+  title: z.string().trim().min(2).max(160).optional(),
+  description: z.string().trim().max(1000).nullable().optional(),
+  examType: examResultTypeEnum.optional(),
+  semesterNumber: z.coerce.number().int().min(1).max(12).nullable().optional(),
+  records: z.array(parsedExamResultRowSchema).min(1).max(2500).optional(),
+});
+
+export function dedupeParsedExamResultRows(
+  rows: ParsedExamResultRow[]
+): ParsedExamResultRow[] {
+  const byRoll = new Map<string, ParsedExamResultRow>();
+  for (const row of rows) {
+    const roll = normalizeRollNumber(row.rollNumber);
+    if (!roll) continue;
+    const existing = byRoll.get(roll);
+    if (!existing) {
+      byRoll.set(roll, {
+        ...row,
+        rollNumber: roll,
+      });
+      continue;
+    }
+
+    const mergedSubjects = [...existing.subjects];
+    for (const sub of row.subjects) {
+      const existsSub = mergedSubjects.some(
+        (cur) =>
+          cur.subjectName.toLowerCase() === sub.subjectName.toLowerCase() &&
+          (cur.subjectCode ?? "") === (sub.subjectCode ?? "")
+      );
+      if (!existsSub) {
+        mergedSubjects.push(sub);
+      }
+    }
+
+    byRoll.set(roll, {
+      ...existing,
+      studentName: existing.studentName ?? row.studentName ?? null,
+      subjects: mergedSubjects,
+      totalMarks: row.totalMarks ?? existing.totalMarks ?? null,
+      maxMarks: row.maxMarks ?? existing.maxMarks ?? null,
+      percentage: row.percentage ?? existing.percentage ?? null,
+      sgpa: row.sgpa ?? existing.sgpa ?? null,
+      cgpa: row.cgpa ?? existing.cgpa ?? null,
+      overallGrade: row.overallGrade ?? existing.overallGrade ?? null,
+      overallStatus: row.overallStatus ?? existing.overallStatus ?? null,
+      remarks: row.remarks ?? existing.remarks ?? null,
+      rawData:
+        existing.rawData || row.rawData
+          ? { ...(existing.rawData ?? {}), ...(row.rawData ?? {}) }
+          : undefined,
+    });
+  }
+  return Array.from(byRoll.values());
+}

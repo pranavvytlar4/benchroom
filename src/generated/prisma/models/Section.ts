@@ -188,6 +188,7 @@ export type SectionWhereInput = {
   subjects?: Prisma.SubjectListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
   schedules?: Prisma.ScheduleListRelationFilter
+  examResultBatches?: Prisma.ExamResultBatchListRelationFilter
   projects?: Prisma.ProjectListRelationFilter
 }
 
@@ -203,6 +204,7 @@ export type SectionOrderByWithRelationInput = {
   subjects?: Prisma.SubjectOrderByRelationAggregateInput
   contentItems?: Prisma.ContentItemOrderByRelationAggregateInput
   schedules?: Prisma.ScheduleOrderByRelationAggregateInput
+  examResultBatches?: Prisma.ExamResultBatchOrderByRelationAggregateInput
   projects?: Prisma.ProjectOrderByRelationAggregateInput
 }
 
@@ -222,6 +224,7 @@ export type SectionWhereUniqueInput = Prisma.AtLeast<{
   subjects?: Prisma.SubjectListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
   schedules?: Prisma.ScheduleListRelationFilter
+  examResultBatches?: Prisma.ExamResultBatchListRelationFilter
   projects?: Prisma.ProjectListRelationFilter
 }, "id" | "yearId_name">
 
@@ -258,6 +261,7 @@ export type SectionCreateInput = {
   subjects?: Prisma.SubjectCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectCreateNestedManyWithoutSectionInput
 }
 
@@ -272,6 +276,7 @@ export type SectionUncheckedCreateInput = {
   subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutSectionInput
 }
 
@@ -286,6 +291,7 @@ export type SectionUpdateInput = {
   subjects?: Prisma.SubjectUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutSectionNestedInput
 }
 
@@ -300,6 +306,7 @@ export type SectionUncheckedUpdateInput = {
   subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutSectionNestedInput
 }
 
@@ -507,6 +514,22 @@ export type SectionUpdateOneRequiredWithoutProjectsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SectionUpdateToOneWithWhereWithoutProjectsInput, Prisma.SectionUpdateWithoutProjectsInput>, Prisma.SectionUncheckedUpdateWithoutProjectsInput>
 }
 
+export type SectionCreateNestedOneWithoutExamResultBatchesInput = {
+  create?: Prisma.XOR<Prisma.SectionCreateWithoutExamResultBatchesInput, Prisma.SectionUncheckedCreateWithoutExamResultBatchesInput>
+  connectOrCreate?: Prisma.SectionCreateOrConnectWithoutExamResultBatchesInput
+  connect?: Prisma.SectionWhereUniqueInput
+}
+
+export type SectionUpdateOneWithoutExamResultBatchesNestedInput = {
+  create?: Prisma.XOR<Prisma.SectionCreateWithoutExamResultBatchesInput, Prisma.SectionUncheckedCreateWithoutExamResultBatchesInput>
+  connectOrCreate?: Prisma.SectionCreateOrConnectWithoutExamResultBatchesInput
+  upsert?: Prisma.SectionUpsertWithoutExamResultBatchesInput
+  disconnect?: Prisma.SectionWhereInput | boolean
+  delete?: Prisma.SectionWhereInput | boolean
+  connect?: Prisma.SectionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SectionUpdateToOneWithWhereWithoutExamResultBatchesInput, Prisma.SectionUpdateWithoutExamResultBatchesInput>, Prisma.SectionUncheckedUpdateWithoutExamResultBatchesInput>
+}
+
 export type SectionCreateWithoutYearInput = {
   id?: string
   name: string
@@ -517,6 +540,7 @@ export type SectionCreateWithoutYearInput = {
   subjects?: Prisma.SubjectCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectCreateNestedManyWithoutSectionInput
 }
 
@@ -530,6 +554,7 @@ export type SectionUncheckedCreateWithoutYearInput = {
   subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutSectionInput
 }
 
@@ -580,6 +605,7 @@ export type SectionCreateWithoutMembershipsInput = {
   subjects?: Prisma.SubjectCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectCreateNestedManyWithoutSectionInput
 }
 
@@ -593,6 +619,7 @@ export type SectionUncheckedCreateWithoutMembershipsInput = {
   subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutSectionInput
 }
 
@@ -622,6 +649,7 @@ export type SectionUpdateWithoutMembershipsInput = {
   subjects?: Prisma.SubjectUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutSectionNestedInput
 }
 
@@ -635,6 +663,7 @@ export type SectionUncheckedUpdateWithoutMembershipsInput = {
   subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutSectionNestedInput
 }
 
@@ -648,6 +677,7 @@ export type SectionCreateWithoutMemberSectionsInput = {
   subjects?: Prisma.SubjectCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectCreateNestedManyWithoutSectionInput
 }
 
@@ -661,6 +691,7 @@ export type SectionUncheckedCreateWithoutMemberSectionsInput = {
   subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutSectionInput
 }
 
@@ -690,6 +721,7 @@ export type SectionUpdateWithoutMemberSectionsInput = {
   subjects?: Prisma.SubjectUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutSectionNestedInput
 }
 
@@ -703,6 +735,7 @@ export type SectionUncheckedUpdateWithoutMemberSectionsInput = {
   subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutSectionNestedInput
 }
 
@@ -716,6 +749,7 @@ export type SectionCreateWithoutSubjectsInput = {
   memberSections?: Prisma.MemberSectionCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectCreateNestedManyWithoutSectionInput
 }
 
@@ -729,6 +763,7 @@ export type SectionUncheckedCreateWithoutSubjectsInput = {
   memberSections?: Prisma.MemberSectionUncheckedCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutSectionInput
 }
 
@@ -758,6 +793,7 @@ export type SectionUpdateWithoutSubjectsInput = {
   memberSections?: Prisma.MemberSectionUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutSectionNestedInput
 }
 
@@ -771,6 +807,7 @@ export type SectionUncheckedUpdateWithoutSubjectsInput = {
   memberSections?: Prisma.MemberSectionUncheckedUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutSectionNestedInput
 }
 
@@ -784,6 +821,7 @@ export type SectionCreateWithoutContentItemsInput = {
   memberSections?: Prisma.MemberSectionCreateNestedManyWithoutSectionInput
   subjects?: Prisma.SubjectCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectCreateNestedManyWithoutSectionInput
 }
 
@@ -797,6 +835,7 @@ export type SectionUncheckedCreateWithoutContentItemsInput = {
   memberSections?: Prisma.MemberSectionUncheckedCreateNestedManyWithoutSectionInput
   subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutSectionInput
 }
 
@@ -826,6 +865,7 @@ export type SectionUpdateWithoutContentItemsInput = {
   memberSections?: Prisma.MemberSectionUpdateManyWithoutSectionNestedInput
   subjects?: Prisma.SubjectUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutSectionNestedInput
 }
 
@@ -839,6 +879,7 @@ export type SectionUncheckedUpdateWithoutContentItemsInput = {
   memberSections?: Prisma.MemberSectionUncheckedUpdateManyWithoutSectionNestedInput
   subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutSectionNestedInput
 }
 
@@ -852,6 +893,7 @@ export type SectionCreateWithoutSchedulesInput = {
   memberSections?: Prisma.MemberSectionCreateNestedManyWithoutSectionInput
   subjects?: Prisma.SubjectCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectCreateNestedManyWithoutSectionInput
 }
 
@@ -865,6 +907,7 @@ export type SectionUncheckedCreateWithoutSchedulesInput = {
   memberSections?: Prisma.MemberSectionUncheckedCreateNestedManyWithoutSectionInput
   subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutSectionInput
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutSectionInput
 }
 
@@ -894,6 +937,7 @@ export type SectionUpdateWithoutSchedulesInput = {
   memberSections?: Prisma.MemberSectionUpdateManyWithoutSectionNestedInput
   subjects?: Prisma.SubjectUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutSectionNestedInput
 }
 
@@ -907,6 +951,7 @@ export type SectionUncheckedUpdateWithoutSchedulesInput = {
   memberSections?: Prisma.MemberSectionUncheckedUpdateManyWithoutSectionNestedInput
   subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutSectionNestedInput
 }
 
@@ -921,6 +966,7 @@ export type SectionCreateWithoutProjectsInput = {
   subjects?: Prisma.SubjectCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutSectionInput
 }
 
 export type SectionUncheckedCreateWithoutProjectsInput = {
@@ -934,6 +980,7 @@ export type SectionUncheckedCreateWithoutProjectsInput = {
   subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSectionInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutSectionInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutSectionInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutSectionInput
 }
 
 export type SectionCreateOrConnectWithoutProjectsInput = {
@@ -963,6 +1010,7 @@ export type SectionUpdateWithoutProjectsInput = {
   subjects?: Prisma.SubjectUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutSectionNestedInput
 }
 
 export type SectionUncheckedUpdateWithoutProjectsInput = {
@@ -976,6 +1024,79 @@ export type SectionUncheckedUpdateWithoutProjectsInput = {
   subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutSectionNestedInput
+}
+
+export type SectionCreateWithoutExamResultBatchesInput = {
+  id?: string
+  name: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  year: Prisma.YearCreateNestedOneWithoutSectionsInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutSectionInput
+  memberSections?: Prisma.MemberSectionCreateNestedManyWithoutSectionInput
+  subjects?: Prisma.SubjectCreateNestedManyWithoutSectionInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutSectionInput
+  schedules?: Prisma.ScheduleCreateNestedManyWithoutSectionInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutSectionInput
+}
+
+export type SectionUncheckedCreateWithoutExamResultBatchesInput = {
+  id?: string
+  yearId: string
+  name: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutSectionInput
+  memberSections?: Prisma.MemberSectionUncheckedCreateNestedManyWithoutSectionInput
+  subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutSectionInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutSectionInput
+  schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutSectionInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutSectionInput
+}
+
+export type SectionCreateOrConnectWithoutExamResultBatchesInput = {
+  where: Prisma.SectionWhereUniqueInput
+  create: Prisma.XOR<Prisma.SectionCreateWithoutExamResultBatchesInput, Prisma.SectionUncheckedCreateWithoutExamResultBatchesInput>
+}
+
+export type SectionUpsertWithoutExamResultBatchesInput = {
+  update: Prisma.XOR<Prisma.SectionUpdateWithoutExamResultBatchesInput, Prisma.SectionUncheckedUpdateWithoutExamResultBatchesInput>
+  create: Prisma.XOR<Prisma.SectionCreateWithoutExamResultBatchesInput, Prisma.SectionUncheckedCreateWithoutExamResultBatchesInput>
+  where?: Prisma.SectionWhereInput
+}
+
+export type SectionUpdateToOneWithWhereWithoutExamResultBatchesInput = {
+  where?: Prisma.SectionWhereInput
+  data: Prisma.XOR<Prisma.SectionUpdateWithoutExamResultBatchesInput, Prisma.SectionUncheckedUpdateWithoutExamResultBatchesInput>
+}
+
+export type SectionUpdateWithoutExamResultBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  year?: Prisma.YearUpdateOneRequiredWithoutSectionsNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutSectionNestedInput
+  memberSections?: Prisma.MemberSectionUpdateManyWithoutSectionNestedInput
+  subjects?: Prisma.SubjectUpdateManyWithoutSectionNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutSectionNestedInput
+  schedules?: Prisma.ScheduleUpdateManyWithoutSectionNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutSectionNestedInput
+}
+
+export type SectionUncheckedUpdateWithoutExamResultBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  yearId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutSectionNestedInput
+  memberSections?: Prisma.MemberSectionUncheckedUpdateManyWithoutSectionNestedInput
+  subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSectionNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutSectionNestedInput
+  schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutSectionNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutSectionNestedInput
 }
 
 export type SectionCreateManyYearInput = {
@@ -995,6 +1116,7 @@ export type SectionUpdateWithoutYearInput = {
   subjects?: Prisma.SubjectUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUpdateManyWithoutSectionNestedInput
 }
 
@@ -1008,6 +1130,7 @@ export type SectionUncheckedUpdateWithoutYearInput = {
   subjects?: Prisma.SubjectUncheckedUpdateManyWithoutSectionNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutSectionNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutSectionNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutSectionNestedInput
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutSectionNestedInput
 }
 
@@ -1029,6 +1152,7 @@ export type SectionCountOutputType = {
   subjects: number
   contentItems: number
   schedules: number
+  examResultBatches: number
   projects: number
 }
 
@@ -1038,6 +1162,7 @@ export type SectionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   subjects?: boolean | SectionCountOutputTypeCountSubjectsArgs
   contentItems?: boolean | SectionCountOutputTypeCountContentItemsArgs
   schedules?: boolean | SectionCountOutputTypeCountSchedulesArgs
+  examResultBatches?: boolean | SectionCountOutputTypeCountExamResultBatchesArgs
   projects?: boolean | SectionCountOutputTypeCountProjectsArgs
 }
 
@@ -1089,6 +1214,13 @@ export type SectionCountOutputTypeCountSchedulesArgs<ExtArgs extends runtime.Typ
 /**
  * SectionCountOutputType without action
  */
+export type SectionCountOutputTypeCountExamResultBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExamResultBatchWhereInput
+}
+
+/**
+ * SectionCountOutputType without action
+ */
 export type SectionCountOutputTypeCountProjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ProjectWhereInput
 }
@@ -1106,6 +1238,7 @@ export type SectionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   subjects?: boolean | Prisma.Section$subjectsArgs<ExtArgs>
   contentItems?: boolean | Prisma.Section$contentItemsArgs<ExtArgs>
   schedules?: boolean | Prisma.Section$schedulesArgs<ExtArgs>
+  examResultBatches?: boolean | Prisma.Section$examResultBatchesArgs<ExtArgs>
   projects?: boolean | Prisma.Section$projectsArgs<ExtArgs>
   _count?: boolean | Prisma.SectionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["section"]>
@@ -1144,6 +1277,7 @@ export type SectionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   subjects?: boolean | Prisma.Section$subjectsArgs<ExtArgs>
   contentItems?: boolean | Prisma.Section$contentItemsArgs<ExtArgs>
   schedules?: boolean | Prisma.Section$schedulesArgs<ExtArgs>
+  examResultBatches?: boolean | Prisma.Section$examResultBatchesArgs<ExtArgs>
   projects?: boolean | Prisma.Section$projectsArgs<ExtArgs>
   _count?: boolean | Prisma.SectionCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1163,6 +1297,7 @@ export type $SectionPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     subjects: Prisma.$SubjectPayload<ExtArgs>[]
     contentItems: Prisma.$ContentItemPayload<ExtArgs>[]
     schedules: Prisma.$SchedulePayload<ExtArgs>[]
+    examResultBatches: Prisma.$ExamResultBatchPayload<ExtArgs>[]
     projects: Prisma.$ProjectPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1571,6 +1706,7 @@ export interface Prisma__SectionClient<T, Null = never, ExtArgs extends runtime.
   subjects<T extends Prisma.Section$subjectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Section$subjectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   contentItems<T extends Prisma.Section$contentItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Section$contentItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContentItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   schedules<T extends Prisma.Section$schedulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Section$schedulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SchedulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  examResultBatches<T extends Prisma.Section$examResultBatchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Section$examResultBatchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExamResultBatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   projects<T extends Prisma.Section$projectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Section$projectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -2124,6 +2260,30 @@ export type Section$schedulesArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.ScheduleScalarFieldEnum | Prisma.ScheduleScalarFieldEnum[]
+}
+
+/**
+ * Section.examResultBatches
+ */
+export type Section$examResultBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ExamResultBatch
+   */
+  select?: Prisma.ExamResultBatchSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ExamResultBatch
+   */
+  omit?: Prisma.ExamResultBatchOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExamResultBatchInclude<ExtArgs> | null
+  where?: Prisma.ExamResultBatchWhereInput
+  orderBy?: Prisma.ExamResultBatchOrderByWithRelationInput | Prisma.ExamResultBatchOrderByWithRelationInput[]
+  cursor?: Prisma.ExamResultBatchWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExamResultBatchScalarFieldEnum | Prisma.ExamResultBatchScalarFieldEnum[]
 }
 
 /**

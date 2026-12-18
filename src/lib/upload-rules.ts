@@ -5,6 +5,7 @@ export type UploadKind =
   | "PROJECT_PPT"
   | "PROJECT_REPORT"
   | "SCHEDULE_DOCUMENT"
+  | "EXAM_RESULT_DOCUMENT"
   | "ORG_LOGO"
   | "ORG_BANNER";
 
@@ -42,6 +43,7 @@ export const ALLOWED_EXTENSIONS_BY_UPLOAD_KIND: Record<
     "webp",
     "txt",
   ],
+  EXAM_RESULT_DOCUMENT: ["pdf", "xlsx", "csv", "docx", "txt"],
   ORG_LOGO: ORG_IMAGE_EXTENSIONS,
   ORG_BANNER: ORG_IMAGE_EXTENSIONS,
 };
@@ -50,6 +52,9 @@ export const ALLOWED_MIME_PREFIXES_OR_TYPES = new Set([
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+  "text/csv",
+  "application/csv",
   "application/vnd.ms-powerpoint",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "application/zip",
@@ -114,6 +119,16 @@ export function validateContentUpload(params: {
   }
 
   return { valid: true };
+}
+
+export function isValidOrgStorageUrl(orgId: string, rawUrl: string): boolean {
+  if (!rawUrl || rawUrl.includes("..")) {
+    return false;
+  }
+  return (
+    rawUrl.startsWith(`local://orgs/${orgId}/`) ||
+    rawUrl.startsWith(`s3://orgs/${orgId}/`)
+  );
 }
 
 /**

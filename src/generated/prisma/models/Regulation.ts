@@ -186,6 +186,7 @@ export type RegulationWhereInput = {
   departments?: Prisma.DepartmentListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
   schedules?: Prisma.ScheduleListRelationFilter
+  examResultBatches?: Prisma.ExamResultBatchListRelationFilter
 }
 
 export type RegulationOrderByWithRelationInput = {
@@ -198,6 +199,7 @@ export type RegulationOrderByWithRelationInput = {
   departments?: Prisma.DepartmentOrderByRelationAggregateInput
   contentItems?: Prisma.ContentItemOrderByRelationAggregateInput
   schedules?: Prisma.ScheduleOrderByRelationAggregateInput
+  examResultBatches?: Prisma.ExamResultBatchOrderByRelationAggregateInput
 }
 
 export type RegulationWhereUniqueInput = Prisma.AtLeast<{
@@ -214,6 +216,7 @@ export type RegulationWhereUniqueInput = Prisma.AtLeast<{
   departments?: Prisma.DepartmentListRelationFilter
   contentItems?: Prisma.ContentItemListRelationFilter
   schedules?: Prisma.ScheduleListRelationFilter
+  examResultBatches?: Prisma.ExamResultBatchListRelationFilter
 }, "id" | "organizationId_name">
 
 export type RegulationOrderByWithAggregationInput = {
@@ -247,6 +250,7 @@ export type RegulationCreateInput = {
   departments?: Prisma.DepartmentCreateNestedManyWithoutRegulationInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutRegulationInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationUncheckedCreateInput = {
@@ -258,6 +262,7 @@ export type RegulationUncheckedCreateInput = {
   departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutRegulationInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutRegulationInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationUpdateInput = {
@@ -269,6 +274,7 @@ export type RegulationUpdateInput = {
   departments?: Prisma.DepartmentUpdateManyWithoutRegulationNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutRegulationNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationUncheckedUpdateInput = {
@@ -280,6 +286,7 @@ export type RegulationUncheckedUpdateInput = {
   departments?: Prisma.DepartmentUncheckedUpdateManyWithoutRegulationNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutRegulationNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationCreateManyInput = {
@@ -442,6 +449,22 @@ export type RegulationUpdateOneWithoutSchedulesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RegulationUpdateToOneWithWhereWithoutSchedulesInput, Prisma.RegulationUpdateWithoutSchedulesInput>, Prisma.RegulationUncheckedUpdateWithoutSchedulesInput>
 }
 
+export type RegulationCreateNestedOneWithoutExamResultBatchesInput = {
+  create?: Prisma.XOR<Prisma.RegulationCreateWithoutExamResultBatchesInput, Prisma.RegulationUncheckedCreateWithoutExamResultBatchesInput>
+  connectOrCreate?: Prisma.RegulationCreateOrConnectWithoutExamResultBatchesInput
+  connect?: Prisma.RegulationWhereUniqueInput
+}
+
+export type RegulationUpdateOneWithoutExamResultBatchesNestedInput = {
+  create?: Prisma.XOR<Prisma.RegulationCreateWithoutExamResultBatchesInput, Prisma.RegulationUncheckedCreateWithoutExamResultBatchesInput>
+  connectOrCreate?: Prisma.RegulationCreateOrConnectWithoutExamResultBatchesInput
+  upsert?: Prisma.RegulationUpsertWithoutExamResultBatchesInput
+  disconnect?: Prisma.RegulationWhereInput | boolean
+  delete?: Prisma.RegulationWhereInput | boolean
+  connect?: Prisma.RegulationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RegulationUpdateToOneWithWhereWithoutExamResultBatchesInput, Prisma.RegulationUpdateWithoutExamResultBatchesInput>, Prisma.RegulationUncheckedUpdateWithoutExamResultBatchesInput>
+}
+
 export type RegulationCreateWithoutOrganizationInput = {
   id?: string
   name: string
@@ -450,6 +473,7 @@ export type RegulationCreateWithoutOrganizationInput = {
   departments?: Prisma.DepartmentCreateNestedManyWithoutRegulationInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutRegulationInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationUncheckedCreateWithoutOrganizationInput = {
@@ -460,6 +484,7 @@ export type RegulationUncheckedCreateWithoutOrganizationInput = {
   departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutRegulationInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutRegulationInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationCreateOrConnectWithoutOrganizationInput = {
@@ -507,6 +532,7 @@ export type RegulationCreateWithoutDepartmentsInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutRegulationsInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutRegulationInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationUncheckedCreateWithoutDepartmentsInput = {
@@ -517,6 +543,7 @@ export type RegulationUncheckedCreateWithoutDepartmentsInput = {
   createdAt?: Date | string
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutRegulationInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationCreateOrConnectWithoutDepartmentsInput = {
@@ -543,6 +570,7 @@ export type RegulationUpdateWithoutDepartmentsInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutRegulationsNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutRegulationNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationUncheckedUpdateWithoutDepartmentsInput = {
@@ -553,6 +581,7 @@ export type RegulationUncheckedUpdateWithoutDepartmentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutRegulationNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationCreateWithoutContentItemsInput = {
@@ -563,6 +592,7 @@ export type RegulationCreateWithoutContentItemsInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutRegulationsInput
   departments?: Prisma.DepartmentCreateNestedManyWithoutRegulationInput
   schedules?: Prisma.ScheduleCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationUncheckedCreateWithoutContentItemsInput = {
@@ -573,6 +603,7 @@ export type RegulationUncheckedCreateWithoutContentItemsInput = {
   createdAt?: Date | string
   departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutRegulationInput
   schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationCreateOrConnectWithoutContentItemsInput = {
@@ -599,6 +630,7 @@ export type RegulationUpdateWithoutContentItemsInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutRegulationsNestedInput
   departments?: Prisma.DepartmentUpdateManyWithoutRegulationNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationUncheckedUpdateWithoutContentItemsInput = {
@@ -609,6 +641,7 @@ export type RegulationUncheckedUpdateWithoutContentItemsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   departments?: Prisma.DepartmentUncheckedUpdateManyWithoutRegulationNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationCreateWithoutSchedulesInput = {
@@ -619,6 +652,7 @@ export type RegulationCreateWithoutSchedulesInput = {
   organization: Prisma.OrganizationCreateNestedOneWithoutRegulationsInput
   departments?: Prisma.DepartmentCreateNestedManyWithoutRegulationInput
   contentItems?: Prisma.ContentItemCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationUncheckedCreateWithoutSchedulesInput = {
@@ -629,6 +663,7 @@ export type RegulationUncheckedCreateWithoutSchedulesInput = {
   createdAt?: Date | string
   departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutRegulationInput
   contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutRegulationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutRegulationInput
 }
 
 export type RegulationCreateOrConnectWithoutSchedulesInput = {
@@ -655,6 +690,7 @@ export type RegulationUpdateWithoutSchedulesInput = {
   organization?: Prisma.OrganizationUpdateOneRequiredWithoutRegulationsNestedInput
   departments?: Prisma.DepartmentUpdateManyWithoutRegulationNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationUncheckedUpdateWithoutSchedulesInput = {
@@ -665,6 +701,67 @@ export type RegulationUncheckedUpdateWithoutSchedulesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   departments?: Prisma.DepartmentUncheckedUpdateManyWithoutRegulationNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutRegulationNestedInput
+}
+
+export type RegulationCreateWithoutExamResultBatchesInput = {
+  id?: string
+  name: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRegulationsInput
+  departments?: Prisma.DepartmentCreateNestedManyWithoutRegulationInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutRegulationInput
+  schedules?: Prisma.ScheduleCreateNestedManyWithoutRegulationInput
+}
+
+export type RegulationUncheckedCreateWithoutExamResultBatchesInput = {
+  id?: string
+  organizationId: string
+  name: string
+  archivedAt?: Date | string | null
+  createdAt?: Date | string
+  departments?: Prisma.DepartmentUncheckedCreateNestedManyWithoutRegulationInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutRegulationInput
+  schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutRegulationInput
+}
+
+export type RegulationCreateOrConnectWithoutExamResultBatchesInput = {
+  where: Prisma.RegulationWhereUniqueInput
+  create: Prisma.XOR<Prisma.RegulationCreateWithoutExamResultBatchesInput, Prisma.RegulationUncheckedCreateWithoutExamResultBatchesInput>
+}
+
+export type RegulationUpsertWithoutExamResultBatchesInput = {
+  update: Prisma.XOR<Prisma.RegulationUpdateWithoutExamResultBatchesInput, Prisma.RegulationUncheckedUpdateWithoutExamResultBatchesInput>
+  create: Prisma.XOR<Prisma.RegulationCreateWithoutExamResultBatchesInput, Prisma.RegulationUncheckedCreateWithoutExamResultBatchesInput>
+  where?: Prisma.RegulationWhereInput
+}
+
+export type RegulationUpdateToOneWithWhereWithoutExamResultBatchesInput = {
+  where?: Prisma.RegulationWhereInput
+  data: Prisma.XOR<Prisma.RegulationUpdateWithoutExamResultBatchesInput, Prisma.RegulationUncheckedUpdateWithoutExamResultBatchesInput>
+}
+
+export type RegulationUpdateWithoutExamResultBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRegulationsNestedInput
+  departments?: Prisma.DepartmentUpdateManyWithoutRegulationNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutRegulationNestedInput
+  schedules?: Prisma.ScheduleUpdateManyWithoutRegulationNestedInput
+}
+
+export type RegulationUncheckedUpdateWithoutExamResultBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  departments?: Prisma.DepartmentUncheckedUpdateManyWithoutRegulationNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutRegulationNestedInput
+  schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationCreateManyOrganizationInput = {
@@ -682,6 +779,7 @@ export type RegulationUpdateWithoutOrganizationInput = {
   departments?: Prisma.DepartmentUpdateManyWithoutRegulationNestedInput
   contentItems?: Prisma.ContentItemUpdateManyWithoutRegulationNestedInput
   schedules?: Prisma.ScheduleUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationUncheckedUpdateWithoutOrganizationInput = {
@@ -692,6 +790,7 @@ export type RegulationUncheckedUpdateWithoutOrganizationInput = {
   departments?: Prisma.DepartmentUncheckedUpdateManyWithoutRegulationNestedInput
   contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutRegulationNestedInput
   schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutRegulationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutRegulationNestedInput
 }
 
 export type RegulationUncheckedUpdateManyWithoutOrganizationInput = {
@@ -710,12 +809,14 @@ export type RegulationCountOutputType = {
   departments: number
   contentItems: number
   schedules: number
+  examResultBatches: number
 }
 
 export type RegulationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   departments?: boolean | RegulationCountOutputTypeCountDepartmentsArgs
   contentItems?: boolean | RegulationCountOutputTypeCountContentItemsArgs
   schedules?: boolean | RegulationCountOutputTypeCountSchedulesArgs
+  examResultBatches?: boolean | RegulationCountOutputTypeCountExamResultBatchesArgs
 }
 
 /**
@@ -749,6 +850,13 @@ export type RegulationCountOutputTypeCountSchedulesArgs<ExtArgs extends runtime.
   where?: Prisma.ScheduleWhereInput
 }
 
+/**
+ * RegulationCountOutputType without action
+ */
+export type RegulationCountOutputTypeCountExamResultBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExamResultBatchWhereInput
+}
+
 
 export type RegulationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -760,6 +868,7 @@ export type RegulationSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   departments?: boolean | Prisma.Regulation$departmentsArgs<ExtArgs>
   contentItems?: boolean | Prisma.Regulation$contentItemsArgs<ExtArgs>
   schedules?: boolean | Prisma.Regulation$schedulesArgs<ExtArgs>
+  examResultBatches?: boolean | Prisma.Regulation$examResultBatchesArgs<ExtArgs>
   _count?: boolean | Prisma.RegulationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["regulation"]>
 
@@ -795,6 +904,7 @@ export type RegulationInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   departments?: boolean | Prisma.Regulation$departmentsArgs<ExtArgs>
   contentItems?: boolean | Prisma.Regulation$contentItemsArgs<ExtArgs>
   schedules?: boolean | Prisma.Regulation$schedulesArgs<ExtArgs>
+  examResultBatches?: boolean | Prisma.Regulation$examResultBatchesArgs<ExtArgs>
   _count?: boolean | Prisma.RegulationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RegulationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -811,6 +921,7 @@ export type $RegulationPayload<ExtArgs extends runtime.Types.Extensions.Internal
     departments: Prisma.$DepartmentPayload<ExtArgs>[]
     contentItems: Prisma.$ContentItemPayload<ExtArgs>[]
     schedules: Prisma.$SchedulePayload<ExtArgs>[]
+    examResultBatches: Prisma.$ExamResultBatchPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1216,6 +1327,7 @@ export interface Prisma__RegulationClient<T, Null = never, ExtArgs extends runti
   departments<T extends Prisma.Regulation$departmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Regulation$departmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DepartmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   contentItems<T extends Prisma.Regulation$contentItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Regulation$contentItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContentItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   schedules<T extends Prisma.Regulation$schedulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Regulation$schedulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SchedulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  examResultBatches<T extends Prisma.Regulation$examResultBatchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Regulation$examResultBatchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExamResultBatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1720,6 +1832,30 @@ export type Regulation$schedulesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.ScheduleScalarFieldEnum | Prisma.ScheduleScalarFieldEnum[]
+}
+
+/**
+ * Regulation.examResultBatches
+ */
+export type Regulation$examResultBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ExamResultBatch
+   */
+  select?: Prisma.ExamResultBatchSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ExamResultBatch
+   */
+  omit?: Prisma.ExamResultBatchOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExamResultBatchInclude<ExtArgs> | null
+  where?: Prisma.ExamResultBatchWhereInput
+  orderBy?: Prisma.ExamResultBatchOrderByWithRelationInput | Prisma.ExamResultBatchOrderByWithRelationInput[]
+  cursor?: Prisma.ExamResultBatchWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExamResultBatchScalarFieldEnum | Prisma.ExamResultBatchScalarFieldEnum[]
 }
 
 /**

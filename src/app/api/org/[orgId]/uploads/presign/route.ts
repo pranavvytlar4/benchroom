@@ -29,6 +29,7 @@ const presignSchema = z.object({
     "PROJECT_PPT",
     "PROJECT_REPORT",
     "SCHEDULE_DOCUMENT",
+    "EXAM_RESULT_DOCUMENT",
     "ORG_LOGO",
     "ORG_BANNER",
   ]),
@@ -85,12 +86,24 @@ export async function POST(
       : body.contentType === "SCHEDULE_DOCUMENT"
         ? isFaculty &&
           hasScopedPermission(memberCtx.authority, "MANAGE_SCHEDULES", hierarchy)
-        : body.contentType === "PPT" ||
-            body.contentType === "PROJECT_FILE" ||
-            body.contentType === "PROJECT_PPT" ||
-            body.contentType === "PROJECT_REPORT"
-          ? canSubmitPptRecord(memberCtx.authority, hierarchy)
-          : hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy);
+        : body.contentType === "EXAM_RESULT_DOCUMENT"
+          ? isFaculty &&
+            (hasScopedPermission(
+              memberCtx.authority,
+              "UPLOAD_CONTENT",
+              hierarchy
+            ) ||
+              hasScopedPermission(
+                memberCtx.authority,
+                "MANAGE_SCHEDULES",
+                hierarchy
+              ))
+          : body.contentType === "PPT" ||
+              body.contentType === "PROJECT_FILE" ||
+              body.contentType === "PROJECT_PPT" ||
+              body.contentType === "PROJECT_REPORT"
+            ? canSubmitPptRecord(memberCtx.authority, hierarchy)
+            : hasScopedPermission(memberCtx.authority, "UPLOAD_CONTENT", hierarchy);
 
     if (!allowed) {
       throw new AppError(
@@ -99,7 +112,9 @@ export async function POST(
           ? "Only organization admins can upload organization logo or banner assets."
           : body.contentType === "SCHEDULE_DOCUMENT"
             ? "Only faculty can upload schedule documents in this scope."
-            : "You do not have permission to upload files in this scope."
+            : body.contentType === "EXAM_RESULT_DOCUMENT"
+              ? "Only authorized faculty can upload exam result documents in this scope."
+              : "You do not have permission to upload files in this scope."
       );
     }
 

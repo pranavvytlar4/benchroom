@@ -78,7 +78,9 @@ export const ModelName = {
   ShareLink: 'ShareLink',
   Notification: 'Notification',
   AuditLog: 'AuditLog',
-  PasswordOtp: 'PasswordOtp'
+  PasswordOtp: 'PasswordOtp',
+  ExamResultBatch: 'ExamResultBatch',
+  ExamResultRecord: 'ExamResultRecord'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -563,6 +565,55 @@ export const PasswordOtpScalarFieldEnum = {
 export type PasswordOtpScalarFieldEnum = (typeof PasswordOtpScalarFieldEnum)[keyof typeof PasswordOtpScalarFieldEnum]
 
 
+export const ExamResultBatchScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  regulationId: 'regulationId',
+  departmentId: 'departmentId',
+  batchId: 'batchId',
+  yearId: 'yearId',
+  semesterId: 'semesterId',
+  semesterNumber: 'semesterNumber',
+  sectionId: 'sectionId',
+  examType: 'examType',
+  title: 'title',
+  description: 'description',
+  fileUrl: 'fileUrl',
+  fileName: 'fileName',
+  mimeType: 'mimeType',
+  fileSizeBytes: 'fileSizeBytes',
+  uploadedById: 'uploadedById',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ExamResultBatchScalarFieldEnum = (typeof ExamResultBatchScalarFieldEnum)[keyof typeof ExamResultBatchScalarFieldEnum]
+
+
+export const ExamResultRecordScalarFieldEnum = {
+  id: 'id',
+  resultBatchId: 'resultBatchId',
+  organizationId: 'organizationId',
+  rollNumber: 'rollNumber',
+  studentName: 'studentName',
+  subjects: 'subjects',
+  totalMarks: 'totalMarks',
+  maxMarks: 'maxMarks',
+  percentage: 'percentage',
+  sgpa: 'sgpa',
+  cgpa: 'cgpa',
+  overallGrade: 'overallGrade',
+  overallStatus: 'overallStatus',
+  remarks: 'remarks',
+  rawData: 'rawData',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ExamResultRecordScalarFieldEnum = (typeof ExamResultRecordScalarFieldEnum)[keyof typeof ExamResultRecordScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -576,6 +627,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {

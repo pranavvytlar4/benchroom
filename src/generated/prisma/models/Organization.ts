@@ -224,6 +224,8 @@ export type OrganizationWhereInput = {
   reports?: Prisma.SubmissionReportListRelationFilter
   shareLinks?: Prisma.ShareLinkListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
+  examResultBatches?: Prisma.ExamResultBatchListRelationFilter
+  examResultRecords?: Prisma.ExamResultRecordListRelationFilter
 }
 
 export type OrganizationOrderByWithRelationInput = {
@@ -250,6 +252,8 @@ export type OrganizationOrderByWithRelationInput = {
   reports?: Prisma.SubmissionReportOrderByRelationAggregateInput
   shareLinks?: Prisma.ShareLinkOrderByRelationAggregateInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
+  examResultBatches?: Prisma.ExamResultBatchOrderByRelationAggregateInput
+  examResultRecords?: Prisma.ExamResultRecordOrderByRelationAggregateInput
 }
 
 export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
@@ -279,6 +283,8 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   reports?: Prisma.SubmissionReportListRelationFilter
   shareLinks?: Prisma.ShareLinkListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
+  examResultBatches?: Prisma.ExamResultBatchListRelationFilter
+  examResultRecords?: Prisma.ExamResultRecordListRelationFilter
 }, "id" | "slug">
 
 export type OrganizationOrderByWithAggregationInput = {
@@ -334,6 +340,8 @@ export type OrganizationCreateInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateInput = {
@@ -359,6 +367,8 @@ export type OrganizationUncheckedCreateInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUpdateInput = {
@@ -384,6 +394,8 @@ export type OrganizationUpdateInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateInput = {
@@ -409,6 +421,8 @@ export type OrganizationUncheckedUpdateInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateManyInput = {
@@ -719,6 +733,34 @@ export type OrganizationUpdateOneRequiredWithoutAuditLogsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutAuditLogsInput, Prisma.OrganizationUpdateWithoutAuditLogsInput>, Prisma.OrganizationUncheckedUpdateWithoutAuditLogsInput>
 }
 
+export type OrganizationCreateNestedOneWithoutExamResultBatchesInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutExamResultBatchesInput, Prisma.OrganizationUncheckedCreateWithoutExamResultBatchesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutExamResultBatchesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutExamResultBatchesNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutExamResultBatchesInput, Prisma.OrganizationUncheckedCreateWithoutExamResultBatchesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutExamResultBatchesInput
+  upsert?: Prisma.OrganizationUpsertWithoutExamResultBatchesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutExamResultBatchesInput, Prisma.OrganizationUpdateWithoutExamResultBatchesInput>, Prisma.OrganizationUncheckedUpdateWithoutExamResultBatchesInput>
+}
+
+export type OrganizationCreateNestedOneWithoutExamResultRecordsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutExamResultRecordsInput, Prisma.OrganizationUncheckedCreateWithoutExamResultRecordsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutExamResultRecordsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutExamResultRecordsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutExamResultRecordsInput, Prisma.OrganizationUncheckedCreateWithoutExamResultRecordsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutExamResultRecordsInput
+  upsert?: Prisma.OrganizationUpsertWithoutExamResultRecordsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutExamResultRecordsInput, Prisma.OrganizationUpdateWithoutExamResultRecordsInput>, Prisma.OrganizationUncheckedUpdateWithoutExamResultRecordsInput>
+}
+
 export type OrganizationCreateWithoutOwnerInput = {
   id?: string
   name: string
@@ -741,6 +783,8 @@ export type OrganizationCreateWithoutOwnerInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutOwnerInput = {
@@ -765,6 +809,8 @@ export type OrganizationUncheckedCreateWithoutOwnerInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutOwnerInput = {
@@ -830,6 +876,8 @@ export type OrganizationCreateWithoutRegulationsInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutRegulationsInput = {
@@ -854,6 +902,8 @@ export type OrganizationUncheckedCreateWithoutRegulationsInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutRegulationsInput = {
@@ -894,6 +944,8 @@ export type OrganizationUpdateWithoutRegulationsInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutRegulationsInput = {
@@ -918,6 +970,8 @@ export type OrganizationUncheckedUpdateWithoutRegulationsInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutRolesInput = {
@@ -942,6 +996,8 @@ export type OrganizationCreateWithoutRolesInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutRolesInput = {
@@ -966,6 +1022,8 @@ export type OrganizationUncheckedCreateWithoutRolesInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutRolesInput = {
@@ -1006,6 +1064,8 @@ export type OrganizationUpdateWithoutRolesInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutRolesInput = {
@@ -1030,6 +1090,8 @@ export type OrganizationUncheckedUpdateWithoutRolesInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutMembershipsInput = {
@@ -1054,6 +1116,8 @@ export type OrganizationCreateWithoutMembershipsInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutMembershipsInput = {
@@ -1078,6 +1142,8 @@ export type OrganizationUncheckedCreateWithoutMembershipsInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutMembershipsInput = {
@@ -1118,6 +1184,8 @@ export type OrganizationUpdateWithoutMembershipsInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
@@ -1142,6 +1210,8 @@ export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSubjectsInput = {
@@ -1166,6 +1236,8 @@ export type OrganizationCreateWithoutSubjectsInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSubjectsInput = {
@@ -1190,6 +1262,8 @@ export type OrganizationUncheckedCreateWithoutSubjectsInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSubjectsInput = {
@@ -1230,6 +1304,8 @@ export type OrganizationUpdateWithoutSubjectsInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSubjectsInput = {
@@ -1254,6 +1330,8 @@ export type OrganizationUncheckedUpdateWithoutSubjectsInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutInviteLinksInput = {
@@ -1278,6 +1356,8 @@ export type OrganizationCreateWithoutInviteLinksInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutInviteLinksInput = {
@@ -1302,6 +1382,8 @@ export type OrganizationUncheckedCreateWithoutInviteLinksInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutInviteLinksInput = {
@@ -1342,6 +1424,8 @@ export type OrganizationUpdateWithoutInviteLinksInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutInviteLinksInput = {
@@ -1366,6 +1450,8 @@ export type OrganizationUncheckedUpdateWithoutInviteLinksInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutEmailInvitesInput = {
@@ -1390,6 +1476,8 @@ export type OrganizationCreateWithoutEmailInvitesInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutEmailInvitesInput = {
@@ -1414,6 +1502,8 @@ export type OrganizationUncheckedCreateWithoutEmailInvitesInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutEmailInvitesInput = {
@@ -1454,6 +1544,8 @@ export type OrganizationUpdateWithoutEmailInvitesInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutEmailInvitesInput = {
@@ -1478,6 +1570,8 @@ export type OrganizationUncheckedUpdateWithoutEmailInvitesInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutContentItemsInput = {
@@ -1502,6 +1596,8 @@ export type OrganizationCreateWithoutContentItemsInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutContentItemsInput = {
@@ -1526,6 +1622,8 @@ export type OrganizationUncheckedCreateWithoutContentItemsInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutContentItemsInput = {
@@ -1566,6 +1664,8 @@ export type OrganizationUpdateWithoutContentItemsInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutContentItemsInput = {
@@ -1590,6 +1690,8 @@ export type OrganizationUncheckedUpdateWithoutContentItemsInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutSchedulesInput = {
@@ -1614,6 +1716,8 @@ export type OrganizationCreateWithoutSchedulesInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutSchedulesInput = {
@@ -1638,6 +1742,8 @@ export type OrganizationUncheckedCreateWithoutSchedulesInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutSchedulesInput = {
@@ -1678,6 +1784,8 @@ export type OrganizationUpdateWithoutSchedulesInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutSchedulesInput = {
@@ -1702,6 +1810,8 @@ export type OrganizationUncheckedUpdateWithoutSchedulesInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutProjectsInput = {
@@ -1726,6 +1836,8 @@ export type OrganizationCreateWithoutProjectsInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutProjectsInput = {
@@ -1750,6 +1862,8 @@ export type OrganizationUncheckedCreateWithoutProjectsInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutProjectsInput = {
@@ -1790,6 +1904,8 @@ export type OrganizationUpdateWithoutProjectsInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutProjectsInput = {
@@ -1814,6 +1930,8 @@ export type OrganizationUncheckedUpdateWithoutProjectsInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutReportsInput = {
@@ -1838,6 +1956,8 @@ export type OrganizationCreateWithoutReportsInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutReportsInput = {
@@ -1862,6 +1982,8 @@ export type OrganizationUncheckedCreateWithoutReportsInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutReportsInput = {
@@ -1902,6 +2024,8 @@ export type OrganizationUpdateWithoutReportsInput = {
   projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutReportsInput = {
@@ -1926,6 +2050,8 @@ export type OrganizationUncheckedUpdateWithoutReportsInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutShareLinksInput = {
@@ -1950,6 +2076,8 @@ export type OrganizationCreateWithoutShareLinksInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutShareLinksInput = {
@@ -1974,6 +2102,8 @@ export type OrganizationUncheckedCreateWithoutShareLinksInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutShareLinksInput = {
@@ -2014,6 +2144,8 @@ export type OrganizationUpdateWithoutShareLinksInput = {
   projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutShareLinksInput = {
@@ -2038,6 +2170,8 @@ export type OrganizationUncheckedUpdateWithoutShareLinksInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutNotificationsInput = {
@@ -2062,6 +2196,8 @@ export type OrganizationCreateWithoutNotificationsInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutNotificationsInput = {
@@ -2086,6 +2222,8 @@ export type OrganizationUncheckedCreateWithoutNotificationsInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutNotificationsInput = {
@@ -2126,6 +2264,8 @@ export type OrganizationUpdateWithoutNotificationsInput = {
   projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutNotificationsInput = {
@@ -2150,6 +2290,8 @@ export type OrganizationUncheckedUpdateWithoutNotificationsInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutAuditLogsInput = {
@@ -2174,6 +2316,8 @@ export type OrganizationCreateWithoutAuditLogsInput = {
   reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutAuditLogsInput = {
@@ -2198,6 +2342,8 @@ export type OrganizationUncheckedCreateWithoutAuditLogsInput = {
   reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
   shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutAuditLogsInput = {
@@ -2238,6 +2384,8 @@ export type OrganizationUpdateWithoutAuditLogsInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutAuditLogsInput = {
@@ -2262,6 +2410,248 @@ export type OrganizationUncheckedUpdateWithoutAuditLogsInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutExamResultBatchesInput = {
+  id?: string
+  name: string
+  slug: string
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutOwnedOrganizationsInput
+  regulations?: Prisma.RegulationCreateNestedManyWithoutOrganizationInput
+  roles?: Prisma.RoleCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  subjects?: Prisma.SubjectCreateNestedManyWithoutOrganizationInput
+  inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput
+  emailInvites?: Prisma.EmailInviteCreateNestedManyWithoutOrganizationInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOrganizationInput
+  schedules?: Prisma.ScheduleCreateNestedManyWithoutOrganizationInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
+  shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutExamResultBatchesInput = {
+  id?: string
+  name: string
+  slug: string
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  ownerId: string
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  regulations?: Prisma.RegulationUncheckedCreateNestedManyWithoutOrganizationInput
+  roles?: Prisma.RoleUncheckedCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutOrganizationInput
+  inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  emailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutOrganizationInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOrganizationInput
+  schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutOrganizationInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
+  shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutExamResultBatchesInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutExamResultBatchesInput, Prisma.OrganizationUncheckedCreateWithoutExamResultBatchesInput>
+}
+
+export type OrganizationUpsertWithoutExamResultBatchesInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutExamResultBatchesInput, Prisma.OrganizationUncheckedUpdateWithoutExamResultBatchesInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutExamResultBatchesInput, Prisma.OrganizationUncheckedCreateWithoutExamResultBatchesInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutExamResultBatchesInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutExamResultBatchesInput, Prisma.OrganizationUncheckedUpdateWithoutExamResultBatchesInput>
+}
+
+export type OrganizationUpdateWithoutExamResultBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutOwnedOrganizationsNestedInput
+  regulations?: Prisma.RegulationUpdateManyWithoutOrganizationNestedInput
+  roles?: Prisma.RoleUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  subjects?: Prisma.SubjectUpdateManyWithoutOrganizationNestedInput
+  inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput
+  emailInvites?: Prisma.EmailInviteUpdateManyWithoutOrganizationNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOrganizationNestedInput
+  schedules?: Prisma.ScheduleUpdateManyWithoutOrganizationNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
+  shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutExamResultBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  regulations?: Prisma.RegulationUncheckedUpdateManyWithoutOrganizationNestedInput
+  roles?: Prisma.RoleUncheckedUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  subjects?: Prisma.SubjectUncheckedUpdateManyWithoutOrganizationNestedInput
+  inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutOrganizationNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOrganizationNestedInput
+  schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
+  shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutExamResultRecordsInput = {
+  id?: string
+  name: string
+  slug: string
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutOwnedOrganizationsInput
+  regulations?: Prisma.RegulationCreateNestedManyWithoutOrganizationInput
+  roles?: Prisma.RoleCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  subjects?: Prisma.SubjectCreateNestedManyWithoutOrganizationInput
+  inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput
+  emailInvites?: Prisma.EmailInviteCreateNestedManyWithoutOrganizationInput
+  contentItems?: Prisma.ContentItemCreateNestedManyWithoutOrganizationInput
+  schedules?: Prisma.ScheduleCreateNestedManyWithoutOrganizationInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput
+  reports?: Prisma.SubmissionReportCreateNestedManyWithoutOrganizationInput
+  shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutExamResultRecordsInput = {
+  id?: string
+  name: string
+  slug: string
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  ownerId: string
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  regulations?: Prisma.RegulationUncheckedCreateNestedManyWithoutOrganizationInput
+  roles?: Prisma.RoleUncheckedCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  subjects?: Prisma.SubjectUncheckedCreateNestedManyWithoutOrganizationInput
+  inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  emailInvites?: Prisma.EmailInviteUncheckedCreateNestedManyWithoutOrganizationInput
+  contentItems?: Prisma.ContentItemUncheckedCreateNestedManyWithoutOrganizationInput
+  schedules?: Prisma.ScheduleUncheckedCreateNestedManyWithoutOrganizationInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput
+  reports?: Prisma.SubmissionReportUncheckedCreateNestedManyWithoutOrganizationInput
+  shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutExamResultRecordsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutExamResultRecordsInput, Prisma.OrganizationUncheckedCreateWithoutExamResultRecordsInput>
+}
+
+export type OrganizationUpsertWithoutExamResultRecordsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutExamResultRecordsInput, Prisma.OrganizationUncheckedUpdateWithoutExamResultRecordsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutExamResultRecordsInput, Prisma.OrganizationUncheckedCreateWithoutExamResultRecordsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutExamResultRecordsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutExamResultRecordsInput, Prisma.OrganizationUncheckedUpdateWithoutExamResultRecordsInput>
+}
+
+export type OrganizationUpdateWithoutExamResultRecordsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutOwnedOrganizationsNestedInput
+  regulations?: Prisma.RegulationUpdateManyWithoutOrganizationNestedInput
+  roles?: Prisma.RoleUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  subjects?: Prisma.SubjectUpdateManyWithoutOrganizationNestedInput
+  inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput
+  emailInvites?: Prisma.EmailInviteUpdateManyWithoutOrganizationNestedInput
+  contentItems?: Prisma.ContentItemUpdateManyWithoutOrganizationNestedInput
+  schedules?: Prisma.ScheduleUpdateManyWithoutOrganizationNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput
+  reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
+  shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutExamResultRecordsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  settings?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  regulations?: Prisma.RegulationUncheckedUpdateManyWithoutOrganizationNestedInput
+  roles?: Prisma.RoleUncheckedUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  subjects?: Prisma.SubjectUncheckedUpdateManyWithoutOrganizationNestedInput
+  inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailInvites?: Prisma.EmailInviteUncheckedUpdateManyWithoutOrganizationNestedInput
+  contentItems?: Prisma.ContentItemUncheckedUpdateManyWithoutOrganizationNestedInput
+  schedules?: Prisma.ScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput
+  reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
+  shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateManyOwnerInput = {
@@ -2297,6 +2687,8 @@ export type OrganizationUpdateWithoutOwnerInput = {
   reports?: Prisma.SubmissionReportUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutOwnerInput = {
@@ -2321,6 +2713,8 @@ export type OrganizationUncheckedUpdateWithoutOwnerInput = {
   reports?: Prisma.SubmissionReportUncheckedUpdateManyWithoutOrganizationNestedInput
   shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultBatches?: Prisma.ExamResultBatchUncheckedUpdateManyWithoutOrganizationNestedInput
+  examResultRecords?: Prisma.ExamResultRecordUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateManyWithoutOwnerInput = {
@@ -2353,6 +2747,8 @@ export type OrganizationCountOutputType = {
   reports: number
   shareLinks: number
   notifications: number
+  examResultBatches: number
+  examResultRecords: number
 }
 
 export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2369,6 +2765,8 @@ export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Exte
   reports?: boolean | OrganizationCountOutputTypeCountReportsArgs
   shareLinks?: boolean | OrganizationCountOutputTypeCountShareLinksArgs
   notifications?: boolean | OrganizationCountOutputTypeCountNotificationsArgs
+  examResultBatches?: boolean | OrganizationCountOutputTypeCountExamResultBatchesArgs
+  examResultRecords?: boolean | OrganizationCountOutputTypeCountExamResultRecordsArgs
 }
 
 /**
@@ -2472,6 +2870,20 @@ export type OrganizationCountOutputTypeCountNotificationsArgs<ExtArgs extends ru
   where?: Prisma.NotificationWhereInput
 }
 
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountExamResultBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExamResultBatchWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountExamResultRecordsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExamResultRecordWhereInput
+}
+
 
 export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2497,6 +2909,8 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   reports?: boolean | Prisma.Organization$reportsArgs<ExtArgs>
   shareLinks?: boolean | Prisma.Organization$shareLinksArgs<ExtArgs>
   notifications?: boolean | Prisma.Organization$notificationsArgs<ExtArgs>
+  examResultBatches?: boolean | Prisma.Organization$examResultBatchesArgs<ExtArgs>
+  examResultRecords?: boolean | Prisma.Organization$examResultRecordsArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["organization"]>
 
@@ -2554,6 +2968,8 @@ export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.Interna
   reports?: boolean | Prisma.Organization$reportsArgs<ExtArgs>
   shareLinks?: boolean | Prisma.Organization$shareLinksArgs<ExtArgs>
   notifications?: boolean | Prisma.Organization$notificationsArgs<ExtArgs>
+  examResultBatches?: boolean | Prisma.Organization$examResultBatchesArgs<ExtArgs>
+  examResultRecords?: boolean | Prisma.Organization$examResultRecordsArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrganizationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2580,6 +2996,8 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     reports: Prisma.$SubmissionReportPayload<ExtArgs>[]
     shareLinks: Prisma.$ShareLinkPayload<ExtArgs>[]
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
+    examResultBatches: Prisma.$ExamResultBatchPayload<ExtArgs>[]
+    examResultRecords: Prisma.$ExamResultRecordPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2999,6 +3417,8 @@ export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends run
   reports<T extends Prisma.Organization$reportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   shareLinks<T extends Prisma.Organization$shareLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$shareLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShareLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.Organization$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  examResultBatches<T extends Prisma.Organization$examResultBatchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$examResultBatchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExamResultBatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  examResultRecords<T extends Prisma.Organization$examResultRecordsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$examResultRecordsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExamResultRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3747,6 +4167,54 @@ export type Organization$notificationsArgs<ExtArgs extends runtime.Types.Extensi
   take?: number
   skip?: number
   distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
+}
+
+/**
+ * Organization.examResultBatches
+ */
+export type Organization$examResultBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ExamResultBatch
+   */
+  select?: Prisma.ExamResultBatchSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ExamResultBatch
+   */
+  omit?: Prisma.ExamResultBatchOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExamResultBatchInclude<ExtArgs> | null
+  where?: Prisma.ExamResultBatchWhereInput
+  orderBy?: Prisma.ExamResultBatchOrderByWithRelationInput | Prisma.ExamResultBatchOrderByWithRelationInput[]
+  cursor?: Prisma.ExamResultBatchWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExamResultBatchScalarFieldEnum | Prisma.ExamResultBatchScalarFieldEnum[]
+}
+
+/**
+ * Organization.examResultRecords
+ */
+export type Organization$examResultRecordsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ExamResultRecord
+   */
+  select?: Prisma.ExamResultRecordSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ExamResultRecord
+   */
+  omit?: Prisma.ExamResultRecordOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExamResultRecordInclude<ExtArgs> | null
+  where?: Prisma.ExamResultRecordWhereInput
+  orderBy?: Prisma.ExamResultRecordOrderByWithRelationInput | Prisma.ExamResultRecordOrderByWithRelationInput[]
+  cursor?: Prisma.ExamResultRecordWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExamResultRecordScalarFieldEnum | Prisma.ExamResultRecordScalarFieldEnum[]
 }
 
 /**

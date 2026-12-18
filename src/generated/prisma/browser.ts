@@ -157,3 +157,13 @@ export type AuditLog = Prisma.AuditLogModel
  * 
  */
 export type PasswordOtp = Prisma.PasswordOtpModel
+/**
+ * Model ExamResultBatch
+ * 
+ */
+export type ExamResultBatch = Prisma.ExamResultBatchModel
+/**
+ * Model ExamResultRecord
+ * 
+ */
+export type ExamResultRecord = Prisma.ExamResultRecordModel

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Award,
   Bell,
   BookMarked,
   CalendarDays,
@@ -65,6 +66,7 @@ type NavIconName =
   | "ppt"
   | "calendar"
   | "projects"
+  | "results"
   | "students"
   | "members"
   | "roles"
@@ -99,6 +101,8 @@ function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
       return <CalendarDays className={cls} />;
     case "projects":
       return <FolderGit2 className={cls} />;
+    case "results":
+      return <Award className={cls} />;
     case "students":
       return <GraduationCap className={cls} />;
     case "members":
@@ -274,6 +278,13 @@ export function AppShell({
       label: "Projects",
       group: "Workspace",
       iconName: "projects",
+      visible: true,
+    },
+    {
+      href: "/results",
+      label: "Exam Results",
+      group: "Workspace",
+      iconName: "results",
       visible: true,
     },
     {

@@ -136,6 +136,15 @@ enum EmailOtpPurpose {
   JOIN_INVITE
 }
 
+enum ExamResultType {
+  SEMESTER
+  MID_1
+  MID_2
+  INTERNAL
+  LAB
+  SUPPLEMENTARY
+}
+
 model User {
   id                  String          @id @default(cuid())
   googleId            String?         @unique @map("google_id")
@@ -176,8 +185,9 @@ model User {
   authoredReports     SubmissionReport[] @relation("ReportAuthor")
   resolvedReports     SubmissionReport[] @relation("ReportResolver")
   createdShareLinks   ShareLink[]      @relation("ShareLinkCreator")
-  notifications       Notification[]
-  passwordOtps        PasswordOtp[]
+  notifications          Notification[]
+  passwordOtps           PasswordOtp[]
+  uploadedExamResults    ExamResultBatch[] @relation("ExamResultBatchUploader")
 
   @@index([username])
   @@map("users")
@@ -206,8 +216,10 @@ model Organization {
   schedules     Schedule[]
   projects      Project[]
   reports       SubmissionReport[]
-  shareLinks    ShareLink[]
-  notifications Notification[]
+  shareLinks        ShareLink[]
+  notifications     Notification[]
+  examResultBatches ExamResultBatch[]
+  examResultRecords ExamResultRecord[]
 
   @@map("organizations")
 }
@@ -219,10 +231,11 @@ model Regulation {
   archivedAt     DateTime? @map("archived_at")
   createdAt      DateTime  @default(now()) @map("created_at")
 
-  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  departments  Department[]
-  contentItems ContentItem[]
-  schedules    Schedule[]
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  departments       Department[]
+  contentItems      ContentItem[]
+  schedules         Schedule[]
+  examResultBatches ExamResultBatch[]
 
   @@unique([organizationId, name])
   @@map("regulations")
@@ -236,10 +249,11 @@ model Department {
   archivedAt   DateTime? @map("archived_at")
   createdAt    DateTime  @default(now()) @map("created_at")
 
-  regulation   Regulation    @relation(fields: [regulationId], references: [id], onDelete: Cascade)
-  batches      Batch[]
-  contentItems ContentItem[]
-  schedules    Schedule[]
+  regulation        Regulation         @relation(fields: [regulationId], references: [id], onDelete: Cascade)
+  batches           Batch[]
+  contentItems      ContentItem[]
+  schedules         Schedule[]
+  examResultBatches ExamResultBatch[]
   memberDepartments MemberDepartment[]
 
   @@unique([regulationId, code])
@@ -256,10 +270,11 @@ model Batch {
   archivedAt   DateTime? @map("archived_at")
   createdAt    DateTime  @default(now()) @map("created_at")
 
-  department   Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
-  years        Year[]
-  contentItems ContentItem[]
-  schedules    Schedule[]
+  department        Department        @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  years             Year[]
+  contentItems      ContentItem[]
+  schedules         Schedule[]
+  examResultBatches ExamResultBatch[]
 
   @@unique([departmentId, name])
   @@index([departmentId])
@@ -274,11 +289,12 @@ model Year {
   archivedAt DateTime? @map("archived_at")
   createdAt  DateTime  @default(now()) @map("created_at")
 
-  batch        Batch         @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  semesters    Semester[]
-  sections     Section[]
-  contentItems ContentItem[]
-  schedules    Schedule[]
+  batch             Batch             @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  semesters         Semester[]
+  sections          Section[]
+  contentItems      ContentItem[]
+  schedules         Schedule[]
+  examResultBatches ExamResultBatch[]
 
   @@unique([batchId, yearNumber])
   @@index([batchId])
@@ -293,10 +309,11 @@ model Semester {
   archivedAt     DateTime? @map("archived_at")
   createdAt      DateTime  @default(now()) @map("created_at")
 
-  year         Year          @relation(fields: [yearId], references: [id], onDelete: Cascade)
-  subjects     Subject[]
-  contentItems ContentItem[]
-  schedules    Schedule[]
+  year              Year              @relation(fields: [yearId], references: [id], onDelete: Cascade)
+  subjects          Subject[]
+  contentItems      ContentItem[]
+  schedules         Schedule[]
+  examResultBatches ExamResultBatch[]
 
   @@unique([yearId, semesterNumber])
   @@index([yearId])
@@ -310,13 +327,14 @@ model Section {
   archivedAt DateTime? @map("archived_at")
   createdAt  DateTime  @default(now()) @map("created_at")
 
-  year           Year            @relation(fields: [yearId], references: [id], onDelete: Cascade)
-  memberships    Membership[]
-  memberSections MemberSection[]
-  subjects       Subject[]
-  contentItems   ContentItem[]
-  schedules      Schedule[]
-  projects       Project[]
+  year              Year              @relation(fields: [yearId], references: [id], onDelete: Cascade)
+  memberships       Membership[]
+  memberSections    MemberSection[]
+  subjects          Subject[]
+  contentItems      ContentItem[]
+  schedules         Schedule[]
+  examResultBatches ExamResultBatch[]
+  projects          Project[]
 
   @@unique([yearId, name])
   @@index([yearId])
@@ -802,4 +820,69 @@ model PasswordOtp {
   @@index([email, purpose, createdAt])
   @@index([userId, purpose, createdAt])
   @@map("password_otps")
+}
+
+model ExamResultBatch {
+  id             String         @id @default(cuid())
+  organizationId String         @map("organization_id")
+  regulationId   String?        @map("regulation_id")
+  departmentId   String?        @map("department_id")
+  batchId        String?        @map("batch_id")
+  yearId         String?        @map("year_id")
+  semesterId     String?        @map("semester_id")
+  semesterNumber Int?           @map("semester_number")
+  sectionId      String?        @map("section_id")
+  examType       ExamResultType @default(SEMESTER) @map("exam_type")
+  title          String
+  description    String?
+  fileUrl        String         @map("file_url")
+  fileName       String         @map("file_name")
+  mimeType       String         @map("mime_type")
+  fileSizeBytes  Int            @map("file_size_bytes")
+  uploadedById   String         @map("uploaded_by")
+  archivedAt     DateTime?      @map("archived_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  regulation   Regulation?        @relation(fields: [regulationId], references: [id], onDelete: SetNull)
+  department   Department?        @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  batch        Batch?             @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  year         Year?              @relation(fields: [yearId], references: [id], onDelete: SetNull)
+  semester     Semester?          @relation(fields: [semesterId], references: [id], onDelete: SetNull)
+  section      Section?           @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  uploadedBy   User               @relation("ExamResultBatchUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  records      ExamResultRecord[]
+
+  @@index([organizationId, archivedAt])
+  @@index([organizationId, regulationId, departmentId, batchId, yearId, semesterNumber])
+  @@index([sectionId])
+  @@map("exam_result_batches")
+}
+
+model ExamResultRecord {
+  id             String   @id @default(cuid())
+  resultBatchId  String   @map("result_batch_id")
+  organizationId String   @map("organization_id")
+  rollNumber     String   @map("roll_number")
+  studentName    String?  @map("student_name")
+  subjects       Json     @default("[]")
+  totalMarks     String?  @map("total_marks")
+  maxMarks       String?  @map("max_marks")
+  percentage     String?
+  sgpa           String?
+  cgpa           String?
+  overallGrade   String?  @map("overall_grade")
+  overallStatus  String?  @map("overall_status")
+  remarks        String?
+  rawData        Json?    @map("raw_data")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  resultBatch  ExamResultBatch @relation(fields: [resultBatchId], references: [id], onDelete: Cascade)
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([resultBatchId, rollNumber])
+  @@index([organizationId, rollNumber])
+  @@map("exam_result_records")
 }

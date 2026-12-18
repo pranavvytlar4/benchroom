@@ -424,7 +424,9 @@ export const ModelName = {
   ShareLink: 'ShareLink',
   Notification: 'Notification',
   AuditLog: 'AuditLog',
-  PasswordOtp: 'PasswordOtp'
+  PasswordOtp: 'PasswordOtp',
+  ExamResultBatch: 'ExamResultBatch',
+  ExamResultRecord: 'ExamResultRecord'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -440,7 +442,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "semester" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "memberDepartment" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "submissionReport" | "shareLink" | "notification" | "auditLog" | "passwordOtp"
+    modelProps: "user" | "organization" | "regulation" | "department" | "batch" | "year" | "semester" | "section" | "role" | "rolePermission" | "membership" | "memberSection" | "memberDepartment" | "subject" | "subjectFaculty" | "inviteLink" | "emailInvite" | "contentItem" | "contentVersion" | "schedule" | "project" | "projectMember" | "projectComment" | "submissionReport" | "shareLink" | "notification" | "auditLog" | "passwordOtp" | "examResultBatch" | "examResultRecord"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2516,6 +2518,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ExamResultBatch: {
+      payload: Prisma.$ExamResultBatchPayload<ExtArgs>
+      fields: Prisma.ExamResultBatchFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ExamResultBatchFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ExamResultBatchFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload>
+        }
+        findFirst: {
+          args: Prisma.ExamResultBatchFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ExamResultBatchFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload>
+        }
+        findMany: {
+          args: Prisma.ExamResultBatchFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload>[]
+        }
+        create: {
+          args: Prisma.ExamResultBatchCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload>
+        }
+        createMany: {
+          args: Prisma.ExamResultBatchCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ExamResultBatchCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload>[]
+        }
+        delete: {
+          args: Prisma.ExamResultBatchDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload>
+        }
+        update: {
+          args: Prisma.ExamResultBatchUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload>
+        }
+        deleteMany: {
+          args: Prisma.ExamResultBatchDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ExamResultBatchUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ExamResultBatchUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload>[]
+        }
+        upsert: {
+          args: Prisma.ExamResultBatchUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultBatchPayload>
+        }
+        aggregate: {
+          args: Prisma.ExamResultBatchAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateExamResultBatch>
+        }
+        groupBy: {
+          args: Prisma.ExamResultBatchGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ExamResultBatchGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ExamResultBatchCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ExamResultBatchCountAggregateOutputType> | number
+        }
+      }
+    }
+    ExamResultRecord: {
+      payload: Prisma.$ExamResultRecordPayload<ExtArgs>
+      fields: Prisma.ExamResultRecordFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ExamResultRecordFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ExamResultRecordFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload>
+        }
+        findFirst: {
+          args: Prisma.ExamResultRecordFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ExamResultRecordFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload>
+        }
+        findMany: {
+          args: Prisma.ExamResultRecordFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload>[]
+        }
+        create: {
+          args: Prisma.ExamResultRecordCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload>
+        }
+        createMany: {
+          args: Prisma.ExamResultRecordCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ExamResultRecordCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload>[]
+        }
+        delete: {
+          args: Prisma.ExamResultRecordDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload>
+        }
+        update: {
+          args: Prisma.ExamResultRecordUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload>
+        }
+        deleteMany: {
+          args: Prisma.ExamResultRecordDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ExamResultRecordUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ExamResultRecordUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload>[]
+        }
+        upsert: {
+          args: Prisma.ExamResultRecordUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExamResultRecordPayload>
+        }
+        aggregate: {
+          args: Prisma.ExamResultRecordAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateExamResultRecord>
+        }
+        groupBy: {
+          args: Prisma.ExamResultRecordGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ExamResultRecordGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ExamResultRecordCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ExamResultRecordCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3021,6 +3171,55 @@ export const PasswordOtpScalarFieldEnum = {
 export type PasswordOtpScalarFieldEnum = (typeof PasswordOtpScalarFieldEnum)[keyof typeof PasswordOtpScalarFieldEnum]
 
 
+export const ExamResultBatchScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  regulationId: 'regulationId',
+  departmentId: 'departmentId',
+  batchId: 'batchId',
+  yearId: 'yearId',
+  semesterId: 'semesterId',
+  semesterNumber: 'semesterNumber',
+  sectionId: 'sectionId',
+  examType: 'examType',
+  title: 'title',
+  description: 'description',
+  fileUrl: 'fileUrl',
+  fileName: 'fileName',
+  mimeType: 'mimeType',
+  fileSizeBytes: 'fileSizeBytes',
+  uploadedById: 'uploadedById',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ExamResultBatchScalarFieldEnum = (typeof ExamResultBatchScalarFieldEnum)[keyof typeof ExamResultBatchScalarFieldEnum]
+
+
+export const ExamResultRecordScalarFieldEnum = {
+  id: 'id',
+  resultBatchId: 'resultBatchId',
+  organizationId: 'organizationId',
+  rollNumber: 'rollNumber',
+  studentName: 'studentName',
+  subjects: 'subjects',
+  totalMarks: 'totalMarks',
+  maxMarks: 'maxMarks',
+  percentage: 'percentage',
+  sgpa: 'sgpa',
+  cgpa: 'cgpa',
+  overallGrade: 'overallGrade',
+  overallStatus: 'overallStatus',
+  remarks: 'remarks',
+  rawData: 'rawData',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ExamResultRecordScalarFieldEnum = (typeof ExamResultRecordScalarFieldEnum)[keyof typeof ExamResultRecordScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3034,6 +3233,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
@@ -3411,6 +3618,20 @@ export type ListEnumEmailOtpPurposeFieldRefInput<$PrismaModel> = FieldRefInputTy
 
 
 /**
+ * Reference to a field of type 'ExamResultType'
+ */
+export type EnumExamResultTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ExamResultType'>
+    
+
+
+/**
+ * Reference to a field of type 'ExamResultType[]'
+ */
+export type ListEnumExamResultTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ExamResultType[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -3602,6 +3823,8 @@ export type GlobalOmitConfig = {
   notification?: Prisma.NotificationOmit
   auditLog?: Prisma.AuditLogOmit
   passwordOtp?: Prisma.PasswordOtpOmit
+  examResultBatch?: Prisma.ExamResultBatchOmit
+  examResultRecord?: Prisma.ExamResultRecordOmit
 }
 
 /* Types for Logging */

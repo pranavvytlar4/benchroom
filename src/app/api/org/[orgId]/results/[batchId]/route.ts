@@ -1,0 +1,232 @@
+import { NextResponse } from "next/server";
+import { examResultBatchUpdateSchema } from "@/lib/exam-results";
+import { getPrisma } from "@/lib/prisma";
+import { AppError, handleApiError } from "@/server/errors";
+import {
+  assertStaffCanAccessResultBatch,
+  EXAM_RESULT_BATCH_INCLUDE,
+  serializeExamResultBatchForStaff,
+  toExamResultRecordCreateInputs,
+} from "@/server/exam-results";
+import {
+  requireAuthenticatedUser,
+  requireOrgMember,
+  writeAuditLog,
+} from "@/server/rbac";
+import { resolveResourceSemester } from "@/server/semesters";
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ orgId: string; batchId: string }> }
+) {
+  try {
+    const { orgId, batchId } = await context.params;
+    const user = await requireAuthenticatedUser();
+    const memberCtx = await requireOrgMember(user.id, orgId);
+
+    const prisma = getPrisma();
+    const batch = await prisma.examResultBatch.findFirst({
+      where: {
+        id: batchId,
+        organizationId: orgId,
+        archivedAt: null,
+      },
+      include: {
+        ...EXAM_RESULT_BATCH_INCLUDE,
+        records: {
+          orderBy: { rollNumber: "asc" },
+        },
+      },
+    });
+    if (!batch) {
+      throw new AppError(404, "Exam result batch not found.");
+    }
+
+    assertStaffCanAccessResultBatch({
+      memberCtx,
+      orgId,
+      batch,
+    });
+
+    return NextResponse.json({
+      batch: serializeExamResultBatchForStaff(batch, orgId),
+      records: batch.records.map((rec) => ({
+        id: rec.id,
+        rollNumber: rec.rollNumber,
+        studentName: rec.studentName,
+        subjects: rec.subjects,
+        totalMarks: rec.totalMarks,
+        maxMarks: rec.maxMarks,
+        percentage: rec.percentage,
+        sgpa: rec.sgpa,
+        cgpa: rec.cgpa,
+        overallGrade: rec.overallGrade,
+        overallStatus: rec.overallStatus,
+        remarks: rec.remarks,
+      })),
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ orgId: string; batchId: string }> }
+) {
+  try {
+    const { orgId, batchId } = await context.params;
+    const user = await requireAuthenticatedUser();
+    const memberCtx = await requireOrgMember(user.id, orgId);
+    const body = examResultBatchUpdateSchema.parse(await request.json());
+
+    const prisma = getPrisma();
+    const existing = await prisma.examResultBatch.findFirst({
+      where: { id: batchId, organizationId: orgId, archivedAt: null },
+      select: {
+        id: true,
+        regulationId: true,
+        departmentId: true,
+        batchId: true,
+        yearId: true,
+        sectionId: true,
+        uploadedById: true,
+        semesterNumber: true,
+        semesterId: true,
+      },
+    });
+    if (!existing) {
+      throw new AppError(404, "Exam result batch not found.");
+    }
+
+    assertStaffCanAccessResultBatch({
+      memberCtx,
+      orgId,
+      batch: existing,
+      requireManagePermission: true,
+    });
+
+    let nextSemesterNumber = existing.semesterNumber;
+    let nextSemesterId = existing.semesterId;
+    if (body.semesterNumber !== undefined) {
+      const resolved = await resolveResourceSemester(prisma, {
+        organizationId: orgId,
+        semesterNumber: body.semesterNumber,
+        yearId: existing.yearId,
+        sectionId: existing.sectionId,
+      });
+      nextSemesterNumber = resolved.semesterNumber;
+      nextSemesterId = resolved.semesterId;
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      if (body.records) {
+        const recordInputs = toExamResultRecordCreateInputs(orgId, body.records);
+        if (recordInputs.length === 0) {
+          throw new AppError(
+            400,
+            "Include at least one valid roll-number result record."
+          );
+        }
+        await tx.examResultRecord.deleteMany({
+          where: { resultBatchId: existing.id },
+        });
+        await tx.examResultBatch.update({
+          where: { id: existing.id },
+          data: {
+            records: {
+              create: recordInputs,
+            },
+          },
+        });
+      }
+
+      return tx.examResultBatch.update({
+        where: { id: existing.id },
+        data: {
+          ...(body.title !== undefined ? { title: body.title } : {}),
+          ...(body.description !== undefined
+            ? { description: body.description || null }
+            : {}),
+          ...(body.examType !== undefined ? { examType: body.examType } : {}),
+          ...(body.semesterNumber !== undefined
+            ? { semesterNumber: nextSemesterNumber, semesterId: nextSemesterId }
+            : {}),
+        },
+        include: EXAM_RESULT_BATCH_INCLUDE,
+      });
+    });
+
+    await writeAuditLog({
+      organizationId: orgId,
+      actorUserId: user.id,
+      action: "EXAM_RESULT_BATCH_UPDATED",
+      targetType: "ExamResultBatch",
+      targetId: updated.id,
+      metadata: {
+        title: updated.title,
+        recordCount: updated._count.records,
+      },
+    });
+
+    return NextResponse.json({
+      batch: serializeExamResultBatchForStaff(updated, orgId),
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ orgId: string; batchId: string }> }
+) {
+  try {
+    const { orgId, batchId } = await context.params;
+    const user = await requireAuthenticatedUser();
+    const memberCtx = await requireOrgMember(user.id, orgId);
+
+    const prisma = getPrisma();
+    const existing = await prisma.examResultBatch.findFirst({
+      where: { id: batchId, organizationId: orgId, archivedAt: null },
+      select: {
+        id: true,
+        title: true,
+        regulationId: true,
+        departmentId: true,
+        batchId: true,
+        yearId: true,
+        sectionId: true,
+        uploadedById: true,
+      },
+    });
+    if (!existing) {
+      throw new AppError(404, "Exam result batch not found.");
+    }
+
+    assertStaffCanAccessResultBatch({
+      memberCtx,
+      orgId,
+      batch: existing,
+      requireManagePermission: true,
+    });
+
+    await prisma.examResultBatch.update({
+      where: { id: existing.id },
+      data: { archivedAt: new Date() },
+    });
+
+    await writeAuditLog({
+      organizationId: orgId,
+      actorUserId: user.id,
+      action: "EXAM_RESULT_BATCH_ARCHIVED",
+      targetType: "ExamResultBatch",
+      targetId: existing.id,
+      metadata: { title: existing.title },
+    });
+
+    return NextResponse.json({ archived: true });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

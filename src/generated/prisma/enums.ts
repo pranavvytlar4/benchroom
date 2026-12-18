@@ -196,3 +196,15 @@ export const EmailOtpPurpose = {
 } as const
 
 export type EmailOtpPurpose = (typeof EmailOtpPurpose)[keyof typeof EmailOtpPurpose]
+
+
+export const ExamResultType = {
+  SEMESTER: 'SEMESTER',
+  MID_1: 'MID_1',
+  MID_2: 'MID_2',
+  INTERNAL: 'INTERNAL',
+  LAB: 'LAB',
+  SUPPLEMENTARY: 'SUPPLEMENTARY'
+} as const
+
+export type ExamResultType = (typeof ExamResultType)[keyof typeof ExamResultType]
