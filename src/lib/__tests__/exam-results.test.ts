@@ -2,11 +2,15 @@ import zlib from "node:zlib";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import {
+  applySubjectMappingsToRecords,
   canUploadExamResultDocuments,
   canViewUploadedExamResultDocuments,
   dedupeParsedExamResultRows,
+  enrichExamResultSubjectsWithCatalog,
+  extractSubjectCodeAndName,
   looksLikeRollNumber,
   parseExamResultCsv,
+  parseExamResultMatrix,
   parseExamResultPlainText,
 } from "@/lib/exam-results";
 import { isValidOrgStorageUrl, validateContentUpload } from "@/lib/upload-rules";
@@ -206,6 +210,146 @@ describe("exam results parsing & validation", () => {
       studentName: "Karthik Rao",
       sgpa: "8.75",
       overallStatus: "PASS",
+    });
+
+    // 5. Rotated headers + tight kerning (-210) + per-font CMap resource links
+    const rotatedPdfContent = [
+      "/F1 10 Tf",
+      "BT 1 0 0 1 40 700 Tm [(S) -210 (.) -210 (No)] TJ ET",
+      "BT 1 0 0 1 110 700 Tm [(H) -210 (T) -210 (N) -210 (O)] TJ ET",
+      "BT 0 1 -1 0 240 700 Tm (25CS204ES - Data Structures) Tj ET",
+      "BT 1 0 0 1 40 675 Tm [(1)] TJ ET",
+      "BT 1 0 0 1 110 675 Tm [(2) -210 (5) -210 (7) -210 (R) -210 (1A) -210 (6) -210 (6) -210 (R) -210 (4)] TJ ET",
+      "BT 1 0 0 1 240 675 Tm [(3) -210 (6)] TJ ET",
+    ].join("\n");
+    const rotDeflated = zlib.deflateSync(Buffer.from(rotatedPdfContent, "latin1"));
+    const rotPdf = Buffer.concat([
+      Buffer.from(
+        `%PDF-1.4\n1 0 obj\n<< /Length ${rotDeflated.length} /Filter /FlateDecode >>\nstream\n`,
+        "latin1"
+      ),
+      rotDeflated,
+      Buffer.from("\nendstream\nendobj\n%%EOF", "latin1"),
+    ]);
+    const parsedRotated = await parseExamResultFileBuffer({
+      fileName: "rotated_internal.pdf",
+      buffer: rotPdf,
+    });
+    expect(parsedRotated.records).toHaveLength(1);
+    expect(parsedRotated.records[0].rollNumber).toBe("257R1A66R4");
+    expect(parsedRotated.records[0].subjects).toHaveLength(1);
+    expect(parsedRotated.records[0].subjects[0]).toMatchObject({
+      subjectCode: "25CS204ES",
+      subjectName: "Data Structures",
+      totalMarks: "36",
+    });
+  });
+
+  it("extracts subject codes and names, drops serial-number columns, enriches from catalog, and remaps columns", () => {
+    expect(extractSubjectCodeAndName("25CS204ES - Data Structures")).toEqual({
+      subjectCode: "25CS204ES",
+      subjectName: "Data Structures",
+    });
+    expect(extractSubjectCodeAndName("Basic Electronics (25EC205ES)")).toEqual({
+      subjectCode: "25EC205ES",
+      subjectName: "Basic Electronics",
+    });
+
+    // Headerless rows with Column 1 as S.No (1, 2, 3) and spaced digits should ignore Column 1
+    const headerless = parseExamResultMatrix([
+      ["1", "2 5 7 R 1 A 6 6 0 1", "3 0", "3 6"],
+      ["2", "2 5 7 R 1 A 6 6 0 2", "2 8", "3 4"],
+      ["3", "2 5 7 R 1 A 6 6 R 4", "1 3", "1 9"],
+    ]);
+    expect(headerless.records).toHaveLength(3);
+    expect(headerless.records[2].rollNumber).toBe("257R1A66R4");
+    expect(headerless.records[2].subjects).toHaveLength(2);
+    expect(headerless.records[2].subjects.map((s) => s.totalMarks)).toEqual([
+      "13",
+      "19",
+    ]);
+
+    // Catalog enrichment fills missing Subject Name from Subject Code
+    const codeOnly = parseExamResultCsv(
+      "HTNO,25CS204ES,Engineering Chemistry\n257R1A66R4,36,34"
+    );
+    const enriched = enrichExamResultSubjectsWithCatalog(codeOnly.records, [
+      { code: "25CS204ES", name: "Data Structures" },
+      { code: "25CH202BS", name: "Engineering Chemistry" },
+    ]);
+    expect(enriched[0].subjects[0]).toMatchObject({
+      subjectCode: "25CS204ES",
+      subjectName: "Data Structures",
+      totalMarks: "36",
+    });
+    expect(enriched[0].subjects[1]).toMatchObject({
+      subjectCode: "25CH202BS",
+      subjectName: "Engineering Chemistry",
+      totalMarks: "34",
+    });
+
+    // Batch subject mapping can drop Column 1 and name Column 3 / Column 4
+    const remapped = applySubjectMappingsToRecords(
+      [
+        {
+          rollNumber: "257R1A66R4",
+          studentName: null,
+          subjects: [
+            {
+              subjectCode: null,
+              subjectName: "Column 1",
+              internalMarks: null,
+              externalMarks: null,
+              totalMarks: "250",
+              maxMarks: null,
+              grade: null,
+              credits: null,
+              status: null,
+            },
+            {
+              subjectCode: null,
+              subjectName: "Column 3",
+              internalMarks: null,
+              externalMarks: null,
+              totalMarks: "13",
+              maxMarks: null,
+              grade: null,
+              credits: null,
+              status: null,
+            },
+          ],
+          totalMarks: null,
+          maxMarks: null,
+          percentage: null,
+          sgpa: null,
+          cgpa: null,
+          overallGrade: null,
+          overallStatus: null,
+          remarks: null,
+        },
+      ],
+      [
+        {
+          fromSubjectName: "Column 1",
+          fromSubjectCode: null,
+          subjectCode: null,
+          subjectName: "Column 1",
+          remove: true,
+        },
+        {
+          fromSubjectName: "Column 3",
+          fromSubjectCode: null,
+          subjectCode: "25CS204ES",
+          subjectName: "Data Structures",
+          remove: false,
+        },
+      ]
+    );
+    expect(remapped[0].subjects).toHaveLength(1);
+    expect(remapped[0].subjects[0]).toMatchObject({
+      subjectCode: "25CS204ES",
+      subjectName: "Data Structures",
+      totalMarks: "13",
     });
   });
 

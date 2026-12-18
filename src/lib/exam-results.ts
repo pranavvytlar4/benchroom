@@ -92,6 +92,21 @@ export function canViewUploadedExamResultDocuments(
   return isFacultyOrStaffRole(roleName, authority.permissions);
 }
 
+export type ExamResultSubjectMapping = {
+  fromSubjectName: string;
+  fromSubjectCode?: string | null;
+  subjectCode: string | null;
+  subjectName: string;
+  remove?: boolean;
+};
+
+export type OrgSubjectCatalogEntry = {
+  code: string | null;
+  name: string;
+  semesterNumber?: number | null;
+  departmentId?: string | null;
+};
+
 function cleanCell(value: unknown): string {
   if (value === null || value === undefined) {
     return "";
@@ -99,12 +114,120 @@ function cleanCell(value: unknown): string {
   return String(value).replace(/\u0000/g, "").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Collapses single isolated digits separated by single spaces inside one cell
+ * (e.g. "2 5 0" -> "250", "3 0" -> "30", "1 9 . 5" -> "19.5") produced by
+ * glyph-spaced PDF exports, without merging genuine multi-digit sequences.
+ */
+export function cleanSpacedScalarValue(raw: string): string {
+  const cleaned = cleanCell(raw);
+  if (!cleaned) return "";
+
+  if (/^\d(?:\s\d){1,6}$/.test(cleaned)) {
+    return cleaned.replace(/\s+/g, "");
+  }
+  if (/^\d(?:\s\d)*\s*\.\s*\d(?:\s\d)*$/.test(cleaned)) {
+    return cleaned.replace(/\s+/g, "");
+  }
+  // Spaced single characters in subject/roll code tokens like "2 5 C S 2 0 4 E S"
+  if (/^[A-Za-z0-9](?:\s[A-Za-z0-9]){4,14}$/.test(cleaned)) {
+    return cleaned.replace(/\s+/g, "").toUpperCase();
+  }
+  return cleaned;
+}
+
 function nullableCell(value: unknown): string | null {
-  const cleaned = cleanCell(value);
+  const cleaned = cleanSpacedScalarValue(cleanCell(value));
   if (!cleaned || cleaned === "-" || cleaned === "--" || cleaned.toLowerCase() === "n/a") {
     return null;
   }
   return cleaned;
+}
+
+const ACADEMIC_SUBJECT_CODE_REGEX =
+  /\b(\d{2}[A-Z]{2,5}\d{2,4}[A-Z0-9]*|[A-Z]{2,6}\d{3,4}[A-Z0-9]*)\b/i;
+
+export function looksLikeSubjectCodeToken(raw: string): boolean {
+  const token = cleanCell(raw).replace(/\s+/g, "").toUpperCase();
+  if (token.length < 4 || token.length > 16) return false;
+  return /^(?:\d{2}[A-Z]{2,5}\d{2,4}[A-Z0-9]*|[A-Z]{2,6}\d{2,4}[A-Z0-9]*)$/.test(
+    token
+  );
+}
+
+export function extractSubjectCodeAndName(rawHeader: string): {
+  subjectCode: string | null;
+  subjectName: string;
+} {
+  const cleaned = cleanCell(rawHeader);
+  if (!cleaned) {
+    return { subjectCode: null, subjectName: "" };
+  }
+
+  // Pattern 1: "25CS204ES - Data Structures" / "25CS204ES: Data Structures" / "[25CS204ES] Data Structures"
+  const leadingBracket =
+    /^[\[(]([A-Z0-9-]{4,16})[\])]\s*[-:–—|]?\s*(.+)$/i.exec(cleaned);
+  if (leadingBracket && looksLikeSubjectCodeToken(leadingBracket[1])) {
+    return {
+      subjectCode: leadingBracket[1].toUpperCase(),
+      subjectName: leadingBracket[2].trim(),
+    };
+  }
+
+  const leadingDash =
+    /^([A-Z0-9]{4,16})\s*[-:–—|/]\s*(.+)$/i.exec(cleaned);
+  if (leadingDash && looksLikeSubjectCodeToken(leadingDash[1])) {
+    return {
+      subjectCode: leadingDash[1].toUpperCase(),
+      subjectName: leadingDash[2].trim(),
+    };
+  }
+
+  const leadingSpace = /^([A-Z0-9]{4,16})\s+([A-Za-z].+)$/i.exec(cleaned);
+  if (leadingSpace && looksLikeSubjectCodeToken(leadingSpace[1])) {
+    return {
+      subjectCode: leadingSpace[1].toUpperCase(),
+      subjectName: leadingSpace[2].trim(),
+    };
+  }
+
+  // Pattern 2: "Data Structures (25CS204ES)" / "Data Structures [25CS204ES]"
+  const trailingParens =
+    /^(.+?)\s*[\[(]([A-Z0-9-]{4,16})[\])]\s*$/i.exec(cleaned);
+  if (trailingParens && looksLikeSubjectCodeToken(trailingParens[2])) {
+    return {
+      subjectCode: trailingParens[2].toUpperCase(),
+      subjectName: trailingParens[1].trim(),
+    };
+  }
+
+  // Pattern 3: Standalone subject code header e.g. "25CS204ES"
+  const compact = cleaned.replace(/\s+/g, "").toUpperCase();
+  if (looksLikeSubjectCodeToken(compact)) {
+    return {
+      subjectCode: compact,
+      subjectName: compact,
+    };
+  }
+
+  // Pattern 4: Embedded subject code token inside text
+  const embedded = ACADEMIC_SUBJECT_CODE_REGEX.exec(cleaned);
+  if (embedded && looksLikeSubjectCodeToken(embedded[1])) {
+    const code = embedded[1].toUpperCase();
+    const stripped = cleaned
+      .replace(embedded[0], "")
+      .replace(/^[\s\-:–—|()]+|[\s\-:–—|()]+$/g, "")
+      .trim();
+    return {
+      subjectCode: code,
+      subjectName: stripped || code,
+    };
+  }
+
+  return {
+    subjectCode: null,
+    subjectName: cleaned,
+  };
 }
 
 export function looksLikeRollNumber(raw: string): boolean {
@@ -147,7 +270,11 @@ type ColumnRole =
   | "subjectColumn";
 
 function normalizeHeaderText(raw: string): string {
-  return cleanCell(raw)
+  const collapsedLetters = cleanCell(raw).replace(
+    /\b(?:[A-Za-z0-9]\s+){2,}[A-Za-z0-9]\b/g,
+    (seg) => seg.replace(/\s+/g, "")
+  );
+  return collapsedLetters
     .toLowerCase()
     .replace(/[_./\\-]+/g, " ")
     .replace(/[()]/g, " ")
@@ -157,12 +284,16 @@ function normalizeHeaderText(raw: string): string {
 
 function classifyHeader(raw: string): ColumnRole {
   const norm = normalizeHeaderText(raw);
+  const compact = norm.replace(/\s+/g, "");
   if (!norm) {
     return "ignore";
   }
 
   if (
-    /^(s no|sl no|sr no|serial no|serial|sno|#)$/.test(norm) ||
+    /^(s no|sl no|sr no|serial no|serial|sno|slno|srno|#)$/.test(norm) ||
+    compact === "sno" ||
+    compact === "slno" ||
+    compact === "srno" ||
     norm === "regulation" ||
     norm === "department" ||
     norm === "dept" ||
@@ -197,7 +328,11 @@ function classifyHeader(raw: string): ColumnRole {
     norm === "usn" ||
     norm === "pin" ||
     norm === "pin no" ||
-    norm === "student id"
+    norm === "student id" ||
+    compact === "htno" ||
+    compact === "rollno" ||
+    compact === "hallticketno" ||
+    compact === "regdno"
   ) {
     return "rollNumber";
   }
@@ -347,6 +482,7 @@ function classifyHeader(raw: string): ColumnRole {
 function scoreHeaderRow(row: string[]): number {
   let score = 0;
   for (const cell of row) {
+    const norm = normalizeHeaderText(cell);
     const role = classifyHeader(cell);
     if (role === "rollNumber") score += 10;
     else if (role === "studentName") score += 5;
@@ -360,6 +496,10 @@ function scoreHeaderRow(row: string[]): number {
       role === "grade"
     ) {
       score += 4;
+    } else if (role === "ignore" && /^(s no|sl no|sr no|sno|#)$/.test(norm)) {
+      score += 2;
+    } else if (role === "subjectColumn" && extractSubjectCodeAndName(cell).subjectCode) {
+      score += 3;
     } else if (role !== "ignore" && role !== "subjectColumn") {
       score += 2;
     }
@@ -367,8 +507,92 @@ function scoreHeaderRow(row: string[]): number {
   return score;
 }
 
+function isSerialNumberColumn(dataRows: string[][], colIdx: number): boolean {
+  const nums: number[] = [];
+  let nonEmpty = 0;
+  for (const row of dataRows) {
+    const raw = cleanSpacedScalarValue(row[colIdx] ?? "");
+    if (!raw) continue;
+    nonEmpty += 1;
+    if (!/^\d{1,5}$/.test(raw)) {
+      return false;
+    }
+    nums.push(Number.parseInt(raw, 10));
+  }
+  if (nonEmpty < 3 || nums.length !== nonEmpty) {
+    return false;
+  }
+  let consecutiveIncrements = 0;
+  for (let i = 1; i < nums.length; i += 1) {
+    if (nums[i] === nums[i - 1] + 1) {
+      consecutiveIncrements += 1;
+    }
+  }
+  return (
+    nums[0] >= 1 &&
+    nums[0] <= 5 &&
+    consecutiveIncrements >= Math.max(2, Math.floor((nums.length - 1) * 0.7))
+  );
+}
+
+function extractPreambleSubjectMetadata(lines: string[]): {
+  subjectCode: string | null;
+  subjectName: string | null;
+} {
+  let subjectCode: string | null = null;
+  let subjectName: string | null = null;
+
+  for (const rawLine of lines) {
+    const line = cleanCell(rawLine);
+    if (!line) continue;
+
+    const codeMatch =
+      /\b(?:sub(?:ject)?\s*code|course\s*code|paper\s*code)\s*[:=-]\s*([A-Z0-9-]{4,16})/i.exec(
+        line
+      );
+    if (codeMatch && !subjectCode) {
+      subjectCode = cleanSpacedScalarValue(codeMatch[1]).toUpperCase();
+    }
+
+    const nameMatch =
+      /\b(?:sub(?:ject)?\s*(?:name|title)?|course\s*(?:name|title))\s*[:=-]\s*([^|]+)$/i.exec(
+        line
+      );
+    if (nameMatch && !subjectName) {
+      const extracted = extractSubjectCodeAndName(nameMatch[1]);
+      if (extracted.subjectCode && !subjectCode) {
+        subjectCode = extracted.subjectCode;
+      }
+      if (
+        extracted.subjectName &&
+        extracted.subjectName.toUpperCase() !== extracted.subjectCode
+      ) {
+        subjectName = extracted.subjectName;
+      } else if (!extracted.subjectCode) {
+        subjectName = nameMatch[1].trim();
+      }
+    }
+
+    if (!subjectCode && !subjectName) {
+      const standaloneCode = ACADEMIC_SUBJECT_CODE_REGEX.exec(line);
+      if (standaloneCode && looksLikeSubjectCodeToken(standaloneCode[1])) {
+        const afterCode = line
+          .slice(standaloneCode.index + standaloneCode[0].length)
+          .replace(/^[\s\-:–—|]+/, "")
+          .trim();
+        if (afterCode.length >= 3 && !/^\d+$/.test(afterCode)) {
+          subjectCode = standaloneCode[1].toUpperCase();
+          subjectName = afterCode;
+        }
+      }
+    }
+  }
+
+  return { subjectCode, subjectName };
+}
+
 function parseSubjectCellValue(value: string): Partial<ExamResultSubjectScore> {
-  const trimmed = cleanCell(value);
+  const trimmed = cleanSpacedScalarValue(value);
   if (!trimmed || trimmed === "-" || trimmed === "--") {
     return {};
   }
@@ -513,10 +737,49 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
   }
 
   const hasClearHeader = bestScore >= 10;
-  const headers = hasClearHeader
+  let headers = hasClearHeader
     ? rows[headerIdx]
     : rows[0].map((_, index) => `Column ${index + 1}`);
-  const dataRows = hasClearHeader ? rows.slice(headerIdx + 1) : rows;
+  let dataRows = hasClearHeader ? rows.slice(headerIdx + 1) : rows;
+
+  // Check if the row immediately after headerIdx is a sub-header row (no roll numbers, e.g. Int / Ext / Total)
+  if (hasClearHeader && dataRows.length > 1) {
+    const nextRow = dataRows[0];
+    const hasRollInNext = nextRow.some((c) => looksLikeRollNumber(c));
+    const looksLikeSubHeader =
+      !hasRollInNext &&
+      nextRow.some((c) => {
+        const r = classifyHeader(c);
+        return (
+          r === "internalMarks" ||
+          r === "externalMarks" ||
+          r === "totalMarks" ||
+          r === "grade" ||
+          r === "credits" ||
+          /\b(?:mid\s*[12]|int|ext|tot|obj|desc|quiz|max)\b/i.test(c) ||
+          Boolean(extractSubjectCodeAndName(c).subjectCode)
+        );
+      });
+    if (looksLikeSubHeader) {
+      const mergedLen = Math.max(headers.length, nextRow.length);
+      headers = Array.from({ length: mergedLen }, (_, i) => {
+        const top = cleanCell(headers[i] ?? "");
+        const sub = cleanCell(nextRow[i] ?? "");
+        if (top && sub && top.toLowerCase() !== sub.toLowerCase()) {
+          return `${top} - ${sub}`;
+        }
+        return top || sub || `Column ${i + 1}`;
+      });
+      dataRows = dataRows.slice(1);
+    }
+  }
+
+  // Extract optional Subject Code / Subject Name from preamble lines above header
+  const preambleLines =
+    headerIdx > 0
+      ? rows.slice(0, headerIdx).map((r) => r.filter(Boolean).join(" "))
+      : [];
+  const preambleSubject = extractPreambleSubjectMetadata(preambleLines);
 
   const columnRoles = headers.map((header) =>
     hasClearHeader ? classifyHeader(header) : "subjectColumn"
@@ -539,6 +802,19 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
     }
     if (rollCol !== -1) {
       columnRoles[rollCol] = "rollNumber";
+    }
+  }
+
+  // Exclude auto-incrementing serial-number columns (e.g. 1, 2, 3, ..., 253)
+  if (rollCol !== -1) {
+    for (let col = 0; col < headers.length; col += 1) {
+      if (col === rollCol) continue;
+      if (
+        (columnRoles[col] === "subjectColumn" || !hasClearHeader) &&
+        isSerialNumberColumn(dataRows, col)
+      ) {
+        columnRoles[col] = "ignore";
+      }
     }
   }
 
@@ -605,8 +881,9 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
     const wideSubjects = new Map<string, ExamResultSubjectScore>();
 
     for (let col = 0; col < headers.length; col += 1) {
-      const val = cleanCell(row[col] ?? "");
-      if (!val) continue;
+      const rawVal = cleanCell(row[col] ?? "");
+      if (!rawVal) continue;
+      const val = cleanSpacedScalarValue(rawVal);
 
       const headerLabel = cleanCell(headers[col] ?? `Column ${col + 1}`);
       rowMap[headerLabel] = val;
@@ -672,10 +949,19 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
             break;
           }
           const { baseName, aspect } = extractSubjectColumnSuffix(headerLabel);
-          const key = baseName.toLowerCase();
+          const extractedHeader = extractSubjectCodeAndName(baseName);
+          const fallbackName =
+            /^Column \d+$/i.test(baseName) && preambleSubject.subjectName
+              ? preambleSubject.subjectName
+              : extractedHeader.subjectName || baseName;
+          const resolvedCode =
+            extractedHeader.subjectCode ??
+            (/^Column \d+$/i.test(baseName) ? preambleSubject.subjectCode : null);
+
+          const key = (resolvedCode || fallbackName).toLowerCase();
           const current = wideSubjects.get(key) ?? {
-            subjectCode: null,
-            subjectName: baseName,
+            subjectCode: resolvedCode,
+            subjectName: fallbackName,
             internalMarks: null,
             externalMarks: null,
             totalMarks: null,
@@ -745,7 +1031,38 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
         });
       }
     } else if (wideSubjects.size > 0 && student.subjects.length === 0) {
-      student.subjects.push(...wideSubjects.values());
+      const subjectsList = Array.from(wideSubjects.values()).map((sub) => {
+        const cleanedMeta = extractSubjectCodeAndName(
+          sub.subjectCode && sub.subjectName === sub.subjectCode
+            ? sub.subjectCode
+            : sub.subjectName
+        );
+        return {
+          ...sub,
+          subjectCode: sub.subjectCode ?? cleanedMeta.subjectCode,
+          subjectName: sub.subjectName || cleanedMeta.subjectName,
+        };
+      });
+      student.subjects.push(...subjectsList);
+    } else if (
+      student.subjects.length === 0 &&
+      (preambleSubject.subjectCode || preambleSubject.subjectName) &&
+      (student.totalMarks || student.overallGrade || student.overallStatus)
+    ) {
+      student.subjects.push({
+        subjectCode: preambleSubject.subjectCode,
+        subjectName:
+          preambleSubject.subjectName ||
+          preambleSubject.subjectCode ||
+          "Subject",
+        internalMarks: null,
+        externalMarks: null,
+        totalMarks: student.totalMarks,
+        maxMarks: student.maxMarks,
+        grade: student.overallGrade,
+        credits: null,
+        status: student.overallStatus,
+      });
     }
 
     student.rawData = { ...(student.rawData ?? {}), ...rowMap };
@@ -1156,13 +1473,142 @@ export const examResultBatchCreateSchema = z.object({
     .max(2500),
 });
 
+export const examResultSubjectMappingSchema = z.object({
+  fromSubjectName: z.string().trim().min(1).max(160),
+  fromSubjectCode: z.string().trim().max(40).nullable().optional(),
+  subjectCode: z.string().trim().max(40).nullable().optional().default(null),
+  subjectName: z.string().trim().min(1).max(160),
+  remove: z.boolean().optional().default(false),
+});
+
 export const examResultBatchUpdateSchema = z.object({
   title: z.string().trim().min(2).max(160).optional(),
   description: z.string().trim().max(1000).nullable().optional(),
   examType: examResultTypeEnum.optional(),
   semesterNumber: z.coerce.number().int().min(1).max(12).nullable().optional(),
   records: z.array(parsedExamResultRowSchema).min(1).max(2500).optional(),
+  subjectMappings: z.array(examResultSubjectMappingSchema).max(60).optional(),
 });
+
+function normalizeCodeKey(code: string | null | undefined): string {
+  return (code ?? "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}
+
+function normalizeNameKey(name: string | null | undefined): string {
+  return (name ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Matches parsed subject names/codes against the organization's configured curriculum
+ * so short codes like "25CS204ES" automatically get "Data Structures", and vice versa.
+ */
+export function enrichExamResultSubjectsWithCatalog(
+  records: ParsedExamResultRow[],
+  catalog: readonly OrgSubjectCatalogEntry[]
+): ParsedExamResultRow[] {
+  if (catalog.length === 0) {
+    return records;
+  }
+
+  const byCode = new Map<string, OrgSubjectCatalogEntry>();
+  const byName = new Map<string, OrgSubjectCatalogEntry>();
+  for (const item of catalog) {
+    const codeKey = normalizeCodeKey(item.code);
+    if (codeKey && !byCode.has(codeKey)) {
+      byCode.set(codeKey, item);
+    }
+    const nameKey = normalizeNameKey(item.name);
+    if (nameKey && !byName.has(nameKey)) {
+      byName.set(nameKey, item);
+    }
+  }
+
+  return records.map((row) => ({
+    ...row,
+    subjects: row.subjects.map((sub) => {
+      const codeKey = normalizeCodeKey(sub.subjectCode);
+      const nameAsCodeKey = normalizeCodeKey(sub.subjectName);
+      const nameKey = normalizeNameKey(sub.subjectName);
+
+      const matchedByCode =
+        (codeKey ? byCode.get(codeKey) : undefined) ??
+        (looksLikeSubjectCodeToken(sub.subjectName)
+          ? byCode.get(nameAsCodeKey)
+          : undefined);
+
+      if (matchedByCode) {
+        const shouldFillName =
+          !sub.subjectName ||
+          /^Column \d+$/i.test(sub.subjectName) ||
+          normalizeCodeKey(sub.subjectName) === normalizeCodeKey(matchedByCode.code);
+        return {
+          ...sub,
+          subjectCode: matchedByCode.code ?? sub.subjectCode,
+          subjectName: shouldFillName ? matchedByCode.name : sub.subjectName,
+        };
+      }
+
+      const matchedByName = nameKey ? byName.get(nameKey) : undefined;
+      if (matchedByName) {
+        return {
+          ...sub,
+          subjectCode: sub.subjectCode ?? matchedByName.code ?? null,
+          subjectName: matchedByName.name || sub.subjectName,
+        };
+      }
+
+      return sub;
+    }),
+  }));
+}
+
+/**
+ * Applies batch-wide subject code / subject name mappings or column removals
+ * across all student records in an exam result batch.
+ */
+export function applySubjectMappingsToRecords(
+  records: ParsedExamResultRow[],
+  mappings: readonly ExamResultSubjectMapping[]
+): ParsedExamResultRow[] {
+  if (mappings.length === 0) {
+    return records;
+  }
+
+  return records.map((row) => {
+    const nextSubjects: ExamResultSubjectScore[] = [];
+    for (const sub of row.subjects) {
+      const match = mappings.find(
+        (m) =>
+          m.fromSubjectName.toLowerCase() === sub.subjectName.toLowerCase() &&
+          (m.fromSubjectCode === undefined ||
+            (m.fromSubjectCode ?? "") === (sub.subjectCode ?? ""))
+      );
+      if (!match) {
+        nextSubjects.push(sub);
+        continue;
+      }
+      if (match.remove) {
+        continue;
+      }
+      nextSubjects.push({
+        ...sub,
+        subjectCode:
+          match.subjectCode !== undefined && match.subjectCode !== ""
+            ? match.subjectCode
+            : sub.subjectCode,
+        subjectName: match.subjectName.trim() || sub.subjectName,
+      });
+    }
+    return {
+      ...row,
+      subjects: nextSubjects,
+    };
+  });
+}
 
 export function dedupeParsedExamResultRows(
   rows: ParsedExamResultRow[]

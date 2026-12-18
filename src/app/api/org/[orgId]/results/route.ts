@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   canUploadExamResultDocuments,
   canViewUploadedExamResultDocuments,
+  enrichExamResultSubjectsWithCatalog,
   examResultBatchCreateSchema,
 } from "@/lib/exam-results";
 import { getPrisma } from "@/lib/prisma";
@@ -15,6 +16,7 @@ import { parseOrgSettings } from "@/server/active-context";
 import { AppError, handleApiError } from "@/server/errors";
 import {
   EXAM_RESULT_BATCH_INCLUDE,
+  getOrgSubjectCatalogForResults,
   serializeExamResultBatchForStaff,
   toExamResultRecordCreateInputs,
 } from "@/server/exam-results";
@@ -153,14 +155,6 @@ export async function POST(
       throw new AppError(400, uploadValidation.error);
     }
 
-    const recordInputs = toExamResultRecordCreateInputs(orgId, body.records);
-    if (recordInputs.length === 0) {
-      throw new AppError(
-        400,
-        "At least one valid roll-number result record is required."
-      );
-    }
-
     const { semesterNumber, semesterId } = await resolveResourceSemester(
       prisma,
       {
@@ -170,6 +164,23 @@ export async function POST(
         sectionId: hierarchy.sectionId,
       }
     );
+
+    const catalog = await getOrgSubjectCatalogForResults({
+      organizationId: orgId,
+      departmentId: hierarchy.departmentId ?? null,
+      semesterNumber,
+    });
+    const enrichedRecords = enrichExamResultSubjectsWithCatalog(
+      body.records,
+      catalog
+    );
+    const recordInputs = toExamResultRecordCreateInputs(orgId, enrichedRecords);
+    if (recordInputs.length === 0) {
+      throw new AppError(
+        400,
+        "At least one valid roll-number result record is required."
+      );
+    }
 
     const created = await prisma.examResultBatch.create({
       data: {

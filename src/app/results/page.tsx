@@ -13,6 +13,7 @@ import {
 } from "@/lib/scope-filters";
 import {
   EXAM_RESULT_BATCH_INCLUDE,
+  getOrgSubjectCatalogForResults,
   serializeExamResultBatchForStaff,
 } from "@/server/exam-results";
 import { getScopedStructureTree } from "@/server/org-queries";
@@ -70,6 +71,10 @@ async function ExamResultsView() {
             })
           : [];
 
+        const subjectCatalog = canUpload
+          ? await getOrgSubjectCatalogForResults({ organizationId: orgId })
+          : [];
+
         return (
           <ExamResultsHub
             organizationId={orgId}
@@ -77,6 +82,7 @@ async function ExamResultsView() {
             defaultRollNumber={activeMembership.rollNumber}
             lookupTree={lookupTree}
             uploadTree={uploadTree}
+            subjectCatalog={subjectCatalog}
             canUpload={canUpload}
             canViewDocuments={canViewDocuments}
             canTargetOrgScope={memberCtx.authority.scopeType === "ORG"}

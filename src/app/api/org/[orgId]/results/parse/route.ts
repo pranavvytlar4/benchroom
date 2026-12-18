@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   canViewUploadedExamResultDocuments,
+  enrichExamResultSubjectsWithCatalog,
   parseExamResultPlainText,
 } from "@/lib/exam-results";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getFileExtension, isValidOrgStorageUrl } from "@/lib/upload-rules";
 import { AppError, handleApiError } from "@/server/errors";
 import { parseExamResultFileBuffer } from "@/server/exam-result-parser";
+import { getOrgSubjectCatalogForResults } from "@/server/exam-results";
 import { requireAuthenticatedUser, requireOrgMember } from "@/server/rbac";
 import { readStoredFileBuffer, scanBufferForMalware } from "@/server/storage";
 
@@ -16,6 +18,8 @@ const parseRequestSchema = z
     fileUrl: z.string().trim().max(600).optional(),
     fileName: z.string().trim().max(200).optional(),
     rawText: z.string().max(500_000).optional(),
+    departmentId: z.string().trim().max(100).nullable().optional(),
+    semesterNumber: z.coerce.number().int().min(1).max(12).nullable().optional(),
   })
   .refine(
     (data) => Boolean((data.fileUrl && data.fileName) || data.rawText?.trim()),
@@ -52,10 +56,18 @@ export async function POST(
     }
 
     const body = parseRequestSchema.parse(await request.json());
+    const catalog = await getOrgSubjectCatalogForResults({
+      organizationId: orgId,
+      departmentId: body.departmentId ?? null,
+      semesterNumber: body.semesterNumber ?? null,
+    });
 
     if (body.rawText?.trim() && !body.fileUrl) {
       const result = parseExamResultPlainText(body.rawText);
-      return NextResponse.json(result);
+      return NextResponse.json({
+        ...result,
+        records: enrichExamResultSubjectsWithCatalog(result.records, catalog),
+      });
     }
 
     if (!body.fileUrl || !body.fileName) {
@@ -85,7 +97,10 @@ export async function POST(
       buffer,
     });
 
-    return NextResponse.json(parsed);
+    return NextResponse.json({
+      ...parsed,
+      records: enrichExamResultSubjectsWithCatalog(parsed.records, catalog),
+    });
   } catch (err) {
     return handleApiError(err);
   }

@@ -3,8 +3,10 @@ import {
   canUploadExamResultDocuments,
   canViewUploadedExamResultDocuments,
   dedupeParsedExamResultRows,
+  type OrgSubjectCatalogEntry,
   type ParsedExamResultRow,
 } from "@/lib/exam-results";
+import { getPrisma } from "@/lib/prisma";
 import {
   canAccessScopedResource,
   scopeProfileFromMemberCtx,
@@ -154,4 +156,66 @@ export function toExamResultRecordCreateInputs(
       ? (row.rawData as unknown as Prisma.InputJsonValue)
       : Prisma.JsonNull,
   }));
+}
+
+export async function getOrgSubjectCatalogForResults(params: {
+  organizationId: string;
+  departmentId?: string | null;
+  semesterNumber?: number | null;
+}): Promise<OrgSubjectCatalogEntry[]> {
+  const prisma = getPrisma();
+  const rows = await prisma.subject.findMany({
+    where: {
+      organizationId: params.organizationId,
+      archivedAt: null,
+      ...(params.departmentId
+        ? {
+            section: {
+              year: {
+                batch: {
+                  departmentId: params.departmentId,
+                },
+              },
+            },
+          }
+        : {}),
+      ...(typeof params.semesterNumber === "number"
+        ? { semesterNumber: params.semesterNumber }
+        : {}),
+    },
+    select: {
+      code: true,
+      name: true,
+      semesterNumber: true,
+      section: {
+        select: {
+          year: {
+            select: {
+              batch: {
+                select: {
+                  departmentId: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    orderBy: [{ semesterNumber: "asc" }, { code: "asc" }, { name: "asc" }],
+  });
+
+  const deduped = new Map<string, OrgSubjectCatalogEntry>();
+  for (const row of rows) {
+    const deptId = row.section?.year?.batch?.departmentId ?? null;
+    const key = `${deptId ?? ""}|${row.semesterNumber}|${(row.code ?? "").toUpperCase()}|${row.name.toLowerCase()}`;
+    if (!deduped.has(key)) {
+      deduped.set(key, {
+        code: row.code,
+        name: row.name,
+        semesterNumber: row.semesterNumber,
+        departmentId: deptId,
+      });
+    }
+  }
+  return Array.from(deduped.values());
 }

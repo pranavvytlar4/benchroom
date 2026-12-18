@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { examResultBatchUpdateSchema } from "@/lib/exam-results";
+import { Prisma } from "@/generated/prisma/client";
+import {
+  applySubjectMappingsToRecords,
+  examResultBatchUpdateSchema,
+  type ExamResultSubjectScore,
+} from "@/lib/exam-results";
 import { getPrisma } from "@/lib/prisma";
 import { AppError, handleApiError } from "@/server/errors";
 import {
@@ -121,7 +126,10 @@ export async function PATCH(
 
     const updated = await prisma.$transaction(async (tx) => {
       if (body.records) {
-        const recordInputs = toExamResultRecordCreateInputs(orgId, body.records);
+        const mappedRecords = body.subjectMappings?.length
+          ? applySubjectMappingsToRecords(body.records, body.subjectMappings)
+          : body.records;
+        const recordInputs = toExamResultRecordCreateInputs(orgId, mappedRecords);
         if (recordInputs.length === 0) {
           throw new AppError(
             400,
@@ -139,6 +147,57 @@ export async function PATCH(
             },
           },
         });
+      } else if (body.subjectMappings && body.subjectMappings.length > 0) {
+        const existingRecs = await tx.examResultRecord.findMany({
+          where: { resultBatchId: existing.id },
+          select: {
+            id: true,
+            rollNumber: true,
+            studentName: true,
+            subjects: true,
+            totalMarks: true,
+            maxMarks: true,
+            percentage: true,
+            sgpa: true,
+            cgpa: true,
+            overallGrade: true,
+            overallStatus: true,
+            remarks: true,
+          },
+        });
+
+        const parsedExisting = existingRecs.map((rec) => ({
+          rollNumber: rec.rollNumber,
+          studentName: rec.studentName,
+          subjects: Array.isArray(rec.subjects)
+            ? (rec.subjects as ExamResultSubjectScore[])
+            : [],
+          totalMarks: rec.totalMarks,
+          maxMarks: rec.maxMarks,
+          percentage: rec.percentage,
+          sgpa: rec.sgpa,
+          cgpa: rec.cgpa,
+          overallGrade: rec.overallGrade,
+          overallStatus: rec.overallStatus,
+          remarks: rec.remarks,
+        }));
+
+        const remapped = applySubjectMappingsToRecords(
+          parsedExisting,
+          body.subjectMappings
+        );
+
+        await Promise.all(
+          existingRecs.map((rec, index) =>
+            tx.examResultRecord.update({
+              where: { id: rec.id },
+              data: {
+                subjects: remapped[index]
+                  .subjects as unknown as Prisma.InputJsonValue,
+              },
+            })
+          )
+        );
       }
 
       return tx.examResultBatch.update({

@@ -398,11 +398,46 @@ function parseToUnicodeCMap(content: string, cmap: Map<string, string>): void {
   }
 }
 
+type PdfMatrix = [number, number, number, number, number, number];
+
 type PdfSpan = {
   x: number;
   y: number;
   text: string;
+  fontSize: number;
+  rotated: boolean;
 };
+
+function multiplyPdfMatrices(m1: PdfMatrix, m2: PdfMatrix): PdfMatrix {
+  return [
+    m1[0] * m2[0] + m1[1] * m2[2],
+    m1[0] * m2[1] + m1[1] * m2[3],
+    m1[2] * m2[0] + m1[3] * m2[2],
+    m1[2] * m2[1] + m1[3] * m2[3],
+    m1[4] * m2[0] + m1[5] * m2[2] + m2[4],
+    m1[4] * m2[1] + m1[5] * m2[3] + m2[5],
+  ];
+}
+
+function applyPdfMatrix(m: PdfMatrix, x: number, y: number): { x: number; y: number } {
+  return {
+    x: m[0] * x + m[2] * y + m[4],
+    y: m[1] * x + m[3] * y + m[5],
+  };
+}
+
+function estimatePdfSpanWidth(text: string, fontSize: number): number {
+  let width = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === " ") width += fontSize * 0.28;
+    else if ("1iIlj.,!|/:;'-".includes(ch)) width += fontSize * 0.36;
+    else if ("MWmw@#%&".includes(ch)) width += fontSize * 0.78;
+    else if (/[A-Z0-9]/.test(ch)) width += fontSize * 0.58;
+    else width += fontSize * 0.5;
+  }
+  return width;
+}
 
 function decodePdfStreamBytes(streamRaw: string, dictSlice: string): string {
   if (/\/DCTDecode|\/JPXDecode|\/CCITTFaxDecode|\/JBIG2Decode/i.test(dictSlice)) {
@@ -430,24 +465,65 @@ function decodePdfStreamBytes(streamRaw: string, dictSlice: string): string {
   return "";
 }
 
-function reconstructVisualRowsFromSpans(spans: PdfSpan[]): string[] {
-  if (spans.length === 0) return [];
+function reconstructVisualRowsFromSpans(rawSpans: PdfSpan[]): string[] {
+  if (rawSpans.length === 0) return [];
 
-  // Bucket spans into visual horizontal rows using a 2.8pt vertical tolerance
+  // Collapse vertical/rotated column header spans (90deg rotated text in college mark sheets)
+  const horizontalSpans: PdfSpan[] = [];
+  const rotatedSpans = rawSpans.filter((s) => s.rotated);
+  for (const s of rawSpans) {
+    if (!s.rotated) horizontalSpans.push(s);
+  }
+
+  if (rotatedSpans.length > 0) {
+    const xCols: { x: number; parts: PdfSpan[] }[] = [];
+    for (const s of rotatedSpans) {
+      const clean = s.text.replace(/\s+/g, " ").trim();
+      if (!clean) continue;
+      let bucket = xCols.find((c) => Math.abs(c.x - s.x) <= 6);
+      if (!bucket) {
+        bucket = { x: s.x, parts: [] };
+        xCols.push(bucket);
+      }
+      bucket.parts.push({ ...s, text: clean });
+    }
+    const headerY =
+      xCols.reduce(
+        (maxY, col) =>
+          Math.max(maxY, ...col.parts.map((p) => p.y)),
+        -Infinity
+      ) + 1;
+    for (const col of xCols) {
+      col.parts.sort((a, b) => a.y - b.y);
+      const joined = col.parts.map((p) => p.text).join(" ").trim();
+      if (joined) {
+        horizontalSpans.push({
+          x: col.x,
+          y: Number.isFinite(headerY) ? headerY : col.parts[0].y,
+          text: joined,
+          fontSize: col.parts[0].fontSize,
+          rotated: false,
+        });
+      }
+    }
+  }
+
+  // Bucket spans into visual horizontal rows using proportional vertical tolerance
   const buckets: { y: number; spans: PdfSpan[] }[] = [];
-  for (const span of spans) {
+  for (const span of horizontalSpans) {
     const clean = span.text.replace(/[\r\n\t\x00]+/g, "  ").trim();
     if (!clean) continue;
 
-    let matchBucket = buckets.find((b) => Math.abs(b.y - span.y) <= 2.8);
+    const tol = Math.max(2.8, Math.min(5.5, span.fontSize * 0.42));
+    let matchBucket = buckets.find((b) => Math.abs(b.y - span.y) <= tol);
     if (!matchBucket) {
       matchBucket = { y: span.y, spans: [] };
       buckets.push(matchBucket);
     }
-    matchBucket.spans.push({ x: span.x, y: span.y, text: clean });
+    matchBucket.spans.push({ ...span, text: clean });
   }
 
-  // Top-to-bottom in PDF coordinates means descending Y
+  // Top-to-bottom in standard PDF coordinates means descending Y
   buckets.sort((a, b) => b.y - a.y);
 
   const lines: string[] = [];
@@ -456,15 +532,22 @@ function reconstructVisualRowsFromSpans(spans: PdfSpan[]): string[] {
     let line = "";
     let prevEndX: number | null = null;
     for (const s of bucket.spans) {
+      const fs = Math.max(6, Math.min(18, s.fontSize || 10));
       if (!line) {
         line = s.text;
       } else if (prevEndX !== null) {
         const gap = s.x - prevEndX;
-        line += gap > 8 ? `  ${s.text}` : gap > 1.5 ? ` ${s.text}` : s.text;
+        if (gap >= Math.max(6, fs * 0.72)) {
+          line += `  ${s.text}`;
+        } else if (gap >= Math.max(1.8, fs * 0.2)) {
+          line += ` ${s.text}`;
+        } else {
+          line += s.text;
+        }
       } else {
         line += `  ${s.text}`;
       }
-      prevEndX = s.x + s.text.length * 4.2;
+      prevEndX = s.x + estimatePdfSpanWidth(s.text, fs);
     }
     if (line.trim()) {
       lines.push(line.trim());
@@ -473,21 +556,78 @@ function reconstructVisualRowsFromSpans(spans: PdfSpan[]): string[] {
   return lines;
 }
 
+function buildFontResourcesFromPdf(
+  latin: string,
+  objectCmaps: Map<number, Map<string, string>>,
+  globalCmap: Map<string, string>
+): Map<string, Map<string, string>> {
+  const fontAliasToCmap = new Map<string, Map<string, string>>();
+  const fontObjToToUnicode = new Map<number, number>();
+
+  // Match PDF font dictionary objects referencing /ToUnicode <num> 0 R
+  const objRegex = /(\d+)\s+0\s+obj\b([\s\S]*?)\bendobj\b/g;
+  let objMatch: RegExpExecArray | null;
+  while ((objMatch = objRegex.exec(latin)) !== null) {
+    const objId = Number.parseInt(objMatch[1], 10);
+    const body = objMatch[2];
+    const toUniMatch = /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(body);
+    if (toUniMatch) {
+      fontObjToToUnicode.set(objId, Number.parseInt(toUniMatch[1], 10));
+    }
+  }
+
+  // Match resource /Font << /F1 12 0 R /F2 15 0 R >> declarations
+  const fontDictRegex = /\/Font\s*<<([\s\S]*?)>>/g;
+  let dictMatch: RegExpExecArray | null;
+  while ((dictMatch = fontDictRegex.exec(latin)) !== null) {
+    const aliasRegex = /\/([A-Za-z0-9._+-]+)\s+(\d+)\s+0\s+R/g;
+    let aliasMatch: RegExpExecArray | null;
+    while ((aliasMatch = aliasRegex.exec(dictMatch[1])) !== null) {
+      const alias = aliasMatch[1];
+      const fontObjId = Number.parseInt(aliasMatch[2], 10);
+      const toUniObjId = fontObjToToUnicode.get(fontObjId);
+      const resolvedCmap = toUniObjId ? objectCmaps.get(toUniObjId) : undefined;
+      if (resolvedCmap && !fontAliasToCmap.has(alias)) {
+        fontAliasToCmap.set(alias, resolvedCmap);
+      }
+    }
+  }
+
+  if (fontAliasToCmap.size === 0 && globalCmap.size > 0) {
+    fontAliasToCmap.set("__DEFAULT__", globalCmap);
+  }
+  return fontAliasToCmap;
+}
+
 function extractTextFromPdfBuffer(buffer: Buffer): string {
   const latin = buffer.toString("latin1");
   const streams: string[] = [];
-  const cmap = new Map<string, string>();
+  const globalCmap = new Map<string, string>();
+  const objectCmaps = new Map<number, Map<string, string>>();
 
-  // Pass 1: Decompress all streams & collect ToUnicode CMaps regardless of object order
+  // Pass 1: Decompress all streams (associated with enclosing obj number when present)
   const streamRegex = /\bstream(?:\r\n|\n|\r)([\s\S]*?)(?:\r\n|\n|\r)?endstream/g;
   let match: RegExpExecArray | null;
   while ((match = streamRegex.exec(latin)) !== null) {
-    const headerStart = Math.max(0, match.index - 320);
+    const headerStart = Math.max(0, match.index - 420);
     const dictSlice = latin.slice(headerStart, match.index);
     const decoded = decodePdfStreamBytes(match[1], dictSlice);
     if (!decoded) continue;
 
-    parseToUnicodeCMap(decoded, cmap);
+    if (decoded.includes("beginbfchar") || decoded.includes("beginbfrange")) {
+      parseToUnicodeCMap(decoded, globalCmap);
+      const objHeaderMatches = Array.from(
+        dictSlice.matchAll(/(\d+)\s+0\s+obj\b/g)
+      );
+      const lastObjMatch = objHeaderMatches[objHeaderMatches.length - 1];
+      if (lastObjMatch) {
+        const objNum = Number.parseInt(lastObjMatch[1], 10);
+        const objMap = new Map<string, string>();
+        parseToUnicodeCMap(decoded, objMap);
+        objectCmaps.set(objNum, objMap);
+      }
+    }
+
     if (
       decoded.includes("BT") &&
       (decoded.includes("Tj") || decoded.includes("TJ") || /'\s*$/m.test(decoded))
@@ -496,81 +636,177 @@ function extractTextFromPdfBuffer(buffer: Buffer): string {
     }
   }
 
-  // Pass 2: Extract positioned text spans across each content stream and reconstruct table rows
+  const fontAliasCmaps = buildFontResourcesFromPdf(latin, objectCmaps, globalCmap);
+
+  // Pass 2: Extract positioned text spans with CTM, font size, per-font CMap, & rotation support
   const allLines: string[] = [];
   for (const content of streams) {
     const spans: PdfSpan[] = [];
-    let curX = 0;
-    let curY = 0;
-    let lineStartX = 0;
+    const ctmStack: PdfMatrix[] = [[1, 0, 0, 1, 0, 0]];
+    const currentCtm = () => ctmStack[ctmStack.length - 1];
+
+    let activeFontAlias = "";
+    let activeFontSize = 10;
+    let activeCmap = globalCmap;
+    let tm: PdfMatrix = [1, 0, 0, 1, 0, 0];
+    let tlm: PdfMatrix = [1, 0, 0, 1, 0, 0];
     let leading = 14;
+    let inTextObject = false;
 
-    const btRegex = /\bBT\b([\s\S]*?)\bET\b/g;
-    let bt: RegExpExecArray | null;
-    while ((bt = btRegex.exec(content)) !== null) {
-      const block = bt[1];
-      const tokenRegex =
-        /([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+(Td|TD)\b|([+-]?\d+(?:\.\d+)?)\s+TL\b|\bT\*|[+-]?\d+(?:\.\d+)?\s+[+-]?\d+(?:\.\d+)?\s+[+-]?\d+(?:\.\d+)?\s+[+-]?\d+(?:\.\d+)?\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+Tm\b|\[((?:[^\]\\]|\\.)*)\]\s*TJ|\(((?:[^()\\]|\\.)*)\)\s*(Tj|')|<([0-9A-Fa-f\s]+)>\s*Tj/g;
+    const tokenRegex =
+      /\b(q|Q|BT|ET|T\*)\b|([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+(cm|Tm)\b|\/([A-Za-z0-9._+-]+)\s+([+-]?\d+(?:\.\d+)?)\s+Tf\b|([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+(Td|TD)\b|([+-]?\d+(?:\.\d+)?)\s+TL\b|\[((?:[^\]\\]|\\.)*)\]\s*TJ|\(((?:[^()\\]|\\.)*)\)\s*(Tj|')|<([0-9A-Fa-f\s]+)>\s*Tj/g;
 
-      let tok: RegExpExecArray | null;
-      while ((tok = tokenRegex.exec(block)) !== null) {
-        if (tok[3] === "Td" || tok[3] === "TD") {
-          const dx = Number.parseFloat(tok[1] ?? "0");
-          const dy = Number.parseFloat(tok[2] ?? "0");
-          if (tok[3] === "TD") {
-            leading = -dy || leading;
-          }
-          curX = lineStartX + dx;
-          curY += dy;
-          lineStartX = curX;
-        } else if (tok[4] !== undefined) {
-          leading = Number.parseFloat(tok[4]) || leading;
-        } else if (tok[0] === "T*") {
-          curY -= leading;
-          curX = lineStartX;
-        } else if (tok[5] !== undefined && tok[6] !== undefined) {
-          curX = Number.parseFloat(tok[5] ?? "0");
-          curY = Number.parseFloat(tok[6] ?? "0");
-          lineStartX = curX;
-        } else if (tok[7] !== undefined) {
-          const inner = tok[7];
-          const itemRegex =
-            /\(((?:[^()\\]|\\.)*)\)|<([0-9A-Fa-f\s]+)>|(-?\d+(?:\.\d+)?)/g;
-          let item: RegExpExecArray | null;
-          let text = "";
-          while ((item = itemRegex.exec(inner)) !== null) {
-            if (item[1] !== undefined) {
-              text += decodePdfLiteralString(item[1]);
-            } else if (item[2] !== undefined) {
-              text += decodePdfHexString(item[2], cmap);
-            } else if (item[3] !== undefined) {
-              const kern = Number.parseFloat(item[3]);
-              if (kern <= -180 && !text.endsWith(" ")) {
-                text += " ";
-              }
+    let tok: RegExpExecArray | null;
+    while ((tok = tokenRegex.exec(content)) !== null) {
+      const kw = tok[1];
+      if (kw === "q") {
+        ctmStack.push([...currentCtm()] as PdfMatrix);
+        continue;
+      }
+      if (kw === "Q") {
+        if (ctmStack.length > 1) ctmStack.pop();
+        continue;
+      }
+      if (kw === "BT") {
+        inTextObject = true;
+        tm = [1, 0, 0, 1, 0, 0];
+        tlm = [1, 0, 0, 1, 0, 0];
+        continue;
+      }
+      if (kw === "ET") {
+        inTextObject = false;
+        continue;
+      }
+      if (kw === "T*") {
+        tlm = [tlm[0], tlm[1], tlm[2], tlm[3], tlm[4], tlm[5] - leading];
+        tm = [...tlm] as PdfMatrix;
+        continue;
+      }
+
+      if (tok[8] === "cm") {
+        const nextMat: PdfMatrix = [
+          Number.parseFloat(tok[2]),
+          Number.parseFloat(tok[3]),
+          Number.parseFloat(tok[4]),
+          Number.parseFloat(tok[5]),
+          Number.parseFloat(tok[6]),
+          Number.parseFloat(tok[7]),
+        ];
+        ctmStack[ctmStack.length - 1] = multiplyPdfMatrices(nextMat, currentCtm());
+        continue;
+      }
+
+      if (tok[8] === "Tm") {
+        tm = [
+          Number.parseFloat(tok[2]),
+          Number.parseFloat(tok[3]),
+          Number.parseFloat(tok[4]),
+          Number.parseFloat(tok[5]),
+          Number.parseFloat(tok[6]),
+          Number.parseFloat(tok[7]),
+        ];
+        tlm = [...tm] as PdfMatrix;
+        continue;
+      }
+
+      if (tok[9] !== undefined && tok[10] !== undefined) {
+        activeFontAlias = tok[9];
+        const parsedFs = Number.parseFloat(tok[10]);
+        if (Number.isFinite(parsedFs) && parsedFs > 0) {
+          activeFontSize = parsedFs;
+        }
+        activeCmap = fontAliasCmaps.get(activeFontAlias) ?? globalCmap;
+        continue;
+      }
+
+      if (!inTextObject) {
+        continue;
+      }
+
+      if (tok[13] === "Td" || tok[13] === "TD") {
+        const dx = Number.parseFloat(tok[11] ?? "0");
+        const dy = Number.parseFloat(tok[12] ?? "0");
+        if (tok[13] === "TD") {
+          leading = -dy || leading;
+        }
+        tlm = [
+          tlm[0],
+          tlm[1],
+          tlm[2],
+          tlm[3],
+          tlm[0] * dx + tlm[2] * dy + tlm[4],
+          tlm[1] * dx + tlm[3] * dy + tlm[5],
+        ];
+        tm = [...tlm] as PdfMatrix;
+        continue;
+      }
+
+      if (tok[14] !== undefined) {
+        leading = Number.parseFloat(tok[14]) || leading;
+        continue;
+      }
+
+      let renderedText = "";
+      if (tok[15] !== undefined) {
+        const inner = tok[15];
+        const itemRegex =
+          /\(((?:[^()\\]|\\.)*)\)|<([0-9A-Fa-f\s]+)>|(-?\d+(?:\.\d+)?)/g;
+        let item: RegExpExecArray | null;
+        while ((item = itemRegex.exec(inner)) !== null) {
+          if (item[1] !== undefined) {
+            renderedText += decodePdfLiteralString(item[1]);
+          } else if (item[2] !== undefined) {
+            renderedText += decodePdfHexString(item[2], activeCmap);
+          } else if (item[3] !== undefined) {
+            const kern = Number.parseFloat(item[3]);
+            // Only insert spaces on wide kerning gaps (>= 0.34em) to keep digits/codes unsplit
+            if (kern <= -340 && renderedText && !renderedText.endsWith(" ")) {
+              renderedText += " ";
             }
           }
-          if (text) {
-            spans.push({ x: curX, y: curY, text });
-            curX += text.length * 4.2;
-          }
-        } else if (tok[8] !== undefined) {
-          if (tok[9] === "'") {
-            curY -= leading;
-            curX = lineStartX;
-          }
-          const text = decodePdfLiteralString(tok[8]);
-          if (text) {
-            spans.push({ x: curX, y: curY, text });
-            curX += text.length * 4.2;
-          }
-        } else if (tok[10] !== undefined) {
-          const text = decodePdfHexString(tok[10], cmap);
-          if (text) {
-            spans.push({ x: curX, y: curY, text });
-            curX += text.length * 4.2;
-          }
         }
+      } else if (tok[16] !== undefined) {
+        if (tok[17] === "'") {
+          tlm = [tlm[0], tlm[1], tlm[2], tlm[3], tlm[4], tlm[5] - leading];
+          tm = [...tlm] as PdfMatrix;
+        }
+        renderedText = decodePdfLiteralString(tok[16]);
+      } else if (tok[18] !== undefined) {
+        renderedText = decodePdfHexString(tok[18], activeCmap);
+      }
+
+      if (renderedText) {
+        const ctm = currentCtm();
+        const combined = multiplyPdfMatrices(tm, ctm);
+        const pos = applyPdfMatrix(ctm, tm[4], tm[5]);
+        const scaleX = Math.hypot(combined[0], combined[1]) || 1;
+        const scaleY = Math.hypot(combined[2], combined[3]) || 1;
+        const effectiveSize = Math.max(
+          5,
+          Math.min(24, activeFontSize * Math.min(scaleX, scaleY))
+        );
+        const isRotated =
+          Math.abs(combined[1]) > Math.abs(combined[0]) * 1.2 ||
+          Math.abs(combined[2]) > Math.abs(combined[3]) * 1.2;
+        const normalizedY = ctm[3] < 0 ? -pos.y : pos.y;
+
+        spans.push({
+          x: pos.x,
+          y: normalizedY,
+          text: renderedText,
+          fontSize: effectiveSize,
+          rotated: isRotated,
+        });
+
+        const advance = estimatePdfSpanWidth(renderedText, activeFontSize);
+        tm = [
+          tm[0],
+          tm[1],
+          tm[2],
+          tm[3],
+          tm[4] + advance * tm[0],
+          tm[5] + advance * tm[1],
+        ];
       }
     }
 

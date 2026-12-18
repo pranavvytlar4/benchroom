@@ -23,10 +23,13 @@ import { useStudioDialog } from "@/components/ui/studio-dialog";
 import { StudioSelect } from "@/components/ui/studio-select";
 import { triggerBrowserDownload, uploadOrgFile } from "@/lib/client-upload";
 import {
+  applySubjectMappingsToRecords,
   EXAM_RESULT_TYPE_OPTIONS,
   formatExamResultTypeLabel,
+  type ExamResultSubjectMapping,
   type ExamResultSubjectScore,
   type ExamResultTypeValue,
+  type OrgSubjectCatalogEntry,
   type ParsedExamResultRow,
 } from "@/lib/exam-results";
 import {
@@ -138,10 +141,35 @@ interface ExamResultsHubProps {
   defaultRollNumber?: string | null;
   lookupTree: ResultStructureTreeRegulation[];
   uploadTree: ResultStructureTreeRegulation[];
+  subjectCatalog: OrgSubjectCatalogEntry[];
   canUpload: boolean;
   canViewDocuments: boolean;
   canTargetOrgScope: boolean;
   initialBatches: StaffExamResultBatchSummary[];
+}
+
+function buildInitialSubjectMappings(
+  rows: readonly ParsedExamResultRow[]
+): ExamResultSubjectMapping[] {
+  const seen = new Set<string>();
+  const mappings: ExamResultSubjectMapping[] = [];
+  for (const row of rows) {
+    for (const sub of row.subjects) {
+      const codeKey = sub.subjectCode ?? "";
+      const key = `${codeKey.toLowerCase()}|${sub.subjectName.toLowerCase()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        mappings.push({
+          fromSubjectName: sub.subjectName,
+          fromSubjectCode: sub.subjectCode ?? null,
+          subjectCode: sub.subjectCode ?? null,
+          subjectName: sub.subjectName,
+          remove: false,
+        });
+      }
+    }
+  }
+  return mappings;
 }
 
 function formatBytes(bytes: number): string {
@@ -210,6 +238,7 @@ export function ExamResultsHub({
   defaultRollNumber,
   lookupTree,
   uploadTree,
+  subjectCatalog,
   canUpload,
   canViewDocuments,
   canTargetOrgScope,
@@ -264,6 +293,9 @@ export function ExamResultsHub({
   const [publishing, setPublishing] = useState(false);
   const [parseWarnings, setParseWarnings] = useState<string[]>([]);
   const [parsedRows, setParsedRows] = useState<ParsedExamResultRow[]>([]);
+  const [uploadSubjectMappings, setUploadSubjectMappings] = useState<
+    ExamResultSubjectMapping[]
+  >([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
 
@@ -277,6 +309,9 @@ export function ExamResultsHub({
   const [editExamType, setEditExamType] = useState<ExamResultTypeValue>("SEMESTER");
   const [editSemester, setEditSemester] = useState("");
   const [viewBatchRecords, setViewBatchRecords] = useState<ParsedExamResultRow[]>([]);
+  const [editSubjectMappings, setEditSubjectMappings] = useState<
+    ExamResultSubjectMapping[]
+  >([]);
   const [batchRecordFilter, setBatchRecordFilter] = useState("");
   const [savingBatchEdit, setSavingBatchEdit] = useState(false);
   const [deletingBatchId, setDeletingBatchId] = useState<string | null>(null);
@@ -484,6 +519,7 @@ export function ExamResultsHub({
 
     if (!file) {
       setParsedRows([]);
+      setUploadSubjectMappings([]);
       return;
     }
 
@@ -524,6 +560,8 @@ export function ExamResultsHub({
         body: JSON.stringify({
           fileUrl: uploaded.fileUrl,
           fileName: uploaded.fileName,
+          departmentId: uploadDeptId || null,
+          semesterNumber: uploadSemester ? Number(uploadSemester) : null,
         }),
       });
       const parseData = await parseRes.json();
@@ -531,13 +569,16 @@ export function ExamResultsHub({
         throw new Error(parseData.error || "Failed to parse exam result file.");
       }
 
-      setParsedRows(parseData.records ?? []);
+      const recs = (parseData.records ?? []) as ParsedExamResultRow[];
+      setParsedRows(recs);
+      setUploadSubjectMappings(buildInitialSubjectMappings(recs));
       setParseWarnings(parseData.warnings ?? []);
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : "Could not upload and parse file."
       );
       setUploadedDocMeta(null);
+      setUploadSubjectMappings([]);
     } finally {
       setParsingFile(false);
     }
@@ -567,6 +608,11 @@ export function ExamResultsHub({
       return;
     }
 
+    const mappedRecords = applySubjectMappingsToRecords(
+      validRecords,
+      uploadSubjectMappings
+    );
+
     setPublishing(true);
     try {
       const res = await fetch(`/api/org/${organizationId}/results`, {
@@ -580,7 +626,7 @@ export function ExamResultsHub({
           title: uploadTitle.trim(),
           description: uploadDescription.trim(),
           document: uploadedDocMeta,
-          records: validRecords.map((row) => ({
+          records: mappedRecords.map((row) => ({
             ...row,
             rollNumber: normalizeRollNumber(row.rollNumber),
             subjects: row.subjects.filter((s) => s.subjectName.trim().length > 0),
@@ -603,6 +649,7 @@ export function ExamResultsHub({
       setUploadFile(null);
       setUploadedDocMeta(null);
       setParsedRows([]);
+      setUploadSubjectMappings([]);
       setParseWarnings([]);
       setShowUploadForm(false);
       setActiveTab("documents");
@@ -622,6 +669,7 @@ export function ExamResultsHub({
     setEditExamType(batch.examType);
     setEditSemester(batch.semesterNumber ? String(batch.semesterNumber) : "");
     setViewBatchRecords([]);
+    setEditSubjectMappings([]);
     setBatchRecordFilter("");
     setLoadingBatchDetail(true);
 
@@ -631,7 +679,9 @@ export function ExamResultsHub({
       if (!res.ok) {
         throw new Error(data.error || "Unable to load exam result records.");
       }
-      setViewBatchRecords(data.records ?? []);
+      const loadedRecords = (data.records ?? []) as ParsedExamResultRow[];
+      setViewBatchRecords(loadedRecords);
+      setEditSubjectMappings(buildInitialSubjectMappings(loadedRecords));
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : "Failed to load batch details."
@@ -659,6 +709,9 @@ export function ExamResultsHub({
             description: editDescription.trim() || null,
             examType: editExamType,
             semesterNumber: editSemester ? Number(editSemester) : null,
+            ...(editSubjectMappings.length > 0
+              ? { subjectMappings: editSubjectMappings }
+              : {}),
           }),
         }
       );
@@ -1036,22 +1089,37 @@ export function ExamResultsHub({
             )}
 
             {uploadedDocMeta && !parsingFile && parsedRows.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
-                <div className="flex items-center gap-2 font-medium">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>
-                    Ready to publish · Indexed {parsedRows.length} student result
-                    {parsedRows.length === 1 ? "" : "s"} from{" "}
-                    <span className="font-mono">{uploadedDocMeta.fileName}</span>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+                  <div className="flex items-center gap-2 font-medium">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>
+                      Ready to publish · Indexed {parsedRows.length} student result
+                      {parsedRows.length === 1 ? "" : "s"} from{" "}
+                      <span className="font-mono">{uploadedDocMeta.fileName}</span>
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-emerald-200/80">
+                    {parsedRows
+                      .slice(0, 3)
+                      .map((r) => r.rollNumber)
+                      .join(", ")}
+                    {parsedRows.length > 3 ? ` +${parsedRows.length - 3} more` : ""}
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-emerald-200/80">
-                  {parsedRows
-                    .slice(0, 3)
-                    .map((r) => r.rollNumber)
-                    .join(", ")}
-                  {parsedRows.length > 3 ? ` +${parsedRows.length - 3} more` : ""}
-                </span>
+
+                {uploadSubjectMappings.length > 0 && (
+                  <SubjectMappingPanel
+                    title="Detected Subject Codes & Names (Applies to All Students)"
+                    mappings={uploadSubjectMappings}
+                    onChange={setUploadSubjectMappings}
+                    subjectCatalog={subjectCatalog}
+                    departmentId={uploadDeptId || null}
+                    semesterNumber={
+                      uploadSemester ? Number(uploadSemester) : null
+                    }
+                  />
+                )}
               </div>
             )}
 
@@ -1467,6 +1535,7 @@ export function ExamResultsHub({
                         <table className="w-full border-collapse text-left text-xs">
                           <thead className="bg-bg-subtle text-[11px] uppercase tracking-wider text-ink-muted">
                             <tr className="border-b border-line">
+                              <th className="px-3 py-2">Subject Code</th>
                               <th className="px-3 py-2">Subject</th>
                               <th className="px-3 py-2">Internal</th>
                               <th className="px-3 py-2">External</th>
@@ -1479,12 +1548,10 @@ export function ExamResultsHub({
                           <tbody className="divide-y divide-line">
                             {match.subjects.map((sub, i) => (
                               <tr key={i} className="hover:bg-bg-subtle/40">
+                                <td className="px-3 py-2 font-mono text-[11px] font-semibold text-accent">
+                                  {sub.subjectCode || "—"}
+                                </td>
                                 <td className="px-3 py-2 font-medium text-ink">
-                                  {sub.subjectCode && (
-                                    <span className="mr-1.5 font-mono text-[11px] text-ink-muted">
-                                      {sub.subjectCode}
-                                    </span>
-                                  )}
                                   {sub.subjectName}
                                 </td>
                                 <td className="px-3 py-2 font-mono text-ink-muted">
@@ -1734,7 +1801,20 @@ export function ExamResultsHub({
                   Loading extracted student records...
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-4">
+                  {editSubjectMappings.length > 0 && (
+                    <SubjectMappingPanel
+                      title="Batch Subject Code & Name Mapping (Applies to All Students on Save)"
+                      mappings={editSubjectMappings}
+                      onChange={setEditSubjectMappings}
+                      subjectCatalog={subjectCatalog}
+                      departmentId={editingBatch.departmentId}
+                      semesterNumber={
+                        editSemester ? Number(editSemester) : null
+                      }
+                    />
+                  )}
+                  <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-ink">
                       Indexed Student Results ({filteredBatchRecords.length})
@@ -1810,6 +1890,7 @@ export function ExamResultsHub({
                       </tbody>
                     </table>
                   </div>
+                  </div>
                 </div>
               )}
 
@@ -1840,6 +1921,158 @@ export function ExamResultsHub({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+interface SubjectMappingPanelProps {
+  title: string;
+  mappings: ExamResultSubjectMapping[];
+  onChange: React.Dispatch<React.SetStateAction<ExamResultSubjectMapping[]>>;
+  subjectCatalog: OrgSubjectCatalogEntry[];
+  departmentId: string | null;
+  semesterNumber: number | null;
+}
+
+function SubjectMappingPanel({
+  title,
+  mappings,
+  onChange,
+  subjectCatalog,
+  departmentId,
+  semesterNumber,
+}: SubjectMappingPanelProps) {
+  const catalogOptions = useMemo(() => {
+    const filtered = subjectCatalog.filter((entry) => {
+      if (departmentId && entry.departmentId && entry.departmentId !== departmentId) {
+        return false;
+      }
+      if (
+        semesterNumber !== null &&
+        entry.semesterNumber !== undefined &&
+        entry.semesterNumber !== null &&
+        entry.semesterNumber !== semesterNumber
+      ) {
+        return false;
+      }
+      return true;
+    });
+    return filtered.length > 0 ? filtered : subjectCatalog;
+  }, [subjectCatalog, departmentId, semesterNumber]);
+
+  const updateMapping = (
+    idx: number,
+    patch: Partial<ExamResultSubjectMapping>
+  ) => {
+    onChange((prev) =>
+      prev.map((item, i) => (i === idx ? { ...item, ...patch } : item))
+    );
+  };
+
+  return (
+    <div className="space-y-2.5 rounded-xl border border-line bg-bg-subtle/40 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-ink">{title}</span>
+        <span className="text-[11px] text-ink-muted">
+          {mappings.filter((m) => !m.remove).length} active subject
+          {mappings.filter((m) => !m.remove).length === 1 ? "" : "s"}
+        </span>
+      </div>
+
+      <div className="space-y-2">
+        {mappings.map((mapping, idx) => (
+          <div
+            key={`${mapping.fromSubjectCode ?? ""}-${mapping.fromSubjectName}-${idx}`}
+            className={`grid gap-2 rounded-lg border p-2 sm:grid-cols-12 sm:items-center ${
+              mapping.remove
+                ? "border-rose-500/25 bg-rose-500/5 opacity-60"
+                : "border-line bg-bg-base/50"
+            }`}
+          >
+            <div className="sm:col-span-3">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                Subject Code
+              </label>
+              <input
+                disabled={Boolean(mapping.remove)}
+                value={mapping.subjectCode ?? ""}
+                onChange={(e) =>
+                  updateMapping(idx, {
+                    subjectCode: e.target.value.toUpperCase() || null,
+                  })
+                }
+                placeholder="e.g. 25CS204ES"
+                className="mt-0.5 w-full rounded-lg border border-line bg-bg-subtle px-2.5 py-1.5 font-mono text-xs uppercase text-ink focus:border-accent focus:outline-none disabled:opacity-50"
+              />
+            </div>
+
+            <div className="sm:col-span-4">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                Subject Name
+              </label>
+              <input
+                disabled={Boolean(mapping.remove)}
+                value={mapping.subjectName}
+                onChange={(e) =>
+                  updateMapping(idx, {
+                    subjectName: e.target.value,
+                  })
+                }
+                placeholder="e.g. Data Structures"
+                className="mt-0.5 w-full rounded-lg border border-line bg-bg-subtle px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none disabled:opacity-50"
+              />
+            </div>
+
+            <div className="sm:col-span-4">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                Match Configured Subject
+              </label>
+              <StudioSelect
+                disabled={Boolean(mapping.remove) || catalogOptions.length === 0}
+                value=""
+                onChange={(e) => {
+                  const chosen = catalogOptions[Number(e.target.value)];
+                  if (!chosen) return;
+                  updateMapping(idx, {
+                    subjectCode: chosen.code ?? null,
+                    subjectName: chosen.name,
+                  });
+                }}
+                className="mt-0.5 w-full text-xs"
+              >
+                <option value="">
+                  {catalogOptions.length > 0
+                    ? `Detected: ${mapping.fromSubjectName}`
+                    : "No semester subjects configured"}
+                </option>
+                {catalogOptions.map((opt, optIdx) => (
+                  <option key={optIdx} value={String(optIdx)}>
+                    {opt.code ? `${opt.code} · ` : ""}
+                    {opt.name}
+                  </option>
+                ))}
+              </StudioSelect>
+            </div>
+
+            <div className="flex items-end justify-end sm:col-span-1">
+              <button
+                type="button"
+                onClick={() =>
+                  updateMapping(idx, { remove: !mapping.remove })
+                }
+                title={mapping.remove ? "Restore subject column" : "Remove column"}
+                className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium transition ${
+                  mapping.remove
+                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                    : "border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                }`}
+              >
+                {mapping.remove ? "Undo" : "Drop"}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
