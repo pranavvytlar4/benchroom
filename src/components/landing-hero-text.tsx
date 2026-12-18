@@ -4,17 +4,17 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BlurText } from "@/components/ui/blur-shiny-text";
 
-const HERO_LEAD = "One Unified Workspace for";
+const HERO_LEAD = "ONE UNIFIED WORKSPACE FOR";
 
 const HERO_PHRASES = [
-  "Your Whole Campus.",
-  "Seamless Collaboration.",
-  "Shared Knowledge.",
-  "Focused Workflows.",
+  "YOUR WHOLE CAMPUS.",
+  "SEAMLESS COLLABORATION.",
+  "SHARED KNOWLEDGE.",
+  "FOCUSED WORKFLOWS.",
 ] as const;
 
 const HERO_SUBTITLE =
-  "Bring people, resources, schedules, and shared workspaces together with clarity and speed.";
+  "BRING PEOPLE, RESOURCES, SCHEDULES, AND SHARED WORKSPACES TOGETHER WITH CLARITY AND SPEED.";
 
 const PHRASE_INTERVAL_MS = 3400;
 
@@ -58,10 +58,10 @@ export function LandingHeroText({ align = "center" }: LandingHeroTextProps) {
   if (prefersReduced) {
     return (
       <div className="space-y-5">
-        <h1 className="text-balance text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl lg:leading-[1.08]">
-          {HERO_LEAD} Seamless Collaboration.
+        <h1 className="text-balance text-2xl font-semibold tracking-[-0.02em] text-ink uppercase sm:text-4xl lg:text-5xl lg:leading-[1.08]">
+          {HERO_LEAD} SEAMLESS COLLABORATION.
         </h1>
-        <p className={`${subtitleMarginClass} max-w-xl text-pretty text-base leading-relaxed text-ink-muted sm:text-lg`}>
+        <p className={`${subtitleMarginClass} max-w-xl text-pretty text-sm leading-relaxed tracking-wide text-ink-muted uppercase sm:text-base`}>
           {HERO_SUBTITLE}
         </p>
       </div>
@@ -71,8 +71,8 @@ export function LandingHeroText({ align = "center" }: LandingHeroTextProps) {
   return (
     <div className="space-y-6">
       <h1
-        aria-label={`${HERO_LEAD} Your Whole Campus and Seamless Collaboration.`}
-        className="text-balance text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl lg:leading-[1.1]"
+        aria-label={`${HERO_LEAD} YOUR WHOLE CAMPUS AND SEAMLESS COLLABORATION.`}
+        className="text-balance text-2xl font-semibold tracking-[-0.02em] text-ink uppercase sm:text-4xl lg:text-5xl lg:leading-[1.12]"
       >
         {/* Top line: crisp masked blur reveal with subtle metallic sheen */}
         <span className="block">
@@ -165,7 +165,7 @@ export function LandingHeroText({ align = "center" }: LandingHeroTextProps) {
         aria-label={HERO_SUBTITLE}
         initial="hidden"
         animate="visible"
-        className={`${subtitleMarginClass} max-w-xl text-pretty text-base leading-relaxed text-ink-muted sm:text-lg`}
+        className={`${subtitleMarginClass} max-w-xl text-pretty text-sm leading-relaxed tracking-wide text-ink-muted uppercase sm:text-base`}
       >
         {subtitleWords.map((word, idx) => (
           <motion.span
