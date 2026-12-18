@@ -1640,29 +1640,6 @@ export function ExamResultsHub({
                           className="text-[11px] text-ink-muted"
                         />
                         <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
-                          {canUpload &&
-                            Array.isArray(match.subjects) &&
-                            match.subjects.some(
-                              (s) =>
-                                /^Column \d+$/i.test(s.subjectName) ||
-                                !s.subjectCode
-                            ) && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void openEditBatchById(
-                                    match.resultBatch.id,
-                                    batches.find(
-                                      (b) => b.id === match.resultBatch.id
-                                    )
-                                  )
-                                }
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent transition hover:bg-accent/20"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                                Fix Subject Codes / Re-parse
-                              </button>
-                            )}
                           <button
                             type="button"
                             onClick={() => window.print()}
