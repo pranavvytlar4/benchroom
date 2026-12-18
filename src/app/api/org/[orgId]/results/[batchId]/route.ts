@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import {
   applySubjectMappingsToRecords,
+  dedupeParsedExamResultRows,
   enrichExamResultSubjectsWithCatalog,
   examResultBatchUpdateSchema,
   type ExamResultSubjectScore,
+  type ParsedExamResultRow,
 } from "@/lib/exam-results";
 import { getPrisma } from "@/lib/prisma";
 import { isValidOrgStorageUrl, validateContentUpload } from "@/lib/upload-rules";
@@ -15,7 +17,6 @@ import {
   EXAM_RESULT_BATCH_INCLUDE,
   getOrgSubjectCatalogForResults,
   serializeExamResultBatchForStaff,
-  toExamResultRecordCreateInputs,
 } from "@/server/exam-results";
 import {
   requireAuthenticatedUser,
@@ -160,37 +161,13 @@ export async function PATCH(
     });
 
     const updated = await prisma.$transaction(async (tx) => {
+      let nextSourceRecords: ParsedExamResultRow[] | null = null;
       if (body.records) {
-        const mappedRecords = body.subjectMappings?.length
-          ? applySubjectMappingsToRecords(body.records, body.subjectMappings)
-          : body.records;
-        const enrichedRecords = enrichExamResultSubjectsWithCatalog(
-          mappedRecords,
-          catalog
-        );
-        const recordInputs = toExamResultRecordCreateInputs(orgId, enrichedRecords);
-        if (recordInputs.length === 0) {
-          throw new AppError(
-            400,
-            "Include at least one valid roll-number result record."
-          );
-        }
-        await tx.examResultRecord.deleteMany({
-          where: { resultBatchId: existing.id },
-        });
-        await tx.examResultBatch.update({
-          where: { id: existing.id },
-          data: {
-            records: {
-              create: recordInputs,
-            },
-          },
-        });
+        nextSourceRecords = body.records;
       } else if (body.subjectMappings && body.subjectMappings.length > 0) {
         const existingRecs = await tx.examResultRecord.findMany({
           where: { resultBatchId: existing.id },
           select: {
-            id: true,
             rollNumber: true,
             studentName: true,
             subjects: true,
@@ -202,10 +179,11 @@ export async function PATCH(
             overallGrade: true,
             overallStatus: true,
             remarks: true,
+            rawData: true,
           },
         });
 
-        const parsedExisting = existingRecs.map((rec) => ({
+        nextSourceRecords = existingRecs.map((rec) => ({
           rollNumber: rec.rollNumber,
           studentName: rec.studentName,
           subjects: Array.isArray(rec.subjects)
@@ -219,24 +197,55 @@ export async function PATCH(
           overallGrade: rec.overallGrade,
           overallStatus: rec.overallStatus,
           remarks: rec.remarks,
+          rawData:
+            rec.rawData && typeof rec.rawData === "object" && !Array.isArray(rec.rawData)
+              ? (rec.rawData as Record<string, string>)
+              : undefined,
         }));
+      }
 
-        const remapped = applySubjectMappingsToRecords(
-          parsedExisting,
-          body.subjectMappings
+      if (nextSourceRecords !== null) {
+        const mappedRecords = body.subjectMappings?.length
+          ? applySubjectMappingsToRecords(nextSourceRecords, body.subjectMappings)
+          : nextSourceRecords;
+        const enrichedRecords = enrichExamResultSubjectsWithCatalog(
+          mappedRecords,
+          catalog
         );
+        const dedupedRecords = dedupeParsedExamResultRows(enrichedRecords);
+        if (body.records && dedupedRecords.length === 0) {
+          throw new AppError(
+            400,
+            "Include at least one valid roll-number result record."
+          );
+        }
 
-        await Promise.all(
-          existingRecs.map((rec, index) =>
-            tx.examResultRecord.update({
-              where: { id: rec.id },
-              data: {
-                subjects: remapped[index]
-                  .subjects as unknown as Prisma.InputJsonValue,
-              },
-            })
-          )
-        );
+        if (dedupedRecords.length > 0) {
+          // Single-statement delete + createMany avoids concurrent pg client queries inside $transaction.
+          await tx.examResultRecord.deleteMany({
+            where: { resultBatchId: existing.id },
+          });
+          await tx.examResultRecord.createMany({
+            data: dedupedRecords.map((row) => ({
+              resultBatchId: existing.id,
+              organizationId: orgId,
+              rollNumber: row.rollNumber,
+              studentName: row.studentName ?? null,
+              subjects: row.subjects as unknown as Prisma.InputJsonValue,
+              totalMarks: row.totalMarks ?? null,
+              maxMarks: row.maxMarks ?? null,
+              percentage: row.percentage ?? null,
+              sgpa: row.sgpa ?? null,
+              cgpa: row.cgpa ?? null,
+              overallGrade: row.overallGrade ?? null,
+              overallStatus: row.overallStatus ?? null,
+              remarks: row.remarks ?? null,
+              rawData: row.rawData
+                ? (row.rawData as unknown as Prisma.InputJsonValue)
+                : Prisma.DbNull,
+            })),
+          });
+        }
       }
 
       return tx.examResultBatch.update({

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  AlertCircle,
   Award,
   CheckCircle2,
   Download,
@@ -321,6 +322,8 @@ export function ExamResultsHub({
   } | null>(null);
   const [editHasReplacedRecords, setEditHasReplacedRecords] = useState(false);
   const [reparsingEditFile, setReparsingEditFile] = useState(false);
+  const [editModalError, setEditModalError] = useState<string | null>(null);
+  const [editModalNotice, setEditModalNotice] = useState<string | null>(null);
   const [batchRecordFilter, setBatchRecordFilter] = useState("");
   const [savingBatchEdit, setSavingBatchEdit] = useState(false);
   const [deletingBatchId, setDeletingBatchId] = useState<string | null>(null);
@@ -672,11 +675,19 @@ export function ExamResultsHub({
     }
   }
 
+  function closeEditBatchModal() {
+    setEditingBatch(null);
+    setEditModalError(null);
+    setEditModalNotice(null);
+  }
+
   async function openEditBatchById(
     batchId: string,
     fallbackSummary?: StaffExamResultBatchSummary
   ) {
     setUploadError(null);
+    setEditModalError(null);
+    setEditModalNotice(null);
     if (fallbackSummary) {
       setEditingBatch(fallbackSummary);
       setEditTitle(fallbackSummary.title);
@@ -733,6 +744,8 @@ export function ExamResultsHub({
     setEditReplacementFile(file);
     setEditReplacementDocMeta(null);
     setUploadError(null);
+    setEditModalError(null);
+    setEditModalNotice(null);
     if (!file) return;
 
     setReparsingEditFile(true);
@@ -790,12 +803,21 @@ export function ExamResultsHub({
         );
       }
 
+      const nextMappings = buildInitialSubjectMappings(recs);
+      const genericCols = nextMappings.filter((m) =>
+        /^Column\s+\d+$/i.test(m.subjectName.trim())
+      ).length;
       setEditReplacementDocMeta(uploaded);
       setViewBatchRecords(recs);
-      setEditSubjectMappings(buildInitialSubjectMappings(recs));
+      setEditSubjectMappings(nextMappings);
       setEditHasReplacedRecords(true);
+      setEditModalNotice(
+        genericCols > 0
+          ? `Extracted ${recs.length} students across ${nextMappings.length} columns. Map the highlighted generic columns below, then click Save Changes.`
+          : `Extracted ${recs.length} students across ${nextMappings.length} subject${nextMappings.length === 1 ? "" : "s"} — click Save Changes to apply.`
+      );
     } catch (err) {
-      setUploadError(
+      setEditModalError(
         err instanceof Error ? err.message : "Could not re-parse uploaded file."
       );
       setEditReplacementFile(null);
@@ -810,6 +832,7 @@ export function ExamResultsHub({
 
     setSavingBatchEdit(true);
     setUploadError(null);
+    setEditModalError(null);
     try {
       const res = await fetch(
         `/api/org/${organizationId}/results/${editingBatch.id}`,
@@ -848,12 +871,13 @@ export function ExamResultsHub({
       setBatches((prev) =>
         prev.map((item) => (item.id === editingBatch.id ? data.batch : item))
       );
-      setEditingBatch(null);
+      closeEditBatchModal();
+      setUploadSuccess("Exam result sheet updated.");
       if (hasSearched && searchedRoll) {
         void handleSearchSubmit();
       }
     } catch (err) {
-      setUploadError(
+      setEditModalError(
         err instanceof Error ? err.message : "Failed to update exam results."
       );
     } finally {
@@ -1880,12 +1904,26 @@ export function ExamResultsHub({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setEditingBatch(null)}
+                  onClick={closeEditBatchModal}
                   className="rounded-lg p-1 text-ink-muted hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
+
+              {editModalError && (
+                <div className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-300">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{editModalError}</span>
+                </div>
+              )}
+
+              {editModalNotice && (
+                <div className="flex items-start gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{editModalNotice}</span>
+                </div>
+              )}
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
@@ -1973,6 +2011,21 @@ export function ExamResultsHub({
                       Re-extracting subjects, codes, and student results...
                     </div>
                   )}
+                  {!reparsingEditFile &&
+                    !loadingBatchDetail &&
+                    editSubjectMappings.some(
+                      (m) =>
+                        !m.remove && /^Column\s+\d+$/i.test(m.subjectName.trim())
+                    ) && (
+                      <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+                        Some columns currently have generic names (
+                        <span className="font-mono">Column 1</span>,{" "}
+                        <span className="font-mono">Column 3</span>…). Re-upload
+                        the PDF/Excel sheet above to auto-detect headers, or
+                        match each column to a configured subject below and
+                        click <span className="font-semibold">Save Changes</span>.
+                      </div>
+                    )}
                   {editSubjectMappings.length > 0 && (
                     <SubjectMappingPanel
                       title="Batch Subject Code & Name Mapping (Applies to All Students on Save)"
@@ -2068,7 +2121,7 @@ export function ExamResultsHub({
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
                 <button
                   type="button"
-                  onClick={() => setEditingBatch(null)}
+                  onClick={closeEditBatchModal}
                   className="rounded-xl border border-line px-4 py-2 text-xs font-medium text-ink-muted hover:text-ink"
                 >
                   Cancel
@@ -2151,98 +2204,123 @@ function SubjectMappingPanel({
       </div>
 
       <div className="space-y-2">
-        {mappings.map((mapping, idx) => (
-          <div
-            key={`${mapping.fromSubjectCode ?? ""}-${mapping.fromSubjectName}-${idx}`}
-            className={`grid gap-2 rounded-lg border p-2 sm:grid-cols-12 sm:items-center ${
-              mapping.remove
-                ? "border-rose-500/25 bg-rose-500/5 opacity-60"
-                : "border-line bg-bg-base/50"
-            }`}
-          >
-            <div className="sm:col-span-3">
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-                Subject Code
-              </label>
-              <input
-                disabled={Boolean(mapping.remove)}
-                value={mapping.subjectCode ?? ""}
-                onChange={(e) =>
-                  updateMapping(idx, {
-                    subjectCode: e.target.value.toUpperCase() || null,
-                  })
-                }
-                placeholder="e.g. 25CS204ES"
-                className="mt-0.5 w-full rounded-lg border border-line bg-bg-subtle px-2.5 py-1.5 font-mono text-xs uppercase text-ink focus:border-accent focus:outline-none disabled:opacity-50"
-              />
-            </div>
+        {mappings.map((mapping, idx) => {
+          const isGenericColumn =
+            !mapping.remove && /^Column\s+\d+$/i.test(mapping.subjectName.trim());
+          const matchedCatalogIdx = catalogOptions.findIndex((opt) => {
+            const optCode = (opt.code ?? "").trim().toUpperCase();
+            const mapCode = (mapping.subjectCode ?? "").trim().toUpperCase();
+            if (optCode && mapCode && optCode === mapCode) {
+              return true;
+            }
+            return (
+              opt.name.trim().toLowerCase() ===
+              mapping.subjectName.trim().toLowerCase()
+            );
+          });
 
-            <div className="sm:col-span-4">
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-                Subject Name
-              </label>
-              <input
-                disabled={Boolean(mapping.remove)}
-                value={mapping.subjectName}
-                onChange={(e) =>
-                  updateMapping(idx, {
-                    subjectName: e.target.value,
-                  })
-                }
-                placeholder="e.g. Data Structures"
-                className="mt-0.5 w-full rounded-lg border border-line bg-bg-subtle px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none disabled:opacity-50"
-              />
-            </div>
+          return (
+            <div
+              key={`${mapping.fromSubjectCode ?? ""}-${mapping.fromSubjectName}-${idx}`}
+              className={`grid gap-2 rounded-lg border p-2 sm:grid-cols-12 sm:items-center ${
+                mapping.remove
+                  ? "border-rose-500/25 bg-rose-500/5 opacity-60"
+                  : isGenericColumn
+                    ? "border-amber-500/35 bg-amber-500/5"
+                    : "border-line bg-bg-base/50"
+              }`}
+            >
+              <div className="sm:col-span-3">
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Subject Code
+                </label>
+                <input
+                  disabled={Boolean(mapping.remove)}
+                  value={mapping.subjectCode ?? ""}
+                  onChange={(e) =>
+                    updateMapping(idx, {
+                      subjectCode: e.target.value.toUpperCase() || null,
+                    })
+                  }
+                  placeholder="e.g. 25CS204ES"
+                  className="mt-0.5 w-full rounded-lg border border-line bg-bg-subtle px-2.5 py-1.5 font-mono text-xs uppercase text-ink focus:border-accent focus:outline-none disabled:opacity-50"
+                />
+              </div>
 
-            <div className="sm:col-span-4">
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-                Match Configured Subject
-              </label>
-              <StudioSelect
-                disabled={Boolean(mapping.remove) || catalogOptions.length === 0}
-                value=""
-                onChange={(e) => {
-                  const chosen = catalogOptions[Number(e.target.value)];
-                  if (!chosen) return;
-                  updateMapping(idx, {
-                    subjectCode: chosen.code ?? null,
-                    subjectName: chosen.name,
-                  });
-                }}
-                className="mt-0.5 w-full text-xs"
-              >
-                <option value="">
-                  {catalogOptions.length > 0
-                    ? `Detected: ${mapping.fromSubjectName}`
-                    : "No semester subjects configured"}
-                </option>
-                {catalogOptions.map((opt, optIdx) => (
-                  <option key={optIdx} value={String(optIdx)}>
-                    {opt.code ? `${opt.code} · ` : ""}
-                    {opt.name}
+              <div className="sm:col-span-4">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Subject Name
+                  </label>
+                  {isGenericColumn && (
+                    <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                      Select subject →
+                    </span>
+                  )}
+                </div>
+                <input
+                  disabled={Boolean(mapping.remove)}
+                  value={mapping.subjectName}
+                  onChange={(e) =>
+                    updateMapping(idx, {
+                      subjectName: e.target.value,
+                    })
+                  }
+                  placeholder="e.g. Data Structures"
+                  className="mt-0.5 w-full rounded-lg border border-line bg-bg-subtle px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none disabled:opacity-50"
+                />
+              </div>
+
+              <div className="sm:col-span-4">
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Match Configured Subject
+                </label>
+                <StudioSelect
+                  disabled={Boolean(mapping.remove) || catalogOptions.length === 0}
+                  value={matchedCatalogIdx >= 0 ? String(matchedCatalogIdx) : ""}
+                  onChange={(e) => {
+                    const chosen = catalogOptions[Number(e.target.value)];
+                    if (!chosen) return;
+                    updateMapping(idx, {
+                      subjectCode: chosen.code ?? null,
+                      subjectName: chosen.name,
+                    });
+                  }}
+                  className="mt-0.5 w-full text-xs"
+                >
+                  <option value="">
+                    {catalogOptions.length > 0
+                      ? `Detected: ${mapping.fromSubjectName}`
+                      : "No semester subjects configured"}
                   </option>
-                ))}
-              </StudioSelect>
-            </div>
+                  {catalogOptions.map((opt, optIdx) => (
+                    <option key={optIdx} value={String(optIdx)}>
+                      {opt.code ? `${opt.code} · ` : ""}
+                      {opt.name}
+                    </option>
+                  ))}
+                </StudioSelect>
+              </div>
 
-            <div className="flex items-end justify-end sm:col-span-1">
-              <button
-                type="button"
-                onClick={() =>
-                  updateMapping(idx, { remove: !mapping.remove })
-                }
-                title={mapping.remove ? "Restore subject column" : "Remove column"}
-                className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium transition ${
-                  mapping.remove
-                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                    : "border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
-                }`}
-              >
-                {mapping.remove ? "Undo" : "Drop"}
-              </button>
+              <div className="flex items-end justify-end sm:col-span-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateMapping(idx, { remove: !mapping.remove })
+                  }
+                  title={mapping.remove ? "Restore subject column" : "Remove column"}
+                  className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium transition ${
+                    mapping.remove
+                      ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-300"
+                  }`}
+                >
+                  {mapping.remove ? "Undo" : "Drop"}
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

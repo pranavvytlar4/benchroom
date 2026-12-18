@@ -723,6 +723,88 @@ function normalizeOverallStatusToken(value: string | null): string | null {
   return value.trim();
 }
 
+const BANNER_HEADER_EXCLUDE_REGEX =
+  /\b(?:college|institute|university|campus|autonomous|accredited|affiliated|department\s+of|academic\s+year|grade\s+sheet|memorandum|hall\s+ticket\s+list)\b/i;
+
+function isStudentRollCellInHeaderCheck(cell: string): boolean {
+  const cleaned = cleanCell(cell);
+  if (!cleaned) return false;
+  if (classifyHeader(cleaned) !== "subjectColumn") {
+    return false;
+  }
+  if (looksLikeSubjectCodeToken(cleaned)) {
+    return false;
+  }
+  return looksLikeRollNumber(cleaned);
+}
+
+/**
+ * Falls back to the row directly above the first student roll-number row when standard
+ * keyword scoring stays below threshold (for example, sheets with abbreviated ID headers
+ * or subject codes/names without an explicit "Roll No" label).
+ */
+function inferHeaderRowAboveFirstDataRow(rows: string[][]): number {
+  const scanLimit = Math.min(rows.length, 40);
+  let firstRollRowIdx = -1;
+  for (let i = 0; i < scanLimit; i += 1) {
+    if (rows[i].some((cell) => isStudentRollCellInHeaderCheck(cell))) {
+      firstRollRowIdx = i;
+      break;
+    }
+  }
+  if (firstRollRowIdx <= 0) {
+    return -1;
+  }
+
+  const candidateIdx = firstRollRowIdx - 1;
+  const candidate = rows[candidateIdx];
+  const firstDataRow = rows[firstRollRowIdx];
+  const dataNonEmpty = firstDataRow.filter((c) => cleanCell(c).length > 0);
+  if (dataNonEmpty.length < 3) {
+    return -1;
+  }
+
+  const candidateText = candidate.map(cleanCell).join(" ").trim();
+  if (!candidateText || BANNER_HEADER_EXCLUDE_REGEX.test(candidateText)) {
+    return -1;
+  }
+
+  const nonEmptyCells = candidate.map(cleanCell).filter(Boolean);
+  if (
+    nonEmptyCells.length < 3 ||
+    nonEmptyCells.length < Math.ceil(dataNonEmpty.length * 0.6)
+  ) {
+    return -1;
+  }
+
+  const labelCells = nonEmptyCells.filter(
+    (cell) =>
+      cell.length <= 60 &&
+      /[A-Za-z]{2,}/.test(cell) &&
+      !/^\d+(?:\.\d+)?$/.test(cell)
+  );
+  if (labelCells.length < Math.max(3, Math.ceil(nonEmptyCells.length * 0.7))) {
+    return -1;
+  }
+
+  if (scoreHeaderRow(candidate) >= 2) {
+    return candidateIdx;
+  }
+
+  // Require at least two non-roll columns in firstDataRow to align with alphabetic labels above them.
+  let alignedScoreHeaders = 0;
+  for (let col = 0; col < candidate.length; col += 1) {
+    const hdr = cleanCell(candidate[col] ?? "");
+    const val = cleanCell(firstDataRow[col] ?? "");
+    if (!hdr || !val) continue;
+    if (isStudentRollCellInHeaderCheck(val)) continue;
+    if (/[A-Za-z]{2,}/.test(hdr) && !/^\d+(?:\.\d+)?$/.test(hdr)) {
+      alignedScoreHeaders += 1;
+    }
+  }
+  return alignedScoreHeaders >= 2 ? candidateIdx : -1;
+}
+
 export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutput {
   const rows = rawRows
     .map((row) => row.map(cleanCell))
@@ -747,8 +829,14 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
     }
   }
 
+  const fallbackHeaderIdx =
+    bestScore >= 10 ? -1 : inferHeaderRowAboveFirstDataRow(rows);
+  if (fallbackHeaderIdx >= 0) {
+    headerIdx = fallbackHeaderIdx;
+  }
+
   const maxCols = Math.max(...rows.map((r) => r.length));
-  const hasClearHeader = bestScore >= 10;
+  const hasClearHeader = bestScore >= 10 || fallbackHeaderIdx >= 0;
   let headers = hasClearHeader
     ? rows[headerIdx]
     : Array.from({ length: maxCols }, (_, index) => `Column ${index + 1}`);
@@ -756,17 +844,6 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
   let bannerStartIdx = 0;
 
   // Check if the row immediately ABOVE headerIdx holds stacked parent labels (e.g. Subject Codes above Int/Ext/Tot)
-function isStudentRollCellInHeaderCheck(cell: string): boolean {
-  const cleaned = cleanCell(cell);
-  if (!cleaned) return false;
-  if (classifyHeader(cleaned) !== "subjectColumn") {
-    return false;
-  }
-  if (looksLikeSubjectCodeToken(cleaned)) {
-    return false;
-  }
-  return looksLikeRollNumber(cleaned);
-}
   if (hasClearHeader && headerIdx > 0) {
     const prevRow = rows[headerIdx - 1];
     const hasRollInPrev = prevRow.some((c) => isStudentRollCellInHeaderCheck(c));

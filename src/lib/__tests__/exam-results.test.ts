@@ -381,6 +381,35 @@ describe("exam results parsing & validation", () => {
       "31",
       "36",
     ]);
+
+    // Fallback header inference above first roll-number row recovers headers when bestScore < 10
+    const nonStandardRollHeader = parseExamResultMatrix([
+      ["CMR TECHNICAL CAMPUS - AUTONOMOUS"],
+      ["Sl", "Regd Id", "25MA201BS", "25CH202BS"],
+      ["1", "257R1A66R4", "22", "24"],
+      ["2", "257R1A66R5", "20", "19"],
+      ["3", "257R1A66R6", "23", "25"],
+    ]);
+    expect(nonStandardRollHeader.records).toHaveLength(3);
+    expect(nonStandardRollHeader.records[0].rollNumber).toBe("257R1A66R4");
+    expect(nonStandardRollHeader.records[0].subjects).toHaveLength(2);
+    expect(nonStandardRollHeader.records[0].subjects[0]).toMatchObject({
+      subjectCode: "25MA201BS",
+      totalMarks: "22",
+    });
+    expect(nonStandardRollHeader.records[0].subjects[1]).toMatchObject({
+      subjectCode: "25CH202BS",
+      totalMarks: "24",
+    });
+
+    // College banner row directly above first roll row is NOT promoted to a subject header
+    const bannerOnlyAboveRows = parseExamResultMatrix([
+      ["CMR Technical Campus", "CSM Department", "II Year Results"],
+      ["257R1A66R4", "22", "24"],
+    ]);
+    expect(bannerOnlyAboveRows.records[0].subjects[0]?.subjectName).toBe(
+      "Column 2"
+    );
   });
 
   it("filters out non-roll labels and dedupes records cleanly", () => {
