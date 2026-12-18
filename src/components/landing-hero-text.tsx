@@ -25,7 +25,7 @@ interface LandingHeroTextProps {
 /**
  * Hero copy with AI-inspired kinetic typography:
  * blur-to-crisp token reveal, morphing aurora gradient phrases with traveling sweep light,
- * a glowing AI pulse cursor, and a word-by-word streamed subtitle.
+ * and a word-by-word streamed subtitle.
  */
 export function LandingHeroText({ align = "center" }: LandingHeroTextProps) {
   const isResponsiveLeft = align === "responsive";
@@ -85,7 +85,7 @@ export function LandingHeroText({ align = "center" }: LandingHeroTextProps) {
           />
         </span>
 
-        {/* Bottom line: rotating AI gradient phrase + token light sweep + glowing cursor */}
+        {/* Bottom line: rotating AI gradient phrase + token light sweep */}
         <span className="relative mt-1.5 block min-h-[1.28em] sm:mt-2">
           <AnimatePresence mode="wait">
             <motion.span
@@ -149,12 +149,6 @@ export function LandingHeroText({ align = "center" }: LandingHeroTextProps) {
                   }}
                 />
               </span>
-
-              {/* Glowing AI generation pulse cursor */}
-              <span
-                aria-hidden="true"
-                className="animate-ai-cursor ml-1.5 inline-block h-[0.78em] w-[3px] shrink-0 translate-y-[0.06em] rounded-full bg-gradient-to-b from-accent-2 via-accent to-transparent shadow-[0_0_14px_2px_color-mix(in_oklab,var(--accent-2)_65%,transparent)]"
-              />
             </motion.span>
           </AnimatePresence>
         </span>
