@@ -3,18 +3,15 @@
 import { useMemo, useState } from "react";
 import {
   Award,
-  ChevronDown,
-  ChevronUp,
+  CheckCircle2,
   Download,
   FileSpreadsheet,
   FileText,
   Loader2,
   Pencil,
-  Plus,
   Printer,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -147,36 +144,6 @@ interface ExamResultsHubProps {
   initialBatches: StaffExamResultBatchSummary[];
 }
 
-function createEmptyStudentRow(): ParsedExamResultRow {
-  return {
-    rollNumber: "",
-    studentName: null,
-    subjects: [],
-    totalMarks: null,
-    maxMarks: null,
-    percentage: null,
-    sgpa: null,
-    cgpa: null,
-    overallGrade: null,
-    overallStatus: null,
-    remarks: null,
-  };
-}
-
-function createEmptySubjectRow(): ExamResultSubjectScore {
-  return {
-    subjectCode: null,
-    subjectName: "",
-    internalMarks: null,
-    externalMarks: null,
-    totalMarks: null,
-    maxMarks: null,
-    grade: null,
-    credits: null,
-    status: null,
-  };
-}
-
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -296,12 +263,7 @@ export function ExamResultsHub({
   const [parsingFile, setParsingFile] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [parseWarnings, setParseWarnings] = useState<string[]>([]);
-  const [detectedFormat, setDetectedFormat] = useState<string>("none");
   const [parsedRows, setParsedRows] = useState<ParsedExamResultRow[]>([]);
-  const [previewFilter, setPreviewFilter] = useState("");
-  const [expandedRowIdx, setExpandedRowIdx] = useState<number | null>(null);
-  const [pasteText, setPasteText] = useState("");
-  const [showPasteBox, setShowPasteBox] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
 
@@ -314,8 +276,8 @@ export function ExamResultsHub({
   const [editDescription, setEditDescription] = useState("");
   const [editExamType, setEditExamType] = useState<ExamResultTypeValue>("SEMESTER");
   const [editSemester, setEditSemester] = useState("");
-  const [editRecords, setEditRecords] = useState<ParsedExamResultRow[]>([]);
-  const [editExpandedIdx, setEditExpandedIdx] = useState<number | null>(null);
+  const [viewBatchRecords, setViewBatchRecords] = useState<ParsedExamResultRow[]>([]);
+  const [batchRecordFilter, setBatchRecordFilter] = useState("");
   const [savingBatchEdit, setSavingBatchEdit] = useState(false);
   const [deletingBatchId, setDeletingBatchId] = useState<string | null>(null);
 
@@ -518,7 +480,6 @@ export function ExamResultsHub({
     setUploadError(null);
     setUploadSuccess(null);
     setParseWarnings([]);
-    setDetectedFormat("none");
     setUploadedDocMeta(null);
 
     if (!file) {
@@ -572,40 +533,11 @@ export function ExamResultsHub({
 
       setParsedRows(parseData.records ?? []);
       setParseWarnings(parseData.warnings ?? []);
-      setDetectedFormat(parseData.detectedFormat ?? "none");
-      setExpandedRowIdx(null);
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : "Could not upload and parse file."
       );
       setUploadedDocMeta(null);
-    } finally {
-      setParsingFile(false);
-    }
-  }
-
-  async function handleParsePastedText() {
-    if (!pasteText.trim()) return;
-    setParsingFile(true);
-    setUploadError(null);
-    try {
-      const res = await fetch(`/api/org/${organizationId}/results/parse`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawText: pasteText }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Could not parse pasted text.");
-      }
-      setParsedRows(data.records ?? []);
-      setParseWarnings(data.warnings ?? []);
-      setDetectedFormat(data.detectedFormat ?? "text_lines");
-      setExpandedRowIdx(null);
-    } catch (err) {
-      setUploadError(
-        err instanceof Error ? err.message : "Failed to parse pasted text."
-      );
     } finally {
       setParsingFile(false);
     }
@@ -630,7 +562,7 @@ export function ExamResultsHub({
     );
     if (validRecords.length === 0) {
       setUploadError(
-        "Include at least one student row with a valid Roll Number before publishing."
+        "No roll-number exam records were extracted from this document. Please upload an Excel (.xlsx), CSV (.csv), Word (.docx), or text-based PDF result file."
       );
       return;
     }
@@ -672,8 +604,6 @@ export function ExamResultsHub({
       setUploadedDocMeta(null);
       setParsedRows([]);
       setParseWarnings([]);
-      setPasteText("");
-      setShowPasteBox(false);
       setShowUploadForm(false);
       setActiveTab("documents");
     } catch (err) {
@@ -691,8 +621,8 @@ export function ExamResultsHub({
     setEditDescription(batch.description ?? "");
     setEditExamType(batch.examType);
     setEditSemester(batch.semesterNumber ? String(batch.semesterNumber) : "");
-    setEditRecords([]);
-    setEditExpandedIdx(null);
+    setViewBatchRecords([]);
+    setBatchRecordFilter("");
     setLoadingBatchDetail(true);
 
     try {
@@ -701,7 +631,7 @@ export function ExamResultsHub({
       if (!res.ok) {
         throw new Error(data.error || "Unable to load exam result records.");
       }
-      setEditRecords(data.records ?? []);
+      setViewBatchRecords(data.records ?? []);
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : "Failed to load batch details."
@@ -716,14 +646,6 @@ export function ExamResultsHub({
     e.preventDefault();
     if (!editingBatch) return;
 
-    const validRecords = editRecords.filter(
-      (r) => normalizeRollNumber(r.rollNumber).length >= 2
-    );
-    if (validRecords.length === 0) {
-      setUploadError("Keep at least one valid student Roll Number row.");
-      return;
-    }
-
     setSavingBatchEdit(true);
     setUploadError(null);
     try {
@@ -737,13 +659,6 @@ export function ExamResultsHub({
             description: editDescription.trim() || null,
             examType: editExamType,
             semesterNumber: editSemester ? Number(editSemester) : null,
-            records: validRecords.map((r) => ({
-              ...r,
-              rollNumber: normalizeRollNumber(r.rollNumber),
-              subjects: (r.subjects ?? []).filter(
-                (s) => s.subjectName.trim().length > 0
-              ),
-            })),
           }),
         }
       );
@@ -794,166 +709,15 @@ export function ExamResultsHub({
     }
   }
 
-  const visiblePreviewRows = useMemo(() => {
-    const q = normalizeRollNumber(previewFilter);
-    return parsedRows
-      .map((row, index) => ({ row, index }))
-      .filter(({ row }) => {
-        if (!q) return true;
-        return (
-          normalizeRollNumber(row.rollNumber).includes(q) ||
-          (row.studentName ?? "").toUpperCase().includes(q)
-        );
-      });
-  }, [parsedRows, previewFilter]);
-
-  function updateRowInList(
-    setter: React.Dispatch<React.SetStateAction<ParsedExamResultRow[]>>,
-    idx: number,
-    patch: Partial<ParsedExamResultRow>
-  ) {
-    setter((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, ...patch } : row))
+  const filteredBatchRecords = useMemo(() => {
+    const q = normalizeRollNumber(batchRecordFilter);
+    if (!q) return viewBatchRecords;
+    return viewBatchRecords.filter(
+      (row) =>
+        normalizeRollNumber(row.rollNumber).includes(q) ||
+        (row.studentName ?? "").toUpperCase().includes(q)
     );
-  }
-
-  function updateSubjectInList(
-    setter: React.Dispatch<React.SetStateAction<ParsedExamResultRow[]>>,
-    rowIdx: number,
-    subIdx: number,
-    patch: Partial<ExamResultSubjectScore>
-  ) {
-    setter((prev) =>
-      prev.map((row, i) => {
-        if (i !== rowIdx) return row;
-        return {
-          ...row,
-          subjects: row.subjects.map((sub, j) =>
-            j === subIdx ? { ...sub, ...patch } : sub
-          ),
-        };
-      })
-    );
-  }
-
-  function renderEditableRecordsTable(
-    rows: ParsedExamResultRow[],
-    setter: React.Dispatch<React.SetStateAction<ParsedExamResultRow[]>>,
-    expandedIdx: number | null,
-    setExpandedIdx: React.Dispatch<React.SetStateAction<number | null>>,
-    filteredEntries?: { row: ParsedExamResultRow; index: number }[]
-  ) {
-    const list =
-      filteredEntries ?? rows.map((row, index) => ({ row, index }));
-
-    return (
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs text-ink-muted">
-            <span className="font-semibold text-ink">
-              {rows.length} student record{rows.length === 1 ? "" : "s"}
-            </span>
-            {detectedFormat !== "none" && (
-              <span className="rounded-md border border-line bg-bg-subtle px-2 py-0.5 font-mono text-[11px]">
-                {detectedFormat.replace(/_/g, " ")}
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setter((prev) => [...prev, createEmptyStudentRow()]);
-              setExpandedIdx(rows.length);
-            }}
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-bg-subtle px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-accent"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Student Row
-          </button>
-        </div>
-
-        <div className="max-h-[420px] overflow-auto rounded-xl border border-line">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead className="sticky top-0 z-10 bg-bg-elev text-[11px] uppercase tracking-wider text-ink-muted">
-              <tr className="border-b border-line">
-                <th className="px-2.5 py-2">Roll Number *</th>
-                <th className="px-2.5 py-2">Student Name</th>
-                <th className="px-2.5 py-2">Subjects</th>
-                <th className="px-2.5 py-2">SGPA</th>
-                <th className="px-2.5 py-2">CGPA</th>
-                <th className="px-2.5 py-2">Total / %</th>
-                <th className="px-2.5 py-2">Status</th>
-                <th className="px-2.5 py-2 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {list.map(({ row, index }) => {
-                const isExpanded = expandedIdx === index;
-                return (
-                  <FragmentRow
-                    key={index}
-                    row={row}
-                    isExpanded={isExpanded}
-                    onToggleExpand={() =>
-                      setExpandedIdx(isExpanded ? null : index)
-                    }
-                    onUpdateRow={(patch) => updateRowInList(setter, index, patch)}
-                    onRemoveRow={() => {
-                      setter((prev) => prev.filter((_, i) => i !== index));
-                      if (expandedIdx === index) setExpandedIdx(null);
-                    }}
-                    onAddSubject={() =>
-                      setter((prev) =>
-                        prev.map((item, i) =>
-                          i === index
-                            ? {
-                                ...item,
-                                subjects: [
-                                  ...item.subjects,
-                                  createEmptySubjectRow(),
-                                ],
-                              }
-                            : item
-                        )
-                      )
-                    }
-                    onUpdateSubject={(subIdx, patch) =>
-                      updateSubjectInList(setter, index, subIdx, patch)
-                    }
-                    onRemoveSubject={(subIdx) =>
-                      setter((prev) =>
-                        prev.map((item, i) =>
-                          i === index
-                            ? {
-                                ...item,
-                                subjects: item.subjects.filter(
-                                  (_, j) => j !== subIdx
-                                ),
-                              }
-                            : item
-                        )
-                      )
-                    }
-                  />
-                );
-              })}
-              {list.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-4 py-6 text-center text-xs text-ink-muted"
-                  >
-                    No student rows yet. Upload an Excel/CSV/Word/PDF sheet or click
-                    &ldquo;Add Student Row&rdquo;.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    );
-  }
+  }, [viewBatchRecords, batchRecordFilter]);
 
   return (
     <div className="space-y-6">
@@ -1271,55 +1035,24 @@ export function ExamResultsHub({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setShowPasteBox((p) => !p)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {showPasteBox
-                  ? "Hide raw text / CSV parser"
-                  : "Paste CSV or result text lines to auto-extract"}
-              </button>
-
-              {parsedRows.length > 0 && (
-                <input
-                  type="search"
-                  value={previewFilter}
-                  onChange={(e) => setPreviewFilter(e.target.value)}
-                  placeholder="Filter extracted students..."
-                  className="rounded-lg border border-line bg-bg-subtle px-2.5 py-1 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
-                />
-              )}
-            </div>
-
-            {showPasteBox && (
-              <div className="space-y-2 rounded-xl border border-line bg-bg-subtle/60 p-3">
-                <textarea
-                  rows={4}
-                  value={pasteText}
-                  onChange={(e) => setPasteText(e.target.value)}
-                  placeholder={`Example:\nRoll No, Name, Data Structures, OS, SGPA, Result\n257R1A6701, Student One, 84, 78, 8.9, PASS`}
-                  className="w-full rounded-lg border border-line bg-bg-base px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={parsingFile || !pasteText.trim()}
-                  onClick={() => void handleParsePastedText()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-bg-elev px-3 py-1.5 text-xs font-semibold text-ink hover:border-accent disabled:opacity-50"
-                >
-                  Extract Rows from Text
-                </button>
+            {uploadedDocMeta && !parsingFile && parsedRows.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+                <div className="flex items-center gap-2 font-medium">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>
+                    Ready to publish · Indexed {parsedRows.length} student result
+                    {parsedRows.length === 1 ? "" : "s"} from{" "}
+                    <span className="font-mono">{uploadedDocMeta.fileName}</span>
+                  </span>
+                </div>
+                <span className="font-mono text-[11px] text-emerald-200/80">
+                  {parsedRows
+                    .slice(0, 3)
+                    .map((r) => r.rollNumber)
+                    .join(", ")}
+                  {parsedRows.length > 3 ? ` +${parsedRows.length - 3} more` : ""}
+                </span>
               </div>
-            )}
-
-            {renderEditableRecordsTable(
-              parsedRows,
-              setParsedRows,
-              expandedRowIdx,
-              setExpandedRowIdx,
-              visiblePreviewRows
             )}
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
@@ -1332,7 +1065,12 @@ export function ExamResultsHub({
               </button>
               <button
                 type="submit"
-                disabled={publishing || parsingFile || !uploadedDocMeta}
+                disabled={
+                  publishing ||
+                  parsingFile ||
+                  !uploadedDocMeta ||
+                  parsedRows.length === 0
+                }
                 className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-5 py-2 text-xs font-semibold text-accent-ink shadow-sm transition hover:brightness-110 disabled:opacity-50"
               >
                 {publishing ? (
@@ -1996,12 +1734,83 @@ export function ExamResultsHub({
                   Loading extracted student records...
                 </div>
               ) : (
-                renderEditableRecordsTable(
-                  editRecords,
-                  setEditRecords,
-                  editExpandedIdx,
-                  setEditExpandedIdx
-                )
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-ink">
+                      Indexed Student Results ({filteredBatchRecords.length})
+                    </span>
+                    <input
+                      type="search"
+                      value={batchRecordFilter}
+                      onChange={(e) => setBatchRecordFilter(e.target.value)}
+                      placeholder="Filter by Roll Number or Name..."
+                      className="rounded-lg border border-line bg-bg-subtle px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <div className="max-h-72 overflow-auto rounded-xl border border-line">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead className="sticky top-0 bg-bg-subtle text-[11px] uppercase tracking-wider text-ink-muted">
+                        <tr className="border-b border-line">
+                          <th className="px-3 py-2">Roll Number</th>
+                          <th className="px-3 py-2">Student Name</th>
+                          <th className="px-3 py-2">Subjects</th>
+                          <th className="px-3 py-2">SGPA</th>
+                          <th className="px-3 py-2">CGPA</th>
+                          <th className="px-3 py-2">Total / %</th>
+                          <th className="px-3 py-2">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {filteredBatchRecords.map((row) => (
+                          <tr key={row.rollNumber} className="hover:bg-bg-subtle/40">
+                            <td className="px-3 py-2 font-mono font-semibold text-ink">
+                              {row.rollNumber}
+                            </td>
+                            <td className="px-3 py-2 text-ink">
+                              {row.studentName ?? "—"}
+                            </td>
+                            <td className="px-3 py-2 text-ink-muted">
+                              {row.subjects.length} subject
+                              {row.subjects.length === 1 ? "" : "s"}
+                            </td>
+                            <td className="px-3 py-2 font-mono text-ink-muted">
+                              {row.sgpa ?? "—"}
+                            </td>
+                            <td className="px-3 py-2 font-mono text-ink-muted">
+                              {row.cgpa ?? "—"}
+                            </td>
+                            <td className="px-3 py-2 font-mono text-ink-muted">
+                              {row.totalMarks ?? row.percentage ?? "—"}
+                            </td>
+                            <td className="px-3 py-2">
+                              {row.overallStatus ? (
+                                <span
+                                  className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase ${getStatusBadgeClasses(
+                                    row.overallStatus
+                                  )}`}
+                                >
+                                  {row.overallStatus}
+                                </span>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                        {filteredBatchRecords.length === 0 && (
+                          <tr>
+                            <td
+                              colSpan={7}
+                              className="px-4 py-6 text-center text-xs text-ink-muted"
+                            >
+                              No matching student records.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               )}
 
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
@@ -2032,241 +1841,5 @@ export function ExamResultsHub({
         </div>
       )}
     </div>
-  );
-}
-
-interface FragmentRowProps {
-  row: ParsedExamResultRow;
-  isExpanded: boolean;
-  onToggleExpand: () => void;
-  onUpdateRow: (patch: Partial<ParsedExamResultRow>) => void;
-  onRemoveRow: () => void;
-  onAddSubject: () => void;
-  onUpdateSubject: (
-    subIdx: number,
-    patch: Partial<ExamResultSubjectScore>
-  ) => void;
-  onRemoveSubject: (subIdx: number) => void;
-}
-
-function FragmentRow({
-  row,
-  isExpanded,
-  onToggleExpand,
-  onUpdateRow,
-  onRemoveRow,
-  onAddSubject,
-  onUpdateSubject,
-  onRemoveSubject,
-}: FragmentRowProps) {
-  return (
-    <>
-      <tr className="bg-bg-base/40">
-        <td className="px-2 py-1.5">
-          <input
-            value={row.rollNumber}
-            onChange={(e) =>
-              onUpdateRow({ rollNumber: e.target.value.toUpperCase() })
-            }
-            placeholder="257R1A6701"
-            className="w-28 rounded-md border border-line bg-bg-subtle px-2 py-1 font-mono text-xs uppercase text-ink focus:border-accent focus:outline-none"
-          />
-        </td>
-        <td className="px-2 py-1.5">
-          <input
-            value={row.studentName ?? ""}
-            onChange={(e) =>
-              onUpdateRow({ studentName: e.target.value || null })
-            }
-            placeholder="Student name"
-            className="w-36 rounded-md border border-line bg-bg-subtle px-2 py-1 text-xs text-ink focus:border-accent focus:outline-none"
-          />
-        </td>
-        <td className="px-2 py-1.5">
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            className="inline-flex items-center gap-1 rounded-md border border-line bg-bg-subtle px-2 py-1 text-[11px] font-medium text-ink hover:border-accent"
-          >
-            {row.subjects.length} subject{row.subjects.length === 1 ? "" : "s"}
-            {isExpanded ? (
-              <ChevronUp className="h-3 w-3" />
-            ) : (
-              <ChevronDown className="h-3 w-3" />
-            )}
-          </button>
-        </td>
-        <td className="px-2 py-1.5">
-          <input
-            value={row.sgpa ?? ""}
-            onChange={(e) => onUpdateRow({ sgpa: e.target.value || null })}
-            placeholder="-"
-            className="w-16 rounded-md border border-line bg-bg-subtle px-2 py-1 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-          />
-        </td>
-        <td className="px-2 py-1.5">
-          <input
-            value={row.cgpa ?? ""}
-            onChange={(e) => onUpdateRow({ cgpa: e.target.value || null })}
-            placeholder="-"
-            className="w-16 rounded-md border border-line bg-bg-subtle px-2 py-1 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-          />
-        </td>
-        <td className="px-2 py-1.5">
-          <input
-            value={row.totalMarks ?? row.percentage ?? ""}
-            onChange={(e) =>
-              onUpdateRow({ totalMarks: e.target.value || null })
-            }
-            placeholder="-"
-            className="w-20 rounded-md border border-line bg-bg-subtle px-2 py-1 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-          />
-        </td>
-        <td className="px-2 py-1.5">
-          <input
-            value={row.overallStatus ?? ""}
-            onChange={(e) =>
-              onUpdateRow({ overallStatus: e.target.value || null })
-            }
-            placeholder="PASS/FAIL"
-            className="w-20 rounded-md border border-line bg-bg-subtle px-2 py-1 text-xs uppercase text-ink focus:border-accent focus:outline-none"
-          />
-        </td>
-        <td className="px-2 py-1.5 text-right">
-          <button
-            type="button"
-            onClick={onRemoveRow}
-            title="Remove row"
-            className="rounded-md p-1 text-rose-400 hover:bg-rose-500/10"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </td>
-      </tr>
-      {isExpanded && (
-        <tr className="bg-bg-subtle/40">
-          <td colSpan={8} className="p-3">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  Subject Scores for {row.rollNumber || "Student"}
-                </span>
-                <button
-                  type="button"
-                  onClick={onAddSubject}
-                  className="inline-flex items-center gap-1 rounded-md border border-line bg-bg-elev px-2 py-1 text-[11px] font-medium text-ink hover:border-accent"
-                >
-                  <Plus className="h-3 w-3" />
-                  Add Subject
-                </button>
-              </div>
-              {row.subjects.length === 0 ? (
-                <p className="text-xs text-ink-muted">
-                  No subject rows recorded for this student. Click &ldquo;Add
-                  Subject&rdquo; to enter individual subject scores.
-                </p>
-              ) : (
-                <div className="grid gap-1.5">
-                  {row.subjects.map((sub, subIdx) => (
-                    <div
-                      key={subIdx}
-                      className="flex flex-wrap items-center gap-1.5"
-                    >
-                      <input
-                        value={sub.subjectCode ?? ""}
-                        onChange={(e) =>
-                          onUpdateSubject(subIdx, {
-                            subjectCode: e.target.value || null,
-                          })
-                        }
-                        placeholder="Code"
-                        className="w-20 rounded border border-line bg-bg-elev px-2 py-1 font-mono text-[11px] text-ink"
-                      />
-                      <input
-                        value={sub.subjectName}
-                        onChange={(e) =>
-                          onUpdateSubject(subIdx, {
-                            subjectName: e.target.value,
-                          })
-                        }
-                        placeholder="Subject Name *"
-                        className="min-w-[160px] flex-1 rounded border border-line bg-bg-elev px-2 py-1 text-[11px] text-ink"
-                      />
-                      <input
-                        value={sub.internalMarks ?? ""}
-                        onChange={(e) =>
-                          onUpdateSubject(subIdx, {
-                            internalMarks: e.target.value || null,
-                          })
-                        }
-                        placeholder="Int"
-                        className="w-14 rounded border border-line bg-bg-elev px-2 py-1 font-mono text-[11px] text-ink"
-                      />
-                      <input
-                        value={sub.externalMarks ?? ""}
-                        onChange={(e) =>
-                          onUpdateSubject(subIdx, {
-                            externalMarks: e.target.value || null,
-                          })
-                        }
-                        placeholder="Ext"
-                        className="w-14 rounded border border-line bg-bg-elev px-2 py-1 font-mono text-[11px] text-ink"
-                      />
-                      <input
-                        value={sub.totalMarks ?? ""}
-                        onChange={(e) =>
-                          onUpdateSubject(subIdx, {
-                            totalMarks: e.target.value || null,
-                          })
-                        }
-                        placeholder="Total"
-                        className="w-16 rounded border border-line bg-bg-elev px-2 py-1 font-mono text-[11px] text-ink"
-                      />
-                      <input
-                        value={sub.grade ?? ""}
-                        onChange={(e) =>
-                          onUpdateSubject(subIdx, {
-                            grade: e.target.value.toUpperCase() || null,
-                          })
-                        }
-                        placeholder="Grade"
-                        className="w-14 rounded border border-line bg-bg-elev px-2 py-1 font-mono text-[11px] text-ink"
-                      />
-                      <input
-                        value={sub.credits ?? ""}
-                        onChange={(e) =>
-                          onUpdateSubject(subIdx, {
-                            credits: e.target.value || null,
-                          })
-                        }
-                        placeholder="Cr"
-                        className="w-12 rounded border border-line bg-bg-elev px-2 py-1 font-mono text-[11px] text-ink"
-                      />
-                      <input
-                        value={sub.status ?? ""}
-                        onChange={(e) =>
-                          onUpdateSubject(subIdx, {
-                            status: e.target.value.toUpperCase() || null,
-                          })
-                        }
-                        placeholder="P/F"
-                        className="w-16 rounded border border-line bg-bg-elev px-2 py-1 text-[11px] text-ink"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => onRemoveSubject(subIdx)}
-                        className="rounded p-1 text-rose-400 hover:bg-rose-500/10"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </td>
-        </tr>
-      )}
-    </>
   );
 }

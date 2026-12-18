@@ -181,8 +181,11 @@ function classifyHeader(raw: string): ColumnRole {
     norm === "roll no" ||
     norm === "rollno" ||
     norm === "roll number" ||
+    norm === "exam roll no" ||
+    norm === "univ roll no" ||
     norm === "htno" ||
     norm === "ht no" ||
+    norm === "h t no" ||
     norm === "hall ticket" ||
     norm === "hallticket" ||
     norm === "hall ticket no" ||
@@ -193,6 +196,7 @@ function classifyHeader(raw: string): ColumnRole {
     norm === "registration number" ||
     norm === "usn" ||
     norm === "pin" ||
+    norm === "pin no" ||
     norm === "student id"
   ) {
     return "rollNumber";
@@ -201,9 +205,12 @@ function classifyHeader(raw: string): ColumnRole {
   if (
     norm === "name" ||
     norm === "student name" ||
+    norm === "student s name" ||
     norm === "name of student" ||
     norm === "name of the student" ||
+    norm === "name of candidate" ||
     norm === "candidate name" ||
+    norm === "candidate s name" ||
     norm === "full name"
   ) {
     return "studentName";
@@ -222,6 +229,7 @@ function classifyHeader(raw: string): ColumnRole {
   if (
     norm === "sub name" ||
     norm === "subject name" ||
+    norm === "subname" ||
     norm === "subject" ||
     norm === "subject title" ||
     norm === "course" ||
@@ -240,6 +248,8 @@ function classifyHeader(raw: string): ColumnRole {
     norm === "int marks" ||
     norm === "cie" ||
     norm === "im" ||
+    norm === "ia" ||
+    norm === "mid marks" ||
     norm === "sessional"
   ) {
     return "internalMarks";
@@ -252,13 +262,16 @@ function classifyHeader(raw: string): ColumnRole {
     norm === "ext marks" ||
     norm === "see" ||
     norm === "em" ||
-    norm === "end sem"
+    norm === "ue" ||
+    norm === "end sem" ||
+    norm === "end sem marks"
   ) {
     return "externalMarks";
   }
 
   if (
     norm === "total" ||
+    norm === "tot" ||
     norm === "total marks" ||
     norm === "marks" ||
     norm === "marks obtained" ||
@@ -281,6 +294,7 @@ function classifyHeader(raw: string): ColumnRole {
 
   if (
     norm === "grade" ||
+    norm === "gr" ||
     norm === "letter grade" ||
     norm === "overall grade" ||
     norm === "grd"
@@ -311,11 +325,13 @@ function classifyHeader(raw: string): ColumnRole {
 
   if (
     norm === "result" ||
+    norm === "res" ||
     norm === "status" ||
     norm === "final result" ||
     norm === "overall result" ||
     norm === "overall status" ||
     norm === "pass fail" ||
+    norm === "p f" ||
     norm === "outcome"
   ) {
     return "overallStatus";
@@ -487,7 +503,7 @@ export function parseExamResultMatrix(rawRows: string[][]): ExamResultParseOutpu
 
   let headerIdx = 0;
   let bestScore = -1;
-  const searchLimit = Math.min(rows.length, 15);
+  const searchLimit = Math.min(rows.length, 25);
   for (let i = 0; i < searchLimit; i += 1) {
     const score = scoreHeaderRow(rows[i]);
     if (score > bestScore) {

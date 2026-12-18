@@ -164,6 +164,49 @@ describe("exam results parsing & validation", () => {
     expect(parsedPdf.records).toHaveLength(1);
     expect(parsedPdf.records[0].rollNumber).toBe("257R1A6741");
     expect(parsedPdf.records[0].sgpa).toBe("9.02");
+
+    // 4. Positioned per-cell BT...Tm...ET PDF table + ToUnicode CMap defined AFTER content stream
+    const cellPdfContent = [
+      "BT 1 0 0 1 40 720 Tm (HTNO) Tj ET",
+      "BT 1 0 0 1 160 720 Tm (Student Name) Tj ET",
+      "BT 1 0 0 1 320 720 Tm (SGPA) Tj ET",
+      "BT 1 0 0 1 420 720 Tm (Status) Tj ET",
+      "BT 1 0 0 1 40 695 Tm <000100020003> Tj ET",
+      "BT 1 0 0 1 160 695 Tm (Karthik Rao) Tj ET",
+      "BT 1 0 0 1 320 695 Tm (8.75) Tj ET",
+      "BT 1 0 0 1 420 695 Tm (PASS) Tj ET",
+    ].join("\n");
+    const lateCmap = [
+      "beginbfrange",
+      "<0001> <0003> [<0032> <0035> <00370052003100410036003700350035>]",
+      "endbfrange",
+    ].join("\n");
+    const cellDeflated = zlib.deflateSync(Buffer.from(cellPdfContent, "latin1"));
+    const cmapDeflated = zlib.deflateSync(Buffer.from(lateCmap, "latin1"));
+    const positionedPdf = Buffer.concat([
+      Buffer.from(
+        `%PDF-1.4\n1 0 obj\n<< /Length ${cellDeflated.length} /Filter /FlateDecode >>\nstream\n`,
+        "latin1"
+      ),
+      cellDeflated,
+      Buffer.from(
+        `\nendstream\nendobj\n2 0 obj\n<< /Length ${cmapDeflated.length} /Filter /FlateDecode >>\nstream\n`,
+        "latin1"
+      ),
+      cmapDeflated,
+      Buffer.from("\nendstream\nendobj\n%%EOF", "latin1"),
+    ]);
+    const parsedPositioned = await parseExamResultFileBuffer({
+      fileName: "table_cells.pdf",
+      buffer: positionedPdf,
+    });
+    expect(parsedPositioned.records).toHaveLength(1);
+    expect(parsedPositioned.records[0]).toMatchObject({
+      rollNumber: "257R1A6755",
+      studentName: "Karthik Rao",
+      sgpa: "8.75",
+      overallStatus: "PASS",
+    });
   });
 
   it("filters out non-roll labels and dedupes records cleanly", () => {
