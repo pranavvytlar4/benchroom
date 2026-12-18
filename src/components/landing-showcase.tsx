@@ -69,31 +69,32 @@ export function LandingShowcase({ authSlot }: LandingShowcaseProps) {
           </div>
         </motion.header>
 
-        {/* Centered Showcase Stage */}
+        {/* Split Showcase Stage: Hero & Actions Left, Big Interactive Logo Right Middle */}
         <main
           id="main-content"
-          className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-10 text-center sm:px-6 sm:py-14"
+          className="mx-auto flex w-full max-w-6xl flex-1 items-center px-4 py-10 sm:px-8 sm:py-14"
         >
-          <div className="mx-auto w-full max-w-[920px] space-y-6">
-            <motion.div
-              initial={prefersReduced ? false : { opacity: 0, scale: 0.94 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <BenchroomParticleLogo />
-            </motion.div>
+          <div className="grid w-full grid-cols-1 items-center gap-8 md:grid-cols-12 md:gap-10">
+            <div className="order-2 space-y-7 text-center md:order-1 md:col-span-7 md:text-left">
+              <LandingHeroText align="responsive" />
 
-            <div className="mx-auto max-w-3xl">
-              <LandingHeroText />
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="flex justify-center pt-1 md:justify-start"
+              >
+                {authSlot}
+              </motion.div>
             </div>
 
             <motion.div
-              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full pt-1"
+              initial={prefersReduced ? false : { opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="order-1 flex items-center justify-center md:order-2 md:col-span-5"
             >
-              {authSlot}
+              <BenchroomParticleLogo />
             </motion.div>
           </div>
         </main>

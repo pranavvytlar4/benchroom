@@ -18,12 +18,28 @@ const HERO_SUBTITLE =
 
 const PHRASE_INTERVAL_MS = 3400;
 
+interface LandingHeroTextProps {
+  align?: "center" | "left" | "responsive";
+}
+
 /**
  * Hero copy with AI-inspired kinetic typography:
  * blur-to-crisp token reveal, morphing aurora gradient phrases with traveling sweep light,
  * a glowing AI pulse cursor, and a word-by-word streamed subtitle.
  */
-export function LandingHeroText() {
+export function LandingHeroText({ align = "center" }: LandingHeroTextProps) {
+  const isResponsiveLeft = align === "responsive";
+  const isLeft = align === "left";
+  const phraseAlignClass = isLeft
+    ? "justify-start"
+    : isResponsiveLeft
+      ? "justify-center md:justify-start"
+      : "justify-center";
+  const subtitleMarginClass = isLeft
+    ? ""
+    : isResponsiveLeft
+      ? "mx-auto md:mx-0"
+      : "mx-auto";
   const prefersReduced = useReducedMotion();
   const [phraseIndex, setPhraseIndex] = useState(0);
 
@@ -45,7 +61,7 @@ export function LandingHeroText() {
         <h1 className="text-balance text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl lg:leading-[1.08]">
           {HERO_LEAD} Notes, PPTs, Schedules &amp; Projects.
         </h1>
-        <p className="mx-auto max-w-xl text-pretty text-base leading-relaxed text-ink-muted sm:text-lg">
+        <p className={`${subtitleMarginClass} max-w-xl text-pretty text-base leading-relaxed text-ink-muted sm:text-lg`}>
           {HERO_SUBTITLE}
         </p>
       </div>
@@ -96,7 +112,7 @@ export function LandingHeroText() {
                 duration: 0.62,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="relative inline-flex max-w-full items-baseline justify-center"
+              className={`relative inline-flex max-w-full items-baseline ${phraseAlignClass}`}
             >
               {/* Soft optical neon radiance behind active AI text */}
               <span
@@ -149,7 +165,7 @@ export function LandingHeroText() {
         aria-label={HERO_SUBTITLE}
         initial="hidden"
         animate="visible"
-        className="mx-auto max-w-xl text-pretty text-base leading-relaxed text-ink-muted sm:text-lg"
+        className={`${subtitleMarginClass} max-w-xl text-pretty text-base leading-relaxed text-ink-muted sm:text-lg`}
       >
         {subtitleWords.map((word, idx) => (
           <motion.span

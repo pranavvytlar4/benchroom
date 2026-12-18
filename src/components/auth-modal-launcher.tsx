@@ -106,7 +106,7 @@ export function AuthModalLauncher({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-center gap-3.5">
+      <div className="flex flex-wrap items-center justify-center gap-3.5 md:justify-start">
         <MagneticHover sound="tap" strength={0.14}>
           <button
             type="button"

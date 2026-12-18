@@ -97,7 +97,7 @@ async function AuthGateAndActions({
     }
 
     return (
-      <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3 md:justify-start">
         {result.provisioned ? (
           <>
             {rawNext && passwordRedirectTo !== "/dashboard" && (

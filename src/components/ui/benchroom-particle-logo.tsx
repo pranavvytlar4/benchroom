@@ -58,26 +58,24 @@ export function BenchroomParticleLogo({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const cssWidth = 176;
-    const cssHeight = 160;
+    const logicalSize = 360;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    canvas.width = Math.floor(cssWidth * dpr);
-    canvas.height = Math.floor(cssHeight * dpr);
-    canvas.style.width = `${cssWidth}px`;
-    canvas.style.height = `${cssHeight}px`;
+    canvas.width = Math.floor(logicalSize * dpr);
+    canvas.height = Math.floor(logicalSize * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Rasterize exact SVG Benchroom mark into offscreen canvas to extract halftone grid
     const sampler = document.createElement("canvas");
-    sampler.width = cssWidth;
-    sampler.height = cssHeight;
+    sampler.width = logicalSize;
+    sampler.height = logicalSize;
     const sCtx = sampler.getContext("2d");
     if (!sCtx) return;
 
-    const logoScale = 3.1;
-    const offsetX = (cssWidth - 32 * logoScale) * 0.5 + 4;
-    const offsetY = (cssHeight - 40 * logoScale) * 0.5;
+    const logoScale = 7.75;
+    // Mark bounds span ~x: [4..26.5] (center 15.25) and y: [2..38.5] (center 20.25)
+    const offsetX = logicalSize * 0.5 - 15.25 * logoScale;
+    const offsetY = logicalSize * 0.5 - 20.25 * logoScale;
 
     sCtx.save();
     sCtx.translate(offsetX, offsetY);
@@ -92,33 +90,32 @@ export function BenchroomParticleLogo({
     drawRoundedRect(sCtx, 14.5, 31, 3.8, 7.5, 1.9);
     sCtx.restore();
 
-    const imageData = sCtx.getImageData(0, 0, cssWidth, cssHeight).data;
-    const step = 4.5;
+    const imageData = sCtx.getImageData(0, 0, logicalSize, logicalSize).data;
+    const step = 8;
     const particles: DotParticle[] = [];
 
-    for (let gy = 4; gy < cssHeight - 4; gy += step) {
+    for (let gy = 6; gy < logicalSize - 6; gy += step) {
       const rowOffset = Math.round(gy / step) % 2 === 0 ? 0 : step * 0.48;
-      for (let gx = 4 + rowOffset; gx < cssWidth - 4; gx += step) {
-        const px = Math.min(cssWidth - 1, Math.round(gx));
-        const py = Math.min(cssHeight - 1, Math.round(gy));
-        const alpha = imageData[(py * cssWidth + px) * 4 + 3] ?? 0;
+      for (let gx = 6 + rowOffset; gx < logicalSize - 6; gx += step) {
+        const px = Math.min(logicalSize - 1, Math.round(gx));
+        const py = Math.min(logicalSize - 1, Math.round(gy));
+        const alpha = imageData[(py * logicalSize + px) * 4 + 3] ?? 0;
         if (alpha > 110) {
           // 3D directional halftone shading across silhouette (top-left bright, bottom-right sculpted)
-          const nx = (gx - cssWidth * 0.35) / cssWidth;
-          const ny = (gy - cssHeight * 0.3) / cssHeight;
-          const light = Math.max(0.38, Math.min(1, 0.92 - nx * 0.45 - ny * 0.32));
+          const nx = (gx - logicalSize * 0.34) / logicalSize;
+          const ny = (gy - logicalSize * 0.28) / logicalSize;
+          const light = Math.max(0.36, Math.min(1, 0.94 - nx * 0.45 - ny * 0.32));
           const seed = Math.abs(Math.sin(gx * 12.9898 + gy * 78.233));
 
-          // Gentle initial scatter so visitors see crisp particles lock in on arrival
-          const startSpread = 16;
+          const startSpread = 34;
           particles.push({
             homeX: gx,
             homeY: gy,
             x: gx + (seed - 0.5) * startSpread,
-            y: gy + (Math.cos(gx + gy) * startSpread) * 0.6,
+            y: gy + Math.cos(gx + gy) * startSpread * 0.6,
             vx: 0,
             vy: 0,
-            baseRadius: 1.05 + light * 0.95,
+            baseRadius: 1.7 + light * 1.65,
             shade: light,
             glyphSeed: Math.floor(seed * 100),
             energy: 0.45,
@@ -148,11 +145,14 @@ export function BenchroomParticleLogo({
     function updateLocalCoords(clientX: number, clientY: number) {
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      const lx = clientX - rect.left;
-      const ly = clientY - rect.top;
+      if (rect.width === 0 || rect.height === 0) return;
+      const scaleX = logicalSize / rect.width;
+      const scaleY = logicalSize / rect.height;
+      const lx = (clientX - rect.left) * scaleX;
+      const ly = (clientY - rect.top) * scaleY;
       if (pointer.inside) {
         pointer.speed = Math.min(
-          18,
+          28,
           Math.hypot(lx - pointer.prevX, ly - pointer.prevY)
         );
       }
@@ -178,12 +178,12 @@ export function BenchroomParticleLogo({
         const dx = p.x - pointer.x;
         const dy = p.y - pointer.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 78) {
-          const force = (1 - dist / 78) * 7.5;
+        if (dist < 130) {
+          const force = (1 - dist / 130) * 12;
           const angle = Math.atan2(dy, dx);
           p.vx += Math.cos(angle) * force;
           p.vy += Math.sin(angle) * force;
-          p.energy = Math.min(1, p.energy + (1 - dist / 78));
+          p.energy = Math.min(1, p.energy + (1 - dist / 130));
         }
       }
     }
@@ -201,16 +201,16 @@ export function BenchroomParticleLogo({
       if (!document.hidden) {
         frame += 1;
         pointer.speed *= 0.88;
-        ctx.clearRect(0, 0, cssWidth, cssHeight);
+        ctx.clearRect(0, 0, logicalSize, logicalSize);
 
         const springK = 0.14;
         const damping = 0.78;
-        const interactRadius = 46;
+        const interactRadius = 76;
 
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font =
-          "700 8px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+          "700 12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
 
         for (let i = 0; i < particles.length; i += 1) {
           const p = particles[i];
@@ -226,7 +226,7 @@ export function BenchroomParticleLogo({
             const dist = Math.hypot(dx, dy);
             if (dist < interactRadius) {
               const t = 1 - dist / interactRadius;
-              const push = t * (2.6 + pointer.speed * 0.22);
+              const push = t * (4.2 + pointer.speed * 0.28);
               const angle =
                 dist > 0.01 ? Math.atan2(dy, dx) : (p.glyphSeed % 6) * 1.04;
               p.vx += Math.cos(angle) * push;
@@ -243,7 +243,7 @@ export function BenchroomParticleLogo({
 
           const speed = Math.hypot(p.vx, p.vy);
           const displacement = Math.hypot(p.x - p.homeX, p.y - p.homeY);
-          const activity = Math.min(1, p.energy + displacement / 14 + speed / 6);
+          const activity = Math.min(1, p.energy + displacement / 22 + speed / 8);
 
           if (activity > 0.2) {
             // Excited particle renders scrambling ASCII glyph like the showcase
@@ -292,19 +292,27 @@ export function BenchroomParticleLogo({
   if (prefersReduced) {
     return (
       <div className={`flex items-center justify-center ${className}`}>
-        <BenchroomLogo className="h-28 w-24 text-ink" />
+        <BenchroomLogo className="h-56 w-48 text-ink sm:h-64 sm:w-56" />
       </div>
     );
   }
 
   return (
     <div
-      className={`group relative mx-auto flex items-center justify-center ${className}`}
+      className={`group relative flex items-center justify-center ${className}`}
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-4 rounded-full opacity-55 blur-3xl dark:opacity-70"
+        style={{
+          background:
+            "radial-gradient(circle, color-mix(in oklab, var(--accent) 28%, transparent) 0%, color-mix(in oklab, var(--accent-2) 14%, transparent) 45%, transparent 74%)",
+        }}
+      />
       <canvas
         ref={canvasRef}
         aria-label="Interactive Benchroom emblem"
-        className="h-[160px] w-[176px] cursor-pointer drop-shadow-[0_0_24px_rgba(255,255,255,0.16)] dark:drop-shadow-[0_0_26px_rgba(255,255,255,0.22)]"
+        className="relative h-[260px] w-[260px] cursor-pointer sm:h-[310px] sm:w-[310px] lg:h-[360px] lg:w-[360px] drop-shadow-[0_0_28px_rgba(255,255,255,0.18)] dark:drop-shadow-[0_0_34px_rgba(255,255,255,0.24)]"
       />
     </div>
   );
